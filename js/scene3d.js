@@ -233,8 +233,10 @@ window.KITCHEN_3D = (() => {
       const grp = isUp ? 'Kitchen_Upper_Cabinets' : 'Kitchen_Base_Cabinets';
       const color = kind.startsWith('mezz') ? info.mezzRGB : (isUp ? info.upperRGB : info.lowerRGB);
       const rough = isUp ? info.upperRough : info.lowerRough;
-      const baseTex = info.style === 'shaker' || info.style === 'vitrine' ? 'shaker' : (info.style === 'fluted' ? 'fluted' : (info.woodLower && !isUp ? 'wood_walnut' : 'white'));
-      this.addBox({ group: grp, color, rough, tex: baseTex, fitUV: baseTex === 'shaker', uvScale: baseTex === 'fluted' ? 3.2 : 1.0 }, x0, y0 + gap, z0 + gap, x0 + th, y1 - gap, z1 - gap);
+      const isCustom = !!info.customFacade;
+      const baseTex = isCustom ? 'custom_facade' : (info.style === 'shaker' || info.style === 'vitrine' ? 'shaker' : (info.style === 'fluted' ? 'fluted' : (info.woodLower && !isUp ? 'wood_walnut' : 'white')));
+      const doorColor = isCustom ? [1, 1, 1] : color;
+      this.addBox({ group: grp, color: doorColor, rough, tex: baseTex, fitUV: baseTex === 'shaker' || isCustom, uvScale: baseTex === 'fluted' ? 3.2 : 1.0 }, x0, y0 + gap, z0 + gap, x0 + th, y1 - gap, z1 - gap);
 
       // True 3D relief rails for shaker doors
       if (info.style === 'shaker' || info.style === 'vitrine') {
@@ -308,13 +310,18 @@ window.KITCHEN_3D = (() => {
     const showDecor = opts.decor !== false;
     const sb = new Builder();
     const { W, H, L } = ROOM;
+    const dispRoom = opts.room || ROOM;
+    const keepFlags = opts.keepFlags || { fridge: true, table: true, tv: true };
 
     const hex = h => CAT.hexToRGB(h);
     const upperRGB = isOld ? [0.89, 0.79, 0.75] : hex(cfg.upperHex);
     const lowerRGB = isOld ? [0.76, 0.62, 0.50] : hex(cfg.lowerHex);
     const mezzRGB  = isOld ? [0.89, 0.79, 0.75] : hex(cfg.mezzHex || cfg.upperHex);
-    const wallRGB  = isOld ? [1, 1, 1] : hex(cfg.wallHex);
-    const wallTex  = isOld ? 'old_wallpaper' : 'white';
+    const wpObj    = CAT.WALLPAPERS[cfg.wallpaper] || CAT.WALLPAPERS.paint;
+    const useCustomWall = !isOld && cfg.wallpaper === 'custom' && !!opts.hasCustomWall;
+    const wallTex  = isOld ? 'old_wallpaper' : (useCustomWall ? 'custom_wall' : wpObj.tex);
+    const wallScale = isOld ? 1.4 : (useCustomWall ? 0.65 : wpObj.scale);
+    const wallRGB  = isOld ? [1, 1, 1] : ((useCustomWall || wpObj.id !== 'paint') ? [1, 1, 1] : hex(cfg.wallHex));
     const ceilRGB  = [0.97, 0.97, 0.96];
     const trimRGB  = [0.95, 0.95, 0.94];
     const counter  = isOld ? { tex: 'table_marble', rough: 0.42, thick: 0.036, scale: 1.0 } : (CAT.COUNTERS[cfg.counter] || CAT.COUNTERS.calacatta);
@@ -337,7 +344,8 @@ window.KITCHEN_3D = (() => {
       style, upperRGB, lowerRGB, mezzRGB,
       upperRough: style === 'flat' ? 0.36 : 0.42,
       lowerRough: style === 'flat' ? 0.40 : 0.44,
-      woodLower: !isOld && cfg.lowerHex.toLowerCase() === '#5b3f2b'
+      woodLower: !isOld && cfg.lowerHex.toLowerCase() === '#5b3f2b',
+      customFacade: !isOld && !!opts.hasCustomFacade && !!cfg.useCustomFacade
     };
 
     // ------------------- A. ROOM SHELL -------------------
@@ -349,8 +357,8 @@ window.KITCHEN_3D = (() => {
       sb.addBox({ group: 'Room_Shell', wallTag: 'back', color: [0.10, 0.10, 0.12], rough: 0.6 }, 0, H - 0.018, 0, W, H, 0.015);
       sb.addBox({ group: 'Room_Shell', wallTag: 'front', color: [0.10, 0.10, 0.12], rough: 0.6 }, 0, H - 0.018, L - 0.015, W, H, L);
     }
-    sb.addBox({ group: 'Room_Shell', wallTag: 'left', tex: wallTex, color: wallRGB, rough: 0.88, uvScale: isOld ? 1.4 : 1, faces: '+x' }, 0, 0, 0, 0.001, H, L);
-    sb.addBox({ group: 'Room_Shell', wallTag: 'right', tex: wallTex, color: wallRGB, rough: 0.88, uvScale: isOld ? 1.4 : 1, faces: '-x' }, W - 0.001, 0, 0, W, H, L);
+    sb.addBox({ group: 'Room_Shell', wallTag: 'left', tex: wallTex, color: wallRGB, rough: 0.88, uvScale: wallScale, faces: '+x' }, 0, 0, 0, 0.001, H, L);
+    sb.addBox({ group: 'Room_Shell', wallTag: 'right', tex: wallTex, color: wallRGB, rough: 0.88, uvScale: wallScale, faces: '-x' }, W - 0.001, 0, 0, W, H, L);
     sb.addBox({ group: 'Room_Shell', wallTag: 'left', color: [0.80, 0.81, 0.83], rough: 0.9, faces: '-x+y-z+z' }, -0.09, 0, -0.09, 0, H, L + 0.09);
     sb.addBox({ group: 'Room_Shell', wallTag: 'right', color: [0.80, 0.81, 0.83], rough: 0.9, faces: '+x+y-z+z' }, W, 0, -0.09, W + 0.09, H, L + 0.09);
 
@@ -362,11 +370,11 @@ window.KITCHEN_3D = (() => {
     sb.addBox({ group: 'Room_Shell', wallTag: 'front', color: bbRGB, rough: 0.48 }, 2.58, 0, L - 0.016, W, 0.078, L);
 
     // Back wall (Z = 0) with deep reveals for Window & Balcony Door
-    sb.addBox({ group: 'Room_Shell', wallTag: 'back', tex: wallTex, color: wallRGB, rough: 0.88, uvScale: isOld ? 1.4 : 1 }, 0, 0, -0.18, 0.72, H, 0);
-    sb.addBox({ group: 'Room_Shell', wallTag: 'back', tex: wallTex, color: wallRGB, rough: 0.88, uvScale: isOld ? 1.4 : 1 }, 0.72, 0, -0.18, 1.58, 0.85, 0);
-    sb.addBox({ group: 'Room_Shell', wallTag: 'back', tex: wallTex, color: wallRGB, rough: 0.88, uvScale: isOld ? 1.4 : 1 }, 1.58, 0, -0.18, 1.62, H, 0);
-    sb.addBox({ group: 'Room_Shell', wallTag: 'back', tex: wallTex, color: wallRGB, rough: 0.88, uvScale: isOld ? 1.4 : 1 }, 2.28, 0, -0.18, W, H, 0);
-    sb.addBox({ group: 'Room_Shell', wallTag: 'back', tex: wallTex, color: wallRGB, rough: 0.88, uvScale: isOld ? 1.4 : 1 }, 0.72, 2.18, -0.18, 2.28, H, 0);
+    sb.addBox({ group: 'Room_Shell', wallTag: 'back', tex: wallTex, color: wallRGB, rough: 0.88, uvScale: wallScale }, 0, 0, -0.18, 0.72, H, 0);
+    sb.addBox({ group: 'Room_Shell', wallTag: 'back', tex: wallTex, color: wallRGB, rough: 0.88, uvScale: wallScale }, 0.72, 0, -0.18, 1.58, 0.85, 0);
+    sb.addBox({ group: 'Room_Shell', wallTag: 'back', tex: wallTex, color: wallRGB, rough: 0.88, uvScale: wallScale }, 1.58, 0, -0.18, 1.62, H, 0);
+    sb.addBox({ group: 'Room_Shell', wallTag: 'back', tex: wallTex, color: wallRGB, rough: 0.88, uvScale: wallScale }, 2.28, 0, -0.18, W, H, 0);
+    sb.addBox({ group: 'Room_Shell', wallTag: 'back', tex: wallTex, color: wallRGB, rough: 0.88, uvScale: wallScale }, 0.72, 2.18, -0.18, 2.28, H, 0);
 
     // Sky outside
     sb.addBox({ group: '_Exterior', wallTag: 'back', tex: isDay ? 'sky_day' : 'sky_night', emissive: isDay ? [0.68, 0.74, 0.82] : [0.28, 0.32, 0.44], fitUV: true, faces: '+z' }, 0.62, -0.05, -0.28, 2.38, 2.32, -0.27);
@@ -410,9 +418,9 @@ window.KITCHEN_3D = (() => {
     }
 
     // Front wall (Z = 3.65) + Doorway + Hallway + wall light switch!
-    sb.addBox({ group: 'Room_Shell', wallTag: 'front', tex: wallTex, color: wallRGB, rough: 0.88, uvScale: isOld ? 1.4 : 1 }, 0, 0, L, 1.72, H, L + 0.10);
-    sb.addBox({ group: 'Room_Shell', wallTag: 'front', tex: wallTex, color: wallRGB, rough: 0.88, uvScale: isOld ? 1.4 : 1 }, 2.54, 0, L, W, H, L + 0.10);
-    sb.addBox({ group: 'Room_Shell', wallTag: 'front', tex: wallTex, color: wallRGB, rough: 0.88, uvScale: isOld ? 1.4 : 1 }, 1.72, 2.08, L, 2.54, H, L + 0.10);
+    sb.addBox({ group: 'Room_Shell', wallTag: 'front', tex: wallTex, color: wallRGB, rough: 0.88, uvScale: wallScale }, 0, 0, L, 1.72, H, L + 0.10);
+    sb.addBox({ group: 'Room_Shell', wallTag: 'front', tex: wallTex, color: wallRGB, rough: 0.88, uvScale: wallScale }, 2.54, 0, L, W, H, L + 0.10);
+    sb.addBox({ group: 'Room_Shell', wallTag: 'front', tex: wallTex, color: wallRGB, rough: 0.88, uvScale: wallScale }, 1.72, 2.08, L, 2.54, H, L + 0.10);
     // Light switch & wall socket near doorway (faithful to Photos 4 & 9!)
     if (!isOld) {
       sb.addBox({ group: 'Room_Shell', wallTag: 'front', color: [0.10, 0.10, 0.12], rough: 0.35 }, 1.56, 0.98, L - 0.014, 1.63, 1.06, L);
@@ -449,17 +457,16 @@ window.KITCHEN_3D = (() => {
     }
 
     // ------------------- B. KEPT ITEMS (Bosch, Table, White TV) -------------------
-    // 1. Big White BOSCH Fridge
-    sb.addShadow(2.08, 0.36, 2.85, 1.12, 0.72);
-    sb.addBox({ group: 'Kept_Bosch_Fridge', color: [0.92, 0.93, 0.94], rough: 0.24, metal: 0.08 }, 2.22, 0.018, 0.44, 2.83, 1.98, 1.04);
-    // Rounded-look top bevel cap
-    sb.addBox({ group: 'Kept_Bosch_Fridge', color: [0.95, 0.96, 0.97], rough: 0.20 }, 2.21, 1.96, 0.44, 2.83, 1.99, 1.04);
-    sb.addBox({ group: 'Kept_Bosch_Fridge', tex: 'bosch_front', color: [1, 1, 1], rough: 0.18, metal: 0.06, fitUV: true, faces: '-x' }, 2.215, 0.02, 0.442, 2.222, 1.975, 1.038);
-    // Sculpted 3D curved horizontal integrated handles
-    sb.addBox({ group: 'Kept_Bosch_Fridge', color: [0.96, 0.96, 0.97], rough: 0.18 }, 2.192, 0.805, 0.48, 2.216, 0.832, 1.00);
-    sb.addBox({ group: 'Kept_Bosch_Fridge', color: [0.96, 0.96, 0.97], rough: 0.18 }, 2.192, 0.665, 0.48, 2.216, 0.692, 1.00);
-    // Bottom vent grille + feet
-    sb.addBox({ group: 'Kept_Bosch_Fridge', color: [0.14, 0.14, 0.16], rough: 0.6 }, 2.24, 0, 0.47, 2.80, 0.020, 1.01);
+    // 1. Big White BOSCH Fridge (respects user project keepFlags!)
+    if (keepFlags.fridge !== false) {
+      sb.addShadow(2.08, 0.36, 2.85, 1.12, 0.72);
+      sb.addBox({ group: 'Kept_Bosch_Fridge', color: [0.92, 0.93, 0.94], rough: 0.24, metal: 0.08 }, 2.22, 0.018, 0.44, 2.83, 1.98, 1.04);
+      sb.addBox({ group: 'Kept_Bosch_Fridge', color: [0.95, 0.96, 0.97], rough: 0.20 }, 2.21, 1.96, 0.44, 2.83, 1.99, 1.04);
+      sb.addBox({ group: 'Kept_Bosch_Fridge', tex: 'bosch_front', color: [1, 1, 1], rough: 0.18, metal: 0.06, fitUV: true, faces: '-x' }, 2.215, 0.02, 0.442, 2.222, 1.975, 1.038);
+      sb.addBox({ group: 'Kept_Bosch_Fridge', color: [0.96, 0.96, 0.97], rough: 0.18 }, 2.192, 0.805, 0.48, 2.216, 0.832, 1.00);
+      sb.addBox({ group: 'Kept_Bosch_Fridge', color: [0.96, 0.96, 0.97], rough: 0.18 }, 2.192, 0.665, 0.48, 2.216, 0.692, 1.00);
+      sb.addBox({ group: 'Kept_Bosch_Fridge', color: [0.14, 0.14, 0.16], rough: 0.6 }, 2.24, 0, 0.47, 2.80, 0.020, 1.01);
+    }
 
     // Corner next to Bosch fridge: OLD beige chest vs CLEAN tall vase/rack
     if (isOld) {
@@ -471,32 +478,34 @@ window.KITCHEN_3D = (() => {
     }
 
     // 2. KEPT Marble-Look Dining Table
-    sb.addShadow(1.25, 1.33, 2.19, 2.67, 0.64, true);
-    sb.addBox({ group: 'Kept_Dining_Table', tex: 'table_marble', color: [1, 1, 1], rough: 0.26, uvScale: 0.9 }, 1.36, 0.716, 1.44, 2.08, 0.750, 2.56);
-    sb.addBox({ group: 'Kept_Dining_Table', color: [0.50, 0.50, 0.52], rough: 0.45 }, 1.41, 0.690, 1.49, 2.03, 0.716, 2.51);
-    [[1.43, 1.51], [2.01, 1.51], [1.43, 2.49], [2.01, 2.49]].forEach(([lx, lz]) => {
-      sb.addCylinder({ group: 'Kept_Dining_Table', color: [0.76, 0.78, 0.80], metal: 0.88, rough: 0.20 }, lx, 0.355, lz, 0.024, 0.024, 0.71, 14, 'y');
-      sb.addCylinder({ group: 'Kept_Dining_Table', color: [0.10, 0.10, 0.12], rough: 0.7 }, lx, 0.008, lz, 0.026, 0.026, 0.016, 12, 'y');
-    });
-    if (showDecor) {
-      sb.addCylinder({ group: 'Curtains_Decor', color: [0.12, 0.12, 0.14], rough: 0.34 }, 1.72, 0.778, 2.02, 0.118, 0.068, 0.056, 20, 'y');
-      sb.addSphere({ group: 'Curtains_Decor', color: [0.80, 0.18, 0.16], rough: 0.32 }, 1.69, 0.812, 2.00, 0.032, 0.030, 0.032, 8, 12);
-      sb.addSphere({ group: 'Curtains_Decor', color: [0.88, 0.60, 0.18], rough: 0.32 }, 1.75, 0.812, 2.04, 0.031, 0.029, 0.031, 8, 12);
-      sb.addSphere({ group: 'Curtains_Decor', color: [0.56, 0.72, 0.24], rough: 0.36 }, 1.74, 0.810, 1.97, 0.030, 0.028, 0.030, 8, 12);
-      // Teapot + 2 porcelain mugs
-      sb.addCylinder({ group: 'Curtains_Decor', color: [0.95, 0.95, 0.94], rough: 0.26 }, 1.68, 0.778, 1.72, 0.034, 0.050, 0.056, 16, 'y');
-      sb.addCylinder({ group: 'Curtains_Decor', color: [0.14, 0.14, 0.16], rough: 0.32 }, 1.68, 0.753, 1.72, 0.068, 0.068, 0.006, 16, 'y');
-      sb.addCylinder({ group: 'Curtains_Decor', color: [0.96, 0.96, 0.95], rough: 0.28 }, 1.82, 0.785, 1.62, 0.030, 0.026, 0.070, 12, 'y');
-      sb.addCylinder({ group: 'Curtains_Decor', color: [0.16, 0.16, 0.18], rough: 0.30 }, 1.60, 0.785, 2.34, 0.030, 0.026, 0.070, 12, 'y');
+    if (keepFlags.table !== false) {
+      sb.addShadow(1.25, 1.33, 2.19, 2.67, 0.64, true);
+      sb.addBox({ group: 'Kept_Dining_Table', tex: 'table_marble', color: [1, 1, 1], rough: 0.26, uvScale: 0.9 }, 1.36, 0.716, 1.44, 2.08, 0.750, 2.56);
+      sb.addBox({ group: 'Kept_Dining_Table', color: [0.50, 0.50, 0.52], rough: 0.45 }, 1.41, 0.690, 1.49, 2.03, 0.716, 2.51);
+      [[1.43, 1.51], [2.01, 1.51], [1.43, 2.49], [2.01, 2.49]].forEach(([lx, lz]) => {
+        sb.addCylinder({ group: 'Kept_Dining_Table', color: [0.76, 0.78, 0.80], metal: 0.88, rough: 0.20 }, lx, 0.355, lz, 0.024, 0.024, 0.71, 14, 'y');
+        sb.addCylinder({ group: 'Kept_Dining_Table', color: [0.10, 0.10, 0.12], rough: 0.7 }, lx, 0.008, lz, 0.026, 0.026, 0.016, 12, 'y');
+      });
+      if (showDecor) {
+        sb.addCylinder({ group: 'Curtains_Decor', color: [0.12, 0.12, 0.14], rough: 0.34 }, 1.72, 0.778, 2.02, 0.118, 0.068, 0.056, 20, 'y');
+        sb.addSphere({ group: 'Curtains_Decor', color: [0.80, 0.18, 0.16], rough: 0.32 }, 1.69, 0.812, 2.00, 0.032, 0.030, 0.032, 8, 12);
+        sb.addSphere({ group: 'Curtains_Decor', color: [0.88, 0.60, 0.18], rough: 0.32 }, 1.75, 0.812, 2.04, 0.031, 0.029, 0.031, 8, 12);
+        sb.addSphere({ group: 'Curtains_Decor', color: [0.56, 0.72, 0.24], rough: 0.36 }, 1.74, 0.810, 1.97, 0.030, 0.028, 0.030, 8, 12);
+        sb.addCylinder({ group: 'Curtains_Decor', color: [0.95, 0.95, 0.94], rough: 0.26 }, 1.68, 0.778, 1.72, 0.034, 0.050, 0.056, 16, 'y');
+        sb.addCylinder({ group: 'Curtains_Decor', color: [0.14, 0.14, 0.16], rough: 0.32 }, 1.68, 0.753, 1.72, 0.068, 0.068, 0.006, 16, 'y');
+        sb.addCylinder({ group: 'Curtains_Decor', color: [0.96, 0.96, 0.95], rough: 0.28 }, 1.82, 0.785, 1.62, 0.030, 0.026, 0.070, 12, 'y');
+        sb.addCylinder({ group: 'Curtains_Decor', color: [0.16, 0.16, 0.18], rough: 0.30 }, 1.60, 0.785, 2.34, 0.030, 0.026, 0.070, 12, 'y');
+      }
     }
 
     // 3. KEPT White-Bezel TV
-    sb.addBox({ group: 'Kept_White_TV', wallTag: 'front', color: [0.12, 0.12, 0.14], rough: 0.5 }, 1.00, 1.44, L - 0.035, 1.24, 1.60, L);
-    sb.addBox({ group: 'Kept_White_TV', wallTag: 'front', color: [0.96, 0.96, 0.96], rough: 0.24 }, 0.74, 1.30, L - 0.065, 1.50, 1.74, L - 0.035);
-    sb.addBox({ group: 'Kept_White_TV', wallTag: 'front', tex: 'tv_screen', color: [1, 1, 1], rough: 0.10, metal: 0.1, fitUV: true, faces: '-z' }, 0.766, 1.326, L - 0.068, 1.474, 1.714, L - 0.064);
-    if (isOld) {
-      // Old dangling black power cord!
-      sb.addCylinder({ group: 'Curtains_Decor', wallTag: 'front', color: [0.08, 0.08, 0.09], rough: 0.6 }, 1.34, 1.06, L - 0.015, 0.004, 0.004, 0.52, 6, 'y');
+    if (keepFlags.tv !== false) {
+      sb.addBox({ group: 'Kept_White_TV', wallTag: 'front', color: [0.12, 0.12, 0.14], rough: 0.5 }, 1.00, 1.44, L - 0.035, 1.24, 1.60, L);
+      sb.addBox({ group: 'Kept_White_TV', wallTag: 'front', color: [0.96, 0.96, 0.96], rough: 0.24 }, 0.74, 1.30, L - 0.065, 1.50, 1.74, L - 0.035);
+      sb.addBox({ group: 'Kept_White_TV', wallTag: 'front', tex: 'tv_screen', color: [1, 1, 1], rough: 0.10, metal: 0.1, fitUV: true, faces: '-z' }, 0.766, 1.326, L - 0.068, 1.474, 1.714, L - 0.064);
+      if (isOld) {
+        sb.addCylinder({ group: 'Curtains_Decor', wallTag: 'front', color: [0.08, 0.08, 0.09], rough: 0.6 }, 1.34, 1.06, L - 0.015, 0.004, 0.004, 0.52, 6, 'y');
+      }
     }
 
     // ------------------- C. SOFA & CHAIRS -------------------
@@ -860,9 +869,9 @@ window.KITCHEN_3D = (() => {
       { pos: [0.32, 1.08, cookZ0 + 0.30], text: isTower ? 'Индукция + пенал' : 'Индукция и духовка', cls: 'pin-new' }
     ];
     sb.dims = [
-      { pos: [0.25, 0.08, 1.88], text: '3.65 м' },
-      { pos: [1.42, 0.08, 0.16], text: '2.85 м' },
-      { pos: [2.70, 1.29, 0.12], text: 'H 2.58 м' },
+      { pos: [0.25, 0.08, 1.88], text: `${dispRoom.L.toFixed(2)} м` },
+      { pos: [1.42, 0.08, 0.16], text: `${dispRoom.W.toFixed(2)} м` },
+      { pos: [2.70, 1.29, 0.12], text: `H ${dispRoom.H.toFixed(2)} м` },
       { pos: [0.98, 0.08, 2.00], text: 'проход ~76 см' },
       { pos: [0.32, 0.96, 0.08], text: '60 см' }
     ];
@@ -957,10 +966,36 @@ window.KITCHEN_3D = (() => {
 
     const st = {
       lighting: 'evening', wallMode: 'auto', decor: true, pins: false, dims: false, oldMode: false,
+      hasCustomWall: false, hasCustomFacade: false, room: ROOM, keepFlags: { fridge: true, table: true, tv: true },
       gpu: [], scene: null, cfg: null,
       yaw: CAMS.hero.yaw, pitch: CAMS.hero.pitch, dist: CAMS.hero.dist, target: [...CAMS.hero.target],
       tYaw: CAMS.hero.yaw, tPitch: CAMS.hero.pitch, tDist: CAMS.hero.dist, tTarget: [...CAMS.hero.target]
     };
+
+    function rebuildCurrent() {
+      if (!st.cfg) return;
+      upload(buildScene(st.cfg, {
+        lighting: st.lighting, decor: st.decor, oldMode: st.oldMode,
+        hasCustomWall: st.hasCustomWall, hasCustomFacade: st.hasCustomFacade,
+        room: st.room, keepFlags: st.keepFlags
+      }));
+    }
+
+    function setCustomTexture(name, dataUrl, cb) {
+      if (!dataUrl) {
+        if (name === 'custom_wall') st.hasCustomWall = false;
+        if (name === 'custom_facade') st.hasCustomFacade = false;
+        rebuildCurrent();
+        if (cb) cb();
+        return;
+      }
+      window.TEXTURE_ENGINE.registerDataURL(gl, textures, name, dataUrl, () => {
+        if (name === 'custom_wall') st.hasCustomWall = true;
+        if (name === 'custom_facade') st.hasCustomFacade = true;
+        rebuildCurrent();
+        if (cb) cb();
+      });
+    }
 
     function upload(sb) {
       st.gpu.forEach(g => { gl.deleteBuffer(g.vbP); gl.deleteBuffer(g.vbN); gl.deleteBuffer(g.vbU); gl.deleteBuffer(g.ib); });
@@ -985,7 +1020,9 @@ window.KITCHEN_3D = (() => {
       if (opts.pins !== undefined) st.pins = opts.pins;
       if (opts.dims !== undefined) st.dims = opts.dims;
       if (opts.oldMode !== undefined) st.oldMode = opts.oldMode;
-      upload(buildScene(cfg, { lighting: st.lighting, decor: st.decor, oldMode: st.oldMode }));
+      if (opts.room !== undefined) st.room = opts.room;
+      if (opts.keepFlags !== undefined) st.keepFlags = opts.keepFlags;
+      rebuildCurrent();
     }
 
     function setCam(id, instant = false) {
@@ -1161,7 +1198,7 @@ window.KITCHEN_3D = (() => {
       return canvas.toDataURL('image/png');
     }
 
-    return { setScene, setCam, drawOnce, exportOBJ, snapshotPNG, stop: () => { running = false; cancelAnimationFrame(rafId); } };
+    return { setScene, setCustomTexture, setCam, drawOnce, exportOBJ, snapshotPNG, stop: () => { running = false; cancelAnimationFrame(rafId); } };
   }
 
   return { createEngine, ROOM };
