@@ -589,8 +589,189 @@ window.TEXTURE_ENGINE = (() => {
       upload('clock_face', c, true);
     }
 
+    // 25. Rich Wallpaper Collection (strictly POT 256x256 for WebGL1 mipmaps!)
+    // 25a. Minimalist B&W geometric lines / diamonds
+    {
+      const S = 256, c = makeCanvas(S, S), ctx = c.getContext('2d');
+      ctx.fillStyle = '#f4f3ef'; ctx.fillRect(0, 0, S, S);
+      ctx.strokeStyle = 'rgba(28,30,34,0.22)'; ctx.lineWidth = 2;
+      for (let i = -S; i <= S * 2; i += 64) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + S, S); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(i, S); ctx.lineTo(i + S, 0); ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(28,30,34,0.10)'; ctx.lineWidth = 1;
+      for (let i = 0; i < S; i += 64) {
+        ctx.beginPath(); ctx.moveTo(i + 32, 0); ctx.lineTo(i + 32, S); ctx.stroke();
+      }
+      upload('wp_geom', c);
+    }
+
+    // 25b. Subtle Vertical Marble Wall Mural
+    {
+      const S = 256, c = makeCanvas(S, S), ctx = c.getContext('2d');
+      const img = ctx.createImageData(S, S), d = img.data;
+      for (let y = 0; y < S; y++) {
+        for (let x = 0; x < S; x++) {
+          const u = x / S * 2.2, v = y / S * 1.4;
+          const n = fbm(u + 4.1, v + 0.8, 4);
+          const vein = Math.abs(Math.sin((u * 1.8 + v * 0.45 + n * 2.6) * Math.PI));
+          const k = Math.pow(Math.min(1, vein), 0.14);
+          const base = Math.max(150, Math.min(248, 242 - (1 - k) * 62 + (n - 0.5) * 14));
+          const i = (y * S + x) * 4;
+          d[i] = base; d[i + 1] = base; d[i + 2] = base + 2; d[i + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      upload('wp_marble', c);
+    }
+
+    // 25c. Monochrome Botanical Leaves Wallpaper
+    {
+      const S = 256, c = makeCanvas(S, S), ctx = c.getContext('2d');
+      ctx.fillStyle = '#f3f2ee'; ctx.fillRect(0, 0, S, S);
+      ctx.strokeStyle = 'rgba(30,34,38,0.28)'; ctx.fillStyle = 'rgba(30,34,38,0.12)';
+      const drawSprig = (ox, oy, sc, flip) => {
+        ctx.save(); ctx.translate(ox, oy); ctx.scale(flip * sc, sc);
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(0, 95); ctx.quadraticCurveTo(-8, 10, 8, -75); ctx.stroke();
+        [[-2, 58, -32, -16], [0, 38, 34, -14], [1, 8, -36, -18], [3, -18, 32, -18], [5, -46, -24, -14]].forEach(([x, y, dx, dy]) => {
+          ctx.beginPath(); ctx.moveTo(x, y);
+          ctx.quadraticCurveTo(x + dx * 0.5, y + dy - 16, x + dx, y + dy);
+          ctx.quadraticCurveTo(x + dx * 0.5, y + dy + 12, x, y);
+          ctx.fill(); ctx.stroke();
+        });
+        ctx.restore();
+      };
+      drawSprig(68, 128, 0.92, 1);
+      drawSprig(196, 200, 0.78, -1);
+      drawSprig(196, -56, 0.78, -1);
+      upload('wp_leaves', c);
+    }
+
+    // 25d. Neoclassic Subtle Vertical Stripes
+    {
+      const S = 256, c = makeCanvas(S, S), ctx = c.getContext('2d');
+      for (let x = 0; x < S; x += 32) {
+        ctx.fillStyle = (x / 32) % 2 === 0 ? '#f4f3ef' : '#e4e1da';
+        ctx.fillRect(x, 0, 32, S);
+        ctx.fillStyle = 'rgba(17,17,19,0.05)';
+        ctx.fillRect(x, 0, 1.5, S);
+      }
+      upload('wp_stripes', c);
+    }
+
+    // 25e. Brick wall (white loft & dark charcoal loft)
+    function buildBrick(name, baseRGB, mortar, delta) {
+      const S = 256, c = makeCanvas(S, S), ctx = c.getContext('2d');
+      ctx.fillStyle = mortar; ctx.fillRect(0, 0, S, S);
+      const rows = 8, cols = 4, rh = S / rows, cw = S / cols;
+      for (let r = 0; r < rows; r++) {
+        const off = (r % 2) * (cw * 0.5);
+        for (let k = -1; k <= cols; k++) {
+          const x = k * cw + off + 2.5, y = r * rh + 2.5;
+          const t = (hash2(r * 17 + k, 3.3) - 0.5) * delta;
+          const cl = v => Math.max(0, Math.min(255, v | 0));
+          ctx.fillStyle = `rgb(${cl(baseRGB[0] + t)},${cl(baseRGB[1] + t)},${cl(baseRGB[2] + t)})`;
+          ctx.fillRect(x, y, cw - 5, rh - 5);
+          ctx.fillStyle = 'rgba(0,0,0,0.06)';
+          ctx.fillRect(x, y + rh - 8, cw - 5, 3);
+        }
+      }
+      upload(name, c);
+    }
+    buildBrick('wp_brick_white', [236, 235, 232], '#c6c4bf', 14);
+    buildBrick('wp_brick_dark',  [62, 65, 72],    '#383b41', 18);
+
+    // 25f. Venetian Decorative Plaster
+    {
+      const S = 256, c = makeCanvas(S, S), ctx = c.getContext('2d');
+      const img = ctx.createImageData(S, S), d = img.data;
+      for (let y = 0; y < S; y++) {
+        for (let x = 0; x < S; x++) {
+          const n1 = fbm(x / 52, y / 52, 4);
+          const n2 = fbm(x / 18 + 6, y / 18 + 3, 2);
+          const v = Math.max(180, Math.min(244, 218 + (n1 - 0.5) * 44 + (n2 - 0.5) * 16));
+          const i = (y * S + x) * 4;
+          d[i] = v; d[i + 1] = v - 1; d[i + 2] = v - 4; d[i + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      upload('wp_plaster', c);
+    }
+
+    // 25g. Scandinavian Minimalist Arches
+    {
+      const S = 256, c = makeCanvas(S, S), ctx = c.getContext('2d');
+      ctx.fillStyle = '#f3f1ec'; ctx.fillRect(0, 0, S, S);
+      ctx.strokeStyle = 'rgba(130,115,98,0.28)'; ctx.lineWidth = 3;
+      const drawArch = (cx, by, r, h) => {
+        ctx.beginPath(); ctx.moveTo(cx - r, by); ctx.lineTo(cx - r, by - h);
+        ctx.arc(cx, by - h, r, Math.PI, 0); ctx.lineTo(cx + r, by); ctx.stroke();
+      };
+      drawArch(64, 240, 44, 130);
+      drawArch(64, 240, 28, 118);
+      drawArch(192, 128, 44, 110);
+      drawArch(192, 256, 44, 0);
+      upload('wp_arches', c);
+    }
+
+    // 25h. Soft Light Terrazzo Wallpaper
+    {
+      const S = 256, c = makeCanvas(S, S), ctx = c.getContext('2d');
+      ctx.fillStyle = '#f1efe9'; ctx.fillRect(0, 0, S, S);
+      const chips = ['#26272a', '#a3a7ad', '#c8b39e', '#d5c9bc', '#73767d'];
+      for (let i = 0; i < 190; i++) {
+        const cx = hash2(i, 4.1) * S, cy = hash2(i, 8.9) * S, r = 2 + hash2(i, 2.5) * 6;
+        ctx.fillStyle = chips[i % chips.length];
+        ctx.globalAlpha = 0.42;
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      upload('wp_terrazzo', c);
+    }
+
+    // 25i. Vertical Wood & Graphite Slat Wall Panels
+    {
+      const S = 256, c = makeCanvas(S, S), ctx = c.getContext('2d');
+      const n = 12, sw = S / n;
+      for (let i = 0; i < n; i++) {
+        ctx.fillStyle = '#2d2520'; ctx.fillRect(i * sw, 0, sw, S);
+        const g = ctx.createLinearGradient(i * sw + 3, 0, (i + 1) * sw - 2, 0);
+        g.addColorStop(0, '#8d6e52'); g.addColorStop(0.35, '#c29e7a'); g.addColorStop(1, '#785a40');
+        ctx.fillStyle = g; ctx.fillRect(i * sw + 3, 0, sw - 5, S);
+      }
+      upload('wp_slats_wood', c);
+    }
+
     return lib;
   }
 
-  return { createLibrary };
+  // Register any user-uploaded image (dataURL) as a live WebGL texture (auto-resized to 512x512 POT!)
+  function registerDataURL(gl, lib, name, dataUrl, onReady) {
+    if (!dataUrl) return;
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      const c = makeCanvas(512, 512), ctx = c.getContext('2d');
+      // Center-crop square so tiling stays proportional
+      const side = Math.min(img.width, img.height);
+      const sx = (img.width - side) / 2, sy = (img.height - side) / 2;
+      ctx.drawImage(img, sx, sy, side, side, 0, 0, 512, 512);
+      if (lib[name]) gl.deleteTexture(lib[name]);
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      lib[name] = tex;
+      if (onReady) onReady();
+    };
+    img.src = dataUrl;
+  }
+
+  return { createLibrary, registerDataURL };
 })();
