@@ -78,6 +78,28 @@ window.KITCHEN_CATALOG = (() => {
     { id: 'w_graphite', name: 'Серый графит',    hex: '#575b62' }
   ];
 
+  // Rich Wallpapers & Wall Finishes (procedural 3D textures + custom photo upload!)
+  const WALLPAPERS = {
+    paint:         { id: 'paint',         name: 'Покраска (гладкие)', tex: 'white',          scale: 1.0, swatch: '#f3f2ee', priceDelta: 0 },
+    wp_geom:       { id: 'wp_geom',       name: 'Геометрия Ч/Б',      tex: 'wp_geom',        scale: 0.9, swatch: '#e5e4e0', priceDelta: 14000 },
+    wp_stripes:    { id: 'wp_stripes',    name: 'Полоска классика',   tex: 'wp_stripes',     scale: 0.95,swatch: '#e8e5de', priceDelta: 13000 },
+    wp_leaves:     { id: 'wp_leaves',     name: 'Листья Ч/Б',         tex: 'wp_leaves',      scale: 0.85,swatch: '#dfe1df', priceDelta: 16000 },
+    wp_marble:     { id: 'wp_marble',     name: 'Мраморные обои',     tex: 'wp_marble',      scale: 0.70,swatch: '#eaebed', priceDelta: 18000 },
+    wp_plaster:    { id: 'wp_plaster',    name: 'Венециан. штукатурка',tex:'wp_plaster',     scale: 0.90,swatch: '#dad6ce', priceDelta: 22000 },
+    wp_brick_white:{ id: 'wp_brick_white',name: 'Белый кирпич лофт',  tex: 'wp_brick_white', scale: 1.05,swatch: '#eae9e5', priceDelta: 24000 },
+    wp_brick_dark: { id: 'wp_brick_dark', name: 'Графитовый кирпич',  tex: 'wp_brick_dark',  scale: 1.05,swatch: '#43464d', priceDelta: 26000 },
+    wp_arches:     { id: 'wp_arches',     name: 'Сканди-арки',        tex: 'wp_arches',      scale: 0.75,swatch: '#ebe6dc', priceDelta: 17000 },
+    wp_terrazzo:   { id: 'wp_terrazzo',   name: 'Терраццо обои',      tex: 'wp_terrazzo',    scale: 1.00,swatch: '#e6e2da', priceDelta: 16000 },
+    wp_slats_wood: { id: 'wp_slats_wood', name: 'Деревянные рейки',   tex: 'wp_slats_wood',  scale: 1.35,swatch: '#a98562', priceDelta: 32000 },
+    wp_slats_dark: { id: 'wp_slats_dark', name: 'Чёрные 3D-рейки',    tex: 'slats',          scale: 1.45,swatch: '#2a2c31', priceDelta: 34000 }
+  };
+
+  // Wishlist tags & choices for user-uploaded kitchens
+  const PHOTO_TAGS = ['Оставить', 'Заменить', 'Убрать', 'Холодильник', 'Стол', 'ТВ', 'Раковина', 'Плита', 'Окно', 'Дверь', 'Обои'];
+  const KEEP_OPTIONS = ['Большой холодильник', 'Обеденный стол', 'Телевизор', 'Стулья / диван', 'Посудомойка', 'Плита / духовка', 'Дверь', 'Пол'];
+  const CHANGE_OPTIONS = ['Весь гарнитур', 'Обои / стены', 'Фартук и столешница', 'Раковина и смеситель', 'Плита и вытяжка', 'Шторы и свет', 'Пол', 'Диван / стулья'];
+  const WISH_OPTIONS = ['Подсветка фартука', 'Шкафы до потолка', 'Пусто под ТВ', 'Пенал с духовкой', 'Без ручек (Gola)', 'Стеклянные витрины', 'Посудомойка 60 см', 'Больше выдвижных ящиков'];
+
   const FACADE_STYLES = {
     flat:     { id: 'flat',     name: 'Гладкий мат',         priceDelta: 0 },
     shaker:   { id: 'shaker',   name: 'Филёнка (классика)',  priceDelta: 42000 },
@@ -186,7 +208,7 @@ window.KITCHEN_CATALOG = (() => {
       counter: 'white_quartz', backsplash: 'subway_white', floor: 'checker_bw',
       sink: 'apron_white', stove: 'under', hood: 'integrated', pendant: 'globes',
       sofaHex: '#eae7df', cushionHex: '#222428', chairHex: '#23252a',
-      curtainHex: '#1d1f23', wallHex: '#f0eee9', wallAccent: 'boiserie', tvZone: 'empty'
+      curtainHex: '#1d1f23', wallHex: '#f0eee9', wallpaper: 'wp_stripes', wallAccent: 'boiserie', tvZone: 'empty'
     },
     {
       id: 'loft_bw',
@@ -198,7 +220,7 @@ window.KITCHEN_CATALOG = (() => {
       counter: 'calacatta', backsplash: 'nero', floor: 'porcelain_grey',
       sink: 'gunmetal', stove: 'tower', hood: 'chimney', pendant: 'linear',
       sofaHex: '#232529', cushionHex: '#5a5d64', chairHex: '#35383f',
-      curtainHex: '#1c1d20', wallHex: '#e7e8ea', wallAccent: 'clean', tvZone: 'empty'
+      curtainHex: '#1c1d20', wallHex: '#e7e8ea', wallpaper: 'wp_brick_white', wallAccent: 'clean', tvZone: 'empty'
     },
     {
       id: 'total_white',
@@ -282,7 +304,7 @@ window.KITCHEN_CATALOG = (() => {
       counter: 'concrete', backsplash: 'subway_white', floor: 'oak_white',
       sink: 'black_quartz', stove: 'tower', hood: 'chimney', pendant: 'linear',
       sofaHex: '#d5cfc6', cushionHex: '#27292e', chairHex: '#26282d',
-      curtainHex: '#cac3b8', wallHex: '#efefec', wallAccent: 'clean', tvZone: 'empty'
+      curtainHex: '#cac3b8', wallHex: '#efefec', wallpaper: 'wp_arches', wallAccent: 'clean', tvZone: 'empty'
     },
     {
       id: 'powder_quartz',
@@ -306,7 +328,7 @@ window.KITCHEN_CATALOG = (() => {
       counter: 'nero', backsplash: 'subway_black', floor: 'oak_warm',
       sink: 'black_quartz', stove: 'tower', hood: 'chimney', pendant: 'linear',
       sofaHex: '#282a2f', cushionHex: '#b89468', chairHex: '#27292d',
-      curtainHex: '#2f3238', wallHex: '#e2e0db', wallAccent: 'clean', tvZone: 'empty'
+      curtainHex: '#2f3238', wallHex: '#e2e0db', wallpaper: 'wp_plaster', wallAccent: 'clean', tvZone: 'empty'
     }
   ];
 
@@ -322,8 +344,9 @@ window.KITCHEN_CATALOG = (() => {
     return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₽';
   }
 
-  function computeEstimate(cfg) {
-    const baseCab = 185000;
+  function computeEstimate(cfg, room) {
+    const scale = room ? Math.max(0.7, Math.min(1.8, (room.L || 3.65) / 3.65)) : 1;
+    const baseCab = Math.round(185000 * scale);
     const fStyle = FACADE_STYLES[cfg.facadeStyle] || FACADE_STYLES.flat;
     const hndl = HANDLES[cfg.handle] || HANDLES.gola_black;
     const cnt = COUNTERS[cfg.counter] || COUNTERS.calacatta;
@@ -334,15 +357,17 @@ window.KITCHEN_CATALOG = (() => {
     const hd = HOODS[cfg.hood] || HOODS.angled_black;
     const pn = PENDANTS[cfg.pendant] || PENDANTS.ring_black;
     const tvz = TV_ZONES[cfg.tvZone] || TV_ZONES.empty;
+    const wp = WALLPAPERS[cfg.wallpaper] || WALLPAPERS.paint;
+    const lenLabel = ((room && room.L ? room.L : 3.65) - 0.1).toFixed(2);
 
     const lines = [
-      { key: 'facade', name: `Гарнитур 3.55 м до потолка (${fStyle.name})`, desc: `Верх ${cfg.upperHex.toUpperCase()} · низ ${cfg.lowerHex.toUpperCase()} · ${hndl.name}`, price: baseCab + fStyle.priceDelta + hndl.priceDelta + st.priceDelta, highlight: true },
-      { key: 'counter', name: `Столешница (${cnt.name})`, desc: `Толщина ${Math.round(cnt.thick * 1000)} мм · вырез под мойку и варочную`, price: cnt.price },
-      { key: 'back', name: `Фартук (${bs.name})`, desc: 'Стеновая панель / плитка + LED подсветка рабочей зоны', price: bs.price },
+      { key: 'facade', name: `Гарнитур ${lenLabel} м до потолка (${fStyle.name})`, desc: `Верх ${cfg.upperHex.toUpperCase()} · низ ${cfg.lowerHex.toUpperCase()} · ${hndl.name}`, price: baseCab + fStyle.priceDelta + hndl.priceDelta + st.priceDelta, highlight: true },
+      { key: 'counter', name: `Столешница (${cnt.name})`, desc: `Толщина ${Math.round(cnt.thick * 1000)} мм · вырез под мойку и варочную`, price: Math.round(cnt.price * scale) },
+      { key: 'back', name: `Фартук (${bs.name})`, desc: 'Стеновая панель / плитка + LED подсветка рабочей зоны', price: Math.round(bs.price * scale) },
       { key: 'sink', name: `Мойка и смеситель (${sk.name})`, desc: 'Глубокая чаша, дозатор мыла, питьевой кран и сифон', price: sk.price },
       { key: 'appliances', name: `Индукция, духовка и вытяжка`, desc: `${st.name} · ${hd.name} (холодильник Bosch остаётся)`, price: 78000 + hd.price },
       { key: 'dining', name: 'Обеденная группа (диван + 3 стула)', desc: 'Стол под серый мрамор и белый ТВ сохраняются', price: 64000 },
-      { key: 'finish', name: `Пол, свет и текстиль`, desc: `${fl.name} · ${pn.name} · шторы и покраска стен`, price: fl.price + pn.price + 28000 }
+      { key: 'finish', name: `Обои, пол, свет и текстиль`, desc: `${wp.name} · ${fl.name} · ${pn.name} · шторы`, price: Math.round(fl.price * scale) + pn.price + 28000 + wp.priceDelta }
     ];
     if (tvz.price > 0) {
       lines.push({ key: 'tvzone', name: `Зона под ТВ (${tvz.name})`, desc: 'Дополнительный модуль (опция)', price: tvz.price });
@@ -352,7 +377,8 @@ window.KITCHEN_CATALOG = (() => {
   }
 
   return {
-    PROJECTS, FACADE_COLORS, SOFA_COLORS, CURTAIN_COLORS, WALL_COLORS,
+    PROJECTS, FACADE_COLORS, SOFA_COLORS, CURTAIN_COLORS, WALL_COLORS, WALLPAPERS,
+    PHOTO_TAGS, KEEP_OPTIONS, CHANGE_OPTIONS, WISH_OPTIONS,
     FACADE_STYLES, HANDLES, COUNTERS, BACKSPLASHES, FLOORS, SINKS,
     STOVES, HOODS, PENDANTS, TV_ZONES, STYLES,
     hexToRGB, formatRub, computeEstimate
