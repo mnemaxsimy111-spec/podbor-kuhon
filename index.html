@@ -18,14 +18,14 @@
     <nav class="nav-links">
       <a href="#compare">До и после</a>
       <a href="#catalog">Каталог</a>
+      <a href="#upload">Загрузить свою</a>
       <a href="#studio">3D-подбор</a>
       <a href="#prices">Смета</a>
-      <a href="#steps">Как это работает</a>
       <a href="#faq">FAQ</a>
     </nav>
     <div class="nav-right">
-      <span class="nav-meta">10.4 м² · Проект №01</span>
-      <a href="#studio" class="pill-btn sm">Выбрать стиль</a>
+      <span id="navProjectMeta" class="nav-meta">10.4 м² · Проект №01</span>
+      <a href="#upload" class="pill-btn sm">+ Своя кухня</a>
     </div>
   </header>
 
@@ -93,44 +93,104 @@
     <div class="section-head">
       <div>
         <div class="eyebrow"><span class="eyebrow-dot"></span>Каталог проектов</div>
-        <h2 class="section-title">Пока загружена 1 кухня</h2>
+        <h2 id="catalogHeading" class="section-title">Каталог кухонь</h2>
       </div>
       <p class="section-sub">
-        Платформа построена модульно: сейчас в каталоге открыт ваш проект 10.4 м², а новые кухни легко добавляются в <code>js/catalog.js</code>.
+        Здесь уже загружен пример — <strong>Проект №01 (10.4 м²)</strong>. Любой пользователь может добавить свою кухню с фото, комментариями и пожеланиями — она сразу появится здесь и откроется в 3D.
       </p>
     </div>
 
-    <div class="catalog-grid">
-      <article class="cat-card active">
-        <span class="cat-badge">ПРОЕКТ №01 · АКТИВЕН</span>
-        <h3>Кухня 10.4 м²</h3>
-        <div class="cat-meta">2.85 × 3.65 × 2.58 м · выход на балкон</div>
-        <div class="cat-tags">
-          <span class="cat-tag keep">✓ Bosch</span>
-          <span class="cat-tag keep">✓ Стол</span>
-          <span class="cat-tag keep">✓ Белый ТВ</span>
-          <span class="cat-tag">12 стилей</span>
-          <span class="cat-tag">Под ТВ пусто</span>
+    <div id="catalogGrid" class="catalog-grid"></div>
+  </section>
+
+  <!-- ============================= UPLOAD OWN KITCHEN ============================= -->
+  <section id="upload" class="section">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow"><span class="eyebrow-dot"></span>Для любого пользователя</div>
+        <h2 class="section-title">Загрузите свою кухню</h2>
+      </div>
+      <p class="section-sub">
+        Прикрепите фото вашей кухни, подпишите <strong>комментарии и пожелания прямо под каждым фото</strong>, отметьте, что оставить и что заменить — и сразу примерьте стили, обои и цвета в 3D.
+      </p>
+    </div>
+
+    <div class="upload-shell">
+      <div class="upload-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+          <h3>1. Фото вашей кухни и комментарии</h3>
+          <span id="uploadPhotoCount" class="cat-meta">0 фото</span>
         </div>
-        <button id="btnOpenCatalog" class="pill-btn sm" style="align-self:flex-start;margin-top:auto;">Настроить в 3D →</button>
-      </article>
 
-      <div class="cat-card slot">
-        <div class="cat-meta">ПРОЕКТ №02</div>
-        <div style="font-weight:700;">Скоро появится</div>
-        <span style="font-size:12px;">Место под следующую кухню</span>
+        <label id="dropzone" class="dropzone">
+          <input id="photoInput" type="file" accept="image/*" multiple />
+          <div class="dz-title">Нажмите или перетащите фото сюда</div>
+          <div class="dz-sub">JPG / PNG / WebP · можно сразу несколько ракурсов (авто-сжатие для быстрого сохранения)</div>
+        </label>
+
+        <div id="uploadPhotoList" class="photo-list"></div>
+
+        <div class="local-note">
+          🔒 <strong>Хранение:</strong> фото, комментарии и пожелания сохраняются локально в вашем браузере (сайт работает на GitHub Pages без сервера). Чтобы переслать проект семье или дизайнеру — нажмите <strong>«Скачать .JSON»</strong>, а другой человек может загрузить этот файл кнопкой <strong>«Импорт .JSON»</strong>.
+        </div>
       </div>
 
-      <div class="cat-card slot">
-        <div class="cat-meta">ПРОЕКТ №03</div>
-        <div style="font-weight:700;">Скоро появится</div>
-        <span style="font-size:12px;">Место под следующую кухню</span>
-      </div>
+      <div class="upload-card">
+        <h3>2. Параметры и подбор пожеланий</h3>
 
-      <div class="cat-card slot">
-        <div class="cat-meta">ПРОЕКТ №04</div>
-        <div style="font-weight:700;">Скоро появится</div>
-        <span style="font-size:12px;">Место под следующую кухню</span>
+        <div class="up-field">
+          <label for="upTitle">Название проекта / ваше имя</label>
+          <input id="upTitle" class="up-input" type="text" placeholder="Например: Кухня Ани — 12 м²" />
+        </div>
+
+        <div class="dim-row">
+          <div class="up-field">
+            <label for="upW">Ширина W (м)</label>
+            <input id="upW" class="up-input" type="number" step="0.05" min="1.8" max="6" value="3.00" />
+          </div>
+          <div class="up-field">
+            <label for="upL">Длина L (м)</label>
+            <input id="upL" class="up-input" type="number" step="0.05" min="2.2" max="7" value="3.80" />
+          </div>
+          <div class="up-field">
+            <label for="upH">Высота H (м)</label>
+            <input id="upH" class="up-input" type="number" step="0.05" min="2.2" max="3.8" value="2.60" />
+          </div>
+        </div>
+
+        <div class="up-field">
+          <label>Что оставить (появится в 3D и бриф-карте)</label>
+          <div id="upKeepChips" class="chip-row"></div>
+        </div>
+
+        <div class="up-field">
+          <label>Что заменить / убрать</label>
+          <div id="upChangeChips" class="chip-row"></div>
+        </div>
+
+        <div class="up-field">
+          <label>Пожелания к новой кухне</label>
+          <div id="upWishChips" class="chip-row"></div>
+        </div>
+
+        <div class="up-field">
+          <label for="upStyle">Желаемый стиль старта</label>
+          <select id="upStyle" class="up-input"></select>
+        </div>
+
+        <div class="up-field">
+          <label for="upNote">Общий комментарий / бюджет</label>
+          <textarea id="upNote" class="up-textarea" placeholder="Например: бюджет до 450 тыс ₽, хотим светлые обои, чёрную мойку и много ящиков..."></textarea>
+        </div>
+
+        <div class="upload-actions">
+          <button id="btnCreateProject" class="pill-btn">Добавить кухню и открыть в 3D →</button>
+          <label class="pill-btn ghost sm" style="cursor:pointer;">
+            Импорт .JSON
+            <input id="importJsonInput" type="file" accept="application/json,.json" style="display:none;" />
+          </label>
+          <button id="btnResetUploadForm" class="pill-btn ghost sm" type="button">Очистить</button>
+        </div>
       </div>
     </div>
   </section>
@@ -197,8 +257,9 @@
       <aside class="inspector">
         <div class="ins-tabs">
           <button class="ins-tab active" data-tab="styles">Стили (12)</button>
-          <button class="ins-tab" data-tab="colors">Цвета и материалы</button>
-          <button class="ins-tab" data-tab="tech">Техника и зоны</button>
+          <button class="ins-tab" data-tab="colors">Цвета / обои</button>
+          <button class="ins-tab" data-tab="tech">Техника</button>
+          <button class="ins-tab" data-tab="photos">Фото / идеи</button>
         </div>
 
         <div class="ins-body">
@@ -229,6 +290,13 @@
             <div class="ctrl-group">
               <div class="ctrl-head"><span class="ctrl-label">Оформление фасадов</span></div>
               <div id="optFacadeStyle" class="opt-grid"></div>
+              <div class="tex-upload-row">
+                <label class="tex-upload-btn">
+                  📷 Свой фасад / текстура
+                  <input id="customFacadeFile" type="file" accept="image/*" />
+                </label>
+                <button id="btnClearFacade" class="chip-btn" type="button" style="display:none;">Убрать свой</button>
+              </div>
             </div>
 
             <div class="ctrl-group">
@@ -252,7 +320,19 @@
             </div>
 
             <div class="ctrl-group">
-              <div class="ctrl-head"><span class="ctrl-label">Стены</span><span id="valWall" class="ctrl-val"></span></div>
+              <div class="ctrl-head"><span class="ctrl-label">Обои и отделка стен</span></div>
+              <div id="optWallpaper" class="opt-grid"></div>
+              <div class="tex-upload-row">
+                <label class="tex-upload-btn">
+                  🖼 Загрузить свои обои
+                  <input id="customWallFile" type="file" accept="image/*" />
+                </label>
+                <button id="btnClearWall" class="chip-btn" type="button" style="display:none;">Убрать свои</button>
+              </div>
+            </div>
+
+            <div class="ctrl-group">
+              <div class="ctrl-head"><span class="ctrl-label">Цвет стен (при покраске)</span><span id="valWall" class="ctrl-val"></span></div>
               <div id="swWall" class="swatch-grid"></div>
             </div>
 
@@ -302,6 +382,11 @@
             <div style="font-size:12px;color:var(--ink-muted);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;">
               <strong style="color:var(--ink);">Оставлены без изменений:</strong> большой белый холодильник Bosch, обеденный стол под серый мрамор и белый ТВ. Маленький холодильник перенесён на балкон.
             </div>
+          </div>
+
+          <!-- TAB 4: ATTACHED PHOTOS, COMMENTS & WISHES -->
+          <div id="pane-photos" class="ins-pane hidden">
+            <div id="insPhotosContent" style="display:flex;flex-direction:column;gap:12px;"></div>
           </div>
         </div>
 
