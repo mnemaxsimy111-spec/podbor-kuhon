@@ -17,9 +17,19 @@
   <link rel="shortcut icon" href="assets/favicon.ico" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="stylesheet" href="styles/main.css?v=20261226" />
+  <link rel="stylesheet" href="styles/main.css?v=20261226b" />
 </head>
 <body>
+
+  <!-- ============================= SPLASH PRELOADER ============================= -->
+  <div id="appSplash" class="app-splash" aria-hidden="true">
+    <div class="splash-inner">
+      <img src="assets/icon-192.png" alt="ФАСАД" class="splash-logo" />
+      <div class="splash-title">ФАСАД <span>3D</span></div>
+      <div class="splash-sub">Подготавливаем 3D-кухню…</div>
+      <div class="splash-track"><div class="splash-fill"></div></div>
+    </div>
+  </div>
 
   <!-- ============================= HEADER ============================= -->
   <header class="nav">
@@ -39,6 +49,7 @@
       <span id="navProjectMeta" class="nav-meta">10.4 м² · Образец</span>
       <a href="#studio" class="pill-btn sm">Открыть 3D</a>
     </div>
+    <div id="scrollProgress" class="scroll-progress" aria-hidden="true"></div>
   </header>
 
   <!-- ============================= HERO («КУХНИ») ============================= -->
@@ -62,6 +73,16 @@
 
     <div class="hero-wordmark-wrap">
       <h2 class="hero-wordmark">КУХНИ</h2>
+    </div>
+
+    <div class="hero-badges" aria-label="Возможности конструктора">
+      <span class="h-badge"><strong>12</strong> стилей</span>
+      <span class="h-badge"><strong>7</strong> моделей диванов</span>
+      <span class="h-badge"><strong>12</strong> светильников</span>
+      <span class="h-badge"><strong>5</strong> посудомоек</span>
+      <span class="h-badge">🚪 живое открывание</span>
+      <span class="h-badge">📐 2D-план</span>
+      <span class="h-badge">💰 подбор бюджета</span>
     </div>
 
     <div class="hero-strip">
@@ -127,8 +148,27 @@
       </p>
     </div>
 
+    <!-- QUICK 3-STEP BEGINNER GUIDE -->
+    <div id="guideBar" class="guide-bar reveal">
+      <div class="guide-steps">
+        <div class="guide-step">
+          <span class="guide-num">1</span>
+          <div><strong>Вращайте 3D</strong><span>Одним пальцем/мышью крутите, двумя приближайте</span></div>
+        </div>
+        <div class="guide-step">
+          <span class="guide-num">2</span>
+          <div><strong>Открывайте технику</strong><span>Жмите «Посудомойка», «Открыть всё» или кликните дверцу в 3D</span></div>
+        </div>
+        <div class="guide-step">
+          <span class="guide-num">3</span>
+          <div><strong>Двигайте и считайте</strong><span>Кнопка «✋ Двигать» или вкладка «📐 План 2D»</span></div>
+        </div>
+      </div>
+      <button id="btnHideGuide" class="chip-btn" type="button">Понятно, скрыть</button>
+    </div>
+
     <!-- BUDGET BAR -->
-    <div class="budget-bar">
+    <div id="budgetBarCard" class="budget-bar reveal">
       <div class="budget-left">
         <div class="budget-title-row">
           <span class="budget-tag">БЮДЖЕТ</span>
@@ -152,7 +192,7 @@
           <option value="Тёмные">Тёмные</option>
         </select>
         <label class="budget-chk"><input id="budgetWantDw" type="checkbox" checked /> С ПММ</label>
-        <button id="btnAutoBudget" class="pill-btn sm" type="button">✨ Подобрать под бюджет</button>
+        <button id="btnAutoBudget" class="pill-btn sm btn-shimmer" type="button">✨ Подобрать под бюджет</button>
         <button id="btnSaveVariant" class="pill-btn ghost sm" type="button">★ Сохранить вариант</button>
       </div>
     </div>
@@ -197,6 +237,9 @@
           </div>
         </div>
 
+        <!-- Floating mode hint pill (fades out cleanly after 3.5s) -->
+        <div id="modeHint" class="mode-hint hidden"></div>
+
         <!-- Floating selected item bar (appears when moving/selecting furniture) -->
         <div id="selBar" class="sel-bar hidden">
           <span id="selBarName" class="sel-name">Стол</span>
@@ -234,22 +277,24 @@
       <!-- Inspector Sidebar -->
       <aside class="inspector">
         <div class="ins-tabs">
-          <button class="ins-tab active" data-tab="styles">Стили</button>
-          <button class="ins-tab" data-tab="cabinets">Шкафы</button>
-          <button class="ins-tab" data-tab="colors">Цвета</button>
-          <button class="ins-tab" data-tab="furniture">Мебель</button>
-          <button class="ins-tab" data-tab="plan">План 2D</button>
-          <button class="ins-tab" data-tab="photos">Фото</button>
+          <button class="ins-tab active" data-tab="styles">🎨 Стили</button>
+          <button class="ins-tab" data-tab="cabinets">🗄 Шкафы</button>
+          <button class="ins-tab" data-tab="colors">🖌 Цвета</button>
+          <button class="ins-tab" data-tab="furniture">🛋 Мебель</button>
+          <button class="ins-tab has-pulse" data-tab="plan">📐 План 2D</button>
+          <button class="ins-tab" data-tab="photos">📷 Фото</button>
         </div>
 
         <div class="ins-body">
           <!-- TAB 1: 12 CURATED STYLES -->
           <div id="pane-styles" class="ins-pane">
+            <div class="ins-tip">Выберите готовый стиль одним нажатием — цвета, фасады, диван и свет подстроятся сразу.</div>
             <div id="stylesList" class="style-list"></div>
           </div>
 
           <!-- TAB 2: CABINETS, DISHWASHER & LAYOUT CONFIG -->
           <div id="pane-cabinets" class="ins-pane hidden">
+            <div class="ins-tip">Выберите <strong>посудомойку</strong> — она сразу встроится рядом с мойкой и плавно откроется в 3D!</div>
             <div class="ctrl-group">
               <div class="ctrl-head"><span class="ctrl-label">Встраиваемая посудомойка</span></div>
               <div id="optDishwasher" class="opt-grid"></div>
@@ -312,6 +357,7 @@
 
           <!-- TAB 3: COLORS, SURFACES & WALLPAPERS -->
           <div id="pane-colors" class="ins-pane hidden">
+            <div class="ins-tip">Меняйте оттенки фасадов, столешницы, фартука, пола и обоев — или загрузите фото своих обоев!</div>
             <div class="ctrl-group">
               <div class="ctrl-head"><span class="ctrl-label">Верхние фасады</span><span id="valUpper" class="ctrl-val"></span></div>
               <div id="swUpper" class="swatch-grid"></div>
@@ -369,6 +415,7 @@
 
           <!-- TAB 4: SOFAS, CHAIRS, TABLES & LIGHT FIXTURES -->
           <div id="pane-furniture" class="ins-pane hidden">
+            <div class="ins-tip">Примерьте <strong>7 разных диванов</strong>, обивку, <strong>12 светильников</strong>, стулья и стол — цена пересчитается сама.</div>
             <div class="ctrl-group">
               <div class="ctrl-head"><span class="ctrl-label">Модель дивана (7 видов)</span></div>
               <div id="optSofaModel" class="opt-grid"></div>
@@ -418,6 +465,7 @@
 
           <!-- TAB 5: INTERACTIVE 2D PLAN & REARRANGEMENT -->
           <div id="pane-plan" class="ins-pane hidden">
+            <div class="ins-tip">Тяните мебель <strong>пальцем или мышью</strong> прямо на схеме — 3D сразу повторяет ваши движения. Зелёный бейдж = удобный проход!</div>
             <div class="plan-head">
               <span class="ctrl-label">2D-план (перетаскивайте!)</span>
               <span id="aisleBadge" class="aisle-badge ok">Проход: 76 см</span>
@@ -476,7 +524,7 @@
       <div class="open-strip-btns">
         <button id="btnOpenAll" class="chip-btn wish" type="button">Открыть всё</button>
         <button id="btnCloseAll" class="chip-btn" type="button">Закрыть всё</button>
-        <button class="chip-btn open-toggle" data-open="dw" type="button">Посудомойка</button>
+        <button class="chip-btn open-toggle has-pulse" data-open="dw" type="button">Посудомойка</button>
         <button class="chip-btn open-toggle" data-open="oven" type="button">Духовка</button>
         <button class="chip-btn open-toggle" data-open="mw" type="button">СВЧ</button>
         <button class="chip-btn open-toggle" data-open="fridge" type="button">Холодильник Bosch</button>
@@ -716,11 +764,11 @@
 
   <div id="toast" class="toast"></div>
 
-  <script src="js/catalog.js?v=20261226"></script>
-  <script src="js/textures.js?v=20261226"></script>
-  <script src="js/scene3d.js?v=20261226"></script>
-  <script src="js/plan2d.js?v=20261226"></script>
-  <script src="js/hero3d.js?v=20261226"></script>
-  <script src="js/app.js?v=20261226"></script>
+  <script src="js/catalog.js?v=20261226b"></script>
+  <script src="js/textures.js?v=20261226b"></script>
+  <script src="js/scene3d.js?v=20261226b"></script>
+  <script src="js/plan2d.js?v=20261226b"></script>
+  <script src="js/hero3d.js?v=20261226b"></script>
+  <script src="js/app.js?v=20261226b"></script>
 </body>
 </html>

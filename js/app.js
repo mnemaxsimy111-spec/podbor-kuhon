@@ -183,7 +183,7 @@
   function initLaserScanner() {
     const wrap = $('#scanWrap'), clip = $('#scanBeforeClip'), laser = $('#scanLaser');
     if (!wrap || !clip || !laser) return;
-    let pct = 46;
+    let pct = 46, userTouched = false;
     const setPct = v => {
       pct = Math.max(4, Math.min(96, v));
       clip.style.clipPath = `inset(0 ${(100 - pct).toFixed(2)}% 0 0)`;
@@ -191,11 +191,35 @@
     };
     setPct(pct);
     let drag = false;
-    const update = e => { const r = wrap.getBoundingClientRect(); setPct(((e.clientX - r.left) / r.width) * 100); };
-    wrap.addEventListener('pointerdown', e => { drag = true; try { wrap.setPointerCapture(e.pointerId); } catch {} update(e); });
+    const update = e => { userTouched = true; const r = wrap.getBoundingClientRect(); setPct(((e.clientX - r.left) / r.width) * 100); };
+    wrap.addEventListener('pointerdown', e => { drag = true; userTouched = true; try { wrap.setPointerCapture(e.pointerId); } catch {} update(e); });
     wrap.addEventListener('pointermove', e => { if (drag) update(e); });
     wrap.addEventListener('pointerup', () => { drag = false; });
     wrap.addEventListener('pointercancel', () => { drag = false; });
+
+    // One-time gentle demo sweep when user scrolls to Before/After so it's obviously draggable!
+    if ('IntersectionObserver' in window) {
+      let swept = false;
+      const io = new IntersectionObserver(entries => {
+        if (swept || userTouched) return;
+        if (entries.some(en => en.isIntersecting)) {
+          swept = true;
+          io.disconnect();
+          const t0 = performance.now();
+          const dur = 1600;
+          const step = now => {
+            if (userTouched) return;
+            const k = Math.min(1, (now - t0) / dur);
+            const wave = Math.sin(k * Math.PI * 2) * (1 - k * 0.2) * 24;
+            setPct(46 + wave);
+            if (k < 1) requestAnimationFrame(step);
+            else setPct(46);
+          };
+          setTimeout(() => requestAnimationFrame(step), 300);
+        }
+      }, { threshold: 0.45 });
+      io.observe(wrap);
+    }
   }
 
   // -------------------- 2. CATALOG --------------------
@@ -255,7 +279,7 @@
     if (chips) {
       chips.innerHTML = CAT.BUDGET_PRESETS.map(b => {
         const act = state.budget.max === b.max;
-        return `<button type="button" class="chip-btn ${act ? 'wish active' : ''}" data-bmax="${b.max}">${b.name}${b.max ? ' · ' + Math.round(b.max / 1000) + 'к' : ''}</button>`;
+        return `<button type="button" class="chip-btn ${act ? 'wish active' : ''}" data-bmax="${b.max}">${b.name}${b.max ? ' · до ' + Math.round(b.max / 1000) + ' тыс' : ''}</button>`;
       }).join('');
       chips.querySelectorAll('[data-bmax]').forEach(btn => btn.addEventListener('click', () => {
         state.budget.max = +btn.dataset.bmax;
@@ -669,6 +693,98 @@
   }
 
   // -------------------- 6. PRICING, HUD & SYNC --------------------
+  let lastShownPrice = 0;
+  function animatePrice(el, targetVal, suffix = '', prefix = '≈ ') {
+    if (!el) return;
+    const startVal = lastShownPrice || targetVal;
+    if (Math.abs(targetVal - startVal) < 100) {
+      el.innerHTML = `${prefix}${CAT.formatRub(targetVal)}${suffix}`;
+      return;
+    }
+    const cls = targetVal < startVal ? 'price-down' : 'price-up';
+    el.classList.remove('price-up', 'price-down');
+    void el.offsetWidth;
+    el.classList.add(cls);
+    const t0 = performance.now(), dur = 360;
+    const tick = now => {
+      const k = Math.min(1, (now - t0) / dur);
+      const ease = 1 - Math.pow(1 - k, 3);
+      const cur = Math.round(startVal + (targetVal - startVal) * ease);
+      el.innerHTML = `${prefix}${CAT.formatRub(cur)}${suffix}`;
+      if (k < 1) requestAnimationFrame(tick);
+      else el.classList.remove('price-up', 'price-down');
+    };
+    requestAnimationFrame(tick);
+  }
+
+  function showModeHint(msg) {
+    const el = $('#modeHint');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(showModeHint._t);
+    showModeHint._t = setTimeout(() => el.classList.add('hidden'), 3600);
+  }
+
+  function initVisualPolish() {
+    // 1. Fade out splash preloader cleanly
+    const sp = $('#appSplash');
+    if (sp) setTimeout(() => sp.classList.add('done'), 420);
+
+    // 2. Guide bar dismiss memory
+    const guide = $('#guideBar');
+    if (guide) {
+      try { if (localStorage.getItem('fasad_guide_hidden') === '1') guide.classList.add('hidden'); } catch {}
+      $('#btnHideGuide')?.addEventListener('click', () => {
+        guide.classList.add('hidden');
+        try { localStorage.setItem('fasad_guide_hidden', '1'); } catch {}
+      });
+    }
+
+    // 3. Remove invitation pulse once user discovers Dishwasher or 2D Plan
+    $$('.has-pulse').forEach(el => {
+      el.addEventListener('click', () => el.classList.add('seen'), { once: true });
+    });
+
+    // 4. Scroll progress bar + active nav link highlight
+    const prog = $('#scrollProgress');
+    const navLinks = $$('.nav-links a[href^="#"]');
+    const sections = navLinks.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+    let ticking = false;
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        const docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        if (prog) prog.style.width = Math.min(100, (window.scrollY / docH) * 100).toFixed(1) + '%';
+        const mid = window.scrollY + 140;
+        let curId = '';
+        sections.forEach(s => { if (s.offsetTop <= mid) curId = '#' + s.id; });
+        navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === curId));
+        ticking = false;
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+
+    // 5. Smooth IntersectionObserver scroll reveals
+    const revealTargets = $$('.section-head, .cat-card, .open-strip, .price-summary, .upload-card, .step-item, .faq-item, .cta-card, .scan-wrap');
+    revealTargets.forEach(el => el.classList.add('reveal'));
+    if ('IntersectionObserver' in window) {
+      const rio = new IntersectionObserver(entries => {
+        entries.forEach(en => {
+          if (en.isIntersecting) {
+            en.target.classList.add('is-in');
+            rio.unobserve(en.target);
+          }
+        });
+      }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
+      $$('.reveal').forEach(el => rio.observe(el));
+    } else {
+      $$('.reveal').forEach(el => el.classList.add('is-in'));
+    }
+  }
+
   function renderEstimate() {
     const r = getActiveRoom();
     const est = CAT.computeEstimate(state.cfg, r, { ...state.estimateInc, chairCount: getChairCount() });
@@ -677,8 +793,9 @@
         <div><div class="p-name">${esc(row.name)}</div><div class="p-desc">${esc(row.desc)}</div></div>
         <div class="p-val">≈ ${CAT.formatRub(row.price)}</div>
       </div>`).join('');
-    $('#priceTotal').textContent = '≈ ' + CAT.formatRub(est.total);
-    $('#insPriceMini').innerHTML = `≈ ${CAT.formatRub(est.total)}<small>ориентир под ключ</small>`;
+    animatePrice($('#priceTotal'), est.total, '', '≈ ');
+    animatePrice($('#insPriceMini'), est.total, '<small>ориентир под ключ</small>', '≈ ');
+    lastShownPrice = est.total;
     const stName = (CAT.STYLES.find(s => s.id === state.styleId) || {}).name || 'Своя сборка';
     $('#priceSummaryStyle').textContent = stName;
     $('#priceSwatches').innerHTML = [
@@ -850,10 +967,14 @@
   const SMILEY = ['..00000..','.0000000.','001000100','001000100','000000000','010000010','.0111110.','.0000000.','..00000..'];
   const CMASK  = ['..XXXXX..','.XXXXXXX.','XXXXXXXXX','XXXXXXXXX','XXXXXXXXX','XXXXXXXXX','XXXXXXXXX','.XXXXXXX.','..XXXXX..'];
 
-  function drawVoxel(elId, pat) {
+  function drawVoxel(elId, pat, animate = false) {
     const el = $('#' + elId); if (!el) return;
-    let h = '';
-    for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) h += `<div class="vx ${CMASK[r][c] === 'X' ? (pat[r][c] === '1' ? 'red' : '') : 'off'}"></div>`;
+    let h = '', idx = 0;
+    for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
+      const isRed = CMASK[r][c] === 'X' && pat[r][c] === '1';
+      const delay = isRed && animate ? ` style="animation-delay:${(idx++ * 28)}ms"` : '';
+      h += `<div class="vx ${CMASK[r][c] === 'X' ? (isRed ? ('red' + (animate ? ' pop' : '')) : '') : 'off'}"${delay}></div>`;
+    }
     el.innerHTML = h;
   }
   function initSteps() {
@@ -862,7 +983,7 @@
     $$('.step-item').forEach(btn => btn.addEventListener('click', () => {
       const n = +btn.dataset.step; state.activeStep = n;
       $$('.step-item').forEach(b => b.classList.toggle('active', +b.dataset.step === n));
-      drawVoxel('stepVoxel', DIGITS[n]);
+      drawVoxel('stepVoxel', DIGITS[n], true);
     }));
   }
   function initFAQ() {
@@ -960,7 +1081,8 @@
     });
 
     syncAll();
-    setTimeout(refreshScanImages, 150);
+    initVisualPolish();
+    setTimeout(refreshScanImages, 180);
 
     // Budget bar listeners
     $('#budgetSlider')?.addEventListener('input', e => { state.budget.max = +e.target.value; renderBudgetBar(); renderEstimate(); });
@@ -972,7 +1094,11 @@
       const res = CAT.autoPickForBudget(target, state.budget.mood, state.cfg, getActiveRoom(), { ...state.estimateInc, chairCount: getChairCount(), wantDishwasher: state.budget.wantDw });
       state.cfg = res.cfg; state.styleId = res.styleId;
       persistActiveCfg(); syncAll();
-      toast(`Подобрано под ${CAT.formatRub(target)} → ≈ ${CAT.formatRub(res.total)}!`);
+      const bc = $('#budgetBarCard');
+      if (bc) { bc.classList.remove('flash-ok'); void bc.offsetWidth; bc.classList.add('flash-ok'); }
+      const hc = $('.hud-card');
+      if (hc) { hc.classList.remove('hud-pulse'); void hc.offsetWidth; hc.classList.add('hud-pulse'); }
+      toast(`✨ Подобрано под ${CAT.formatRub(target)} → ≈ ${CAT.formatRub(res.total)}!`);
     });
     $('#btnSaveVariant')?.addEventListener('click', saveCurrentVariant);
     $('#btnSaveVariantSummary')?.addEventListener('click', saveCurrentVariant);
@@ -987,7 +1113,12 @@
       state.mode = btn.dataset.mode;
       if (engine) engine.setMode(state.mode);
       syncToolbar();
-      toast(state.mode === 'move' ? 'Режим перетаскивания: тяните мебель прямо в 3D!' : (state.mode === 'open' ? 'Режим открывания: кликайте по дверцам, ПММ, духовке и холодильнику!' : 'Режим камеры'));
+      const hint = state.mode === 'move'
+        ? '✋ Тяните стол, диван, холодильник Bosch или стул прямо в 3D!'
+        : (state.mode === 'open'
+          ? '🚪 Кликните по посудомойке, духовке, шкафу или холодильнику!'
+          : '🎥 Одним пальцем/мышью вращайте сцену, двумя приближайте');
+      showModeHint(hint);
     }));
     $('#btnUndo')?.addEventListener('click', undo);
     $('#btnRedo')?.addEventListener('click', redo);
