@@ -150,14 +150,18 @@ window.HERO_3D = (() => {
     }
 
     function tick(now) {
+      const cw = canvas.clientWidth || window.innerWidth;
+      const ch = canvas.clientHeight || window.innerHeight;
+      if (Math.abs(cw - W) > 1 || Math.abs(ch - H) > 1) resize();
       const t = (now - start) * 0.001;
       mx += (tmx - mx) * 0.06;
       my += (tmy - my) * 0.06;
       ctx.clearRect(0, 0, W, H);
 
-      const cx = W * 0.52;
-      const cy = H * (W < 780 ? 0.56 : 0.44);
-      const R = Math.min(W, H) * (W < 780 ? 0.23 : 0.22);
+      const isMob = window.innerWidth <= 780;
+      const cx = W * (isMob ? 0.50 : 0.52);
+      const cy = H * (isMob ? 0.50 : 0.44);
+      const R = isMob ? Math.min(W, H) * 0.27 : Math.min(W, H) * 0.22;
       const ay = t * 0.16 + mx * 0.35;
       const ax = -0.22 + my * 0.18;
 
