@@ -627,7 +627,7 @@ button, input, select {
 /* =========================== MAIN 3D STUDIO =========================== */
 .studio-shell {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 410px;
+  grid-template-columns: minmax(0, 1fr) 440px;
   border-radius: var(--radius-lg);
   overflow: hidden;
   border: 1px solid var(--line-strong);
@@ -1650,6 +1650,364 @@ button, input, select {
   gap: 6px;
 }
 
+/* =========================== AVATAR & BRAND MARK =========================== */
+.brand-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 2px 6px rgba(17, 17, 19, 0.14);
+  flex-shrink: 0;
+}
+.brand-avatar.sm {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+}
+
+/* =========================== BUDGET BAR & VARIANTS TRAY =========================== */
+.budget-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  background: var(--bg-elev);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  padding: 14px 18px;
+  margin-bottom: 12px;
+  box-shadow: var(--shadow-sm);
+}
+
+.budget-left {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  min-width: 260px;
+}
+
+.budget-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 15px;
+}
+
+.budget-tag {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  background: var(--ink);
+  color: #fff;
+  padding: 2px 8px;
+  border-radius: 99px;
+}
+
+.budget-status {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 99px;
+}
+.budget-status.ok {
+  color: var(--emerald);
+  background: rgba(15, 159, 110, 0.10);
+  border: 1px solid rgba(15, 159, 110, 0.28);
+}
+.budget-status.over {
+  color: var(--red);
+  background: var(--red-soft);
+  border: 1px solid rgba(232, 44, 33, 0.30);
+}
+
+.budget-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.budget-slider-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.budget-slider-row input[type="range"] {
+  flex: 1;
+  min-width: 160px;
+  accent-color: var(--red);
+}
+.budget-meter {
+  width: 140px;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--bg-soft);
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+.budget-meter-fill {
+  height: 100%;
+  width: 50%;
+  background: var(--emerald);
+  transition: width 0.22s ease, background 0.22s ease;
+}
+.budget-meter-fill.over { background: var(--red); }
+
+.budget-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.budget-select {
+  padding: 7px 10px;
+  border-radius: 99px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.budget-chk {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.budget-chk input { accent-color: var(--red); cursor: pointer; }
+
+.variants-tray {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  margin-bottom: 8px;
+}
+.variants-tray.hidden { display: none; }
+
+.variant-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-sm);
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: border-color 0.14s ease, transform 0.14s ease;
+}
+.variant-card:hover { border-color: var(--red); transform: translateY(-1px); }
+.variant-sw { display: flex; gap: 3px; }
+.variant-sw span { width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(0,0,0,0.2); }
+.variant-info { font-size: 12px; }
+.variant-info strong { display: block; font-size: 12px; }
+.variant-info small { font-family: var(--mono); font-size: 10px; color: var(--ink-muted); }
+.variant-del {
+  border: none;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  font-size: 13px;
+  padding: 2px 4px;
+}
+.variant-del:hover { color: var(--red); }
+
+/* =========================== 3D MODE SWITCHER & SELECTED BAR =========================== */
+.mode-switch {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-sm);
+  flex-wrap: wrap;
+}
+
+.mode-btn {
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.14s ease;
+}
+.mode-btn:hover { background: rgba(17,17,19,0.08); }
+.mode-btn.active { background: var(--red); color: #fff; }
+.mode-btn.icon { padding: 6px 8px; font-size: 14px; }
+.mode-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.sel-bar {
+  position: absolute;
+  top: 72px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 8px;
+  border-radius: 12px;
+  background: rgba(17, 17, 19, 0.90);
+  color: #fff;
+  box-shadow: var(--shadow-md);
+  z-index: 6;
+}
+.sel-bar.hidden { display: none; }
+.sel-bar .tb-btn { color: #fff; font-size: 11px; padding: 4px 8px; }
+.sel-bar .tb-btn:hover { background: rgba(255,255,255,0.16); }
+.sel-name { font-size: 12px; font-weight: 800; padding: 0 6px; }
+
+.pin-hover {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  background: rgba(17, 17, 19, 0.92);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 99px;
+  pointer-events: none;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px rgba(0,0,0,0.28);
+}
+
+/* =========================== QUICK OPEN / CLOSE STRIP =========================== */
+.open-strip {
+  margin-top: 14px;
+  padding: 14px 18px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line-strong);
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.open-strip-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.open-strip-title { font-weight: 800; font-size: 14px; }
+.open-strip-sub { font-size: 12px; color: var(--ink-muted); }
+.open-strip-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.open-toggle.active { background: var(--red); border-color: var(--red); color: #fff; }
+
+/* =========================== OPTION PRICE DELTA BADGE =========================== */
+.opt-btn { justify-content: space-between; }
+.opt-btn-left { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; }
+.opt-price {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--ink-soft);
+  flex-shrink: 0;
+  margin-left: 4px;
+}
+.opt-btn.active .opt-price { color: var(--red); font-weight: 700; }
+
+/* =========================== 2D FLOOR PLANNER =========================== */
+.plan-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.aisle-badge {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 99px;
+}
+.aisle-badge.ok { color: var(--emerald); background: rgba(15,159,110,0.12); }
+.aisle-badge.warn { color: #b45309; background: rgba(245,158,11,0.16); }
+.aisle-badge.bad { color: var(--red); background: var(--red-soft); }
+
+.plan-wrap {
+  width: 100%;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  background: #faf9f5;
+  touch-action: none;
+}
+#planCanvas {
+  display: block;
+  width: 100%;
+  height: 330px;
+  touch-action: none;
+}
+
+.plan-sel-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.dim-sliders {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dim-sliders label {
+  display: grid;
+  grid-template-columns: 74px 58px 1fr;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+.dim-sliders strong { font-family: var(--mono); color: var(--ink); font-size: 11px; }
+.dim-sliders input[type="range"] { accent-color: var(--red); width: 100%; }
+
+/* =========================== PRICE INCLUDE BAR =========================== */
+.price-include-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 12px 16px;
+  margin-bottom: 18px;
+  border-radius: 12px;
+  background: var(--bg-elev);
+  border: 1px solid var(--line-strong);
+}
+.price-budget-note {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.price-budget-note.ok { color: var(--emerald); }
+.price-budget-note.over { color: var(--red); }
+
 /* =========================== RESPONSIVE =========================== */
 @media (max-width: 1080px) {
   .studio-shell, .upload-shell {
@@ -1659,7 +2017,7 @@ button, input, select {
     border-left: none;
     border-top: 1px solid var(--line);
     height: auto;
-    max-height: 620px;
+    max-height: 680px;
   }
   .price-layout, .steps-grid, .faq-grid, .cta-grid {
     grid-template-columns: 1fr;
@@ -1680,8 +2038,16 @@ button, input, select {
     justify-self: start;
     text-align: left;
   }
-  .hud-hint {
-    display: none;
+  .hud-top {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .mode-switch {
+    align-self: flex-start;
+  }
+  .budget-bar {
+    flex-direction: column;
+    align-items: stretch;
   }
   .cta-actions, .dim-row {
     grid-template-columns: 1fr;
@@ -1695,5 +2061,20 @@ button, input, select {
   }
   .voxel-board {
     transform: none;
+  }
+  .viewport-col, #studioCanvas {
+    min-height: 440px;
+  }
+  .open-strip-btns .chip-btn {
+    padding: 7px 11px;
+    font-size: 12px;
+  }
+  .sel-bar {
+    top: auto;
+    bottom: 66px;
+    right: 10px;
+    left: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
   }
 }

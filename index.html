@@ -2,9 +2,21 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>ФАСАД — Подбор кухонь в 3D</title>
-  <meta name="description" content="Интерактивный 3D-сайт для подбора кухонь с 12 стилями, 20+ цветами фасадов, сметой и экспортом .OBJ." />
+  <meta name="description" content="Интерактивный 3D-конструктор кухонь: 7 диванов, 12 светильников, разные шкафы, встраиваемая посудомойка, открывание дверец, перетаскивание мебели, 2D-план и подбор под бюджет." />
+  <meta name="theme-color" content="#e82c21" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="ФАСАД — Подбор кухонь в 3D" />
+  <meta property="og:description" content="Примерьте 12 стилей, 7 диванов, 12 светильников, встраиваемую посудомойку с открыванием, 2D-планировщик и умный подбор под бюджет!" />
+  <meta property="og:image" content="https://mnemaxsimy111-spec.github.io/podbor-kuhon/assets/avatar.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://mnemaxsimy111-spec.github.io/podbor-kuhon/assets/avatar.jpg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png" />
+  <link rel="shortcut icon" href="assets/favicon.ico" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
   <link rel="stylesheet" href="styles/main.css" />
 </head>
 <body>
@@ -12,20 +24,20 @@
   <!-- ============================= HEADER ============================= -->
   <header class="nav">
     <a href="#top" class="brand">
-      <span class="brand-mark"></span>
+      <img src="assets/icon-192.png" alt="ФАСАД" class="brand-avatar" />
       <span>ФАСАД</span>
     </a>
     <nav class="nav-links">
       <a href="#compare">До и после</a>
       <a href="#catalog">Каталог</a>
-      <a href="#upload">Загрузить свою</a>
       <a href="#studio">3D-подбор</a>
-      <a href="#prices">Смета</a>
+      <a href="#prices">Бюджет и смета</a>
+      <a href="#upload">Загрузить свою</a>
       <a href="#faq">FAQ</a>
     </nav>
     <div class="nav-right">
-      <span id="navProjectMeta" class="nav-meta">10.4 м² · Проект №01</span>
-      <a href="#upload" class="pill-btn sm">+ Своя кухня</a>
+      <span id="navProjectMeta" class="nav-meta">10.4 м² · Образец</span>
+      <a href="#studio" class="pill-btn sm">Открыть 3D</a>
     </div>
   </header>
 
@@ -38,13 +50,13 @@
         <div class="eyebrow"><span class="eyebrow-dot"></span>3D-студия подбора гарнитура</div>
         <h1>Кухня, которую хочется собирать</h1>
         <div class="hero-actions">
-          <a href="#studio" class="pill-btn">Открыть 3D-модель</a>
+          <a href="#studio" class="pill-btn">Открыть 3D-конструктор</a>
           <a href="#compare" class="hero-link">Сравнить до / после</a>
         </div>
       </div>
 
       <p class="hero-note">
-        <strong>12 готовых оформлений</strong> и <strong>20+ оттенков</strong> с точной детализацией: фасады, рейки, филёнка, витрины, мрамор, техника и свет.
+        <strong>7 диванов</strong>, <strong>12 светильников</strong>, разные шкафы, <strong>встраиваемая посудомойка с открыванием</strong>, перетаскивание мебели, 2D-план и подбор под бюджет.
       </p>
     </div>
 
@@ -53,7 +65,7 @@
     </div>
 
     <div class="hero-strip">
-      <span>2.85 × 3.65 × 2.58 м · загружен 1 проект</span>
+      <span>2.85 × 3.65 × 2.58 м · образец загружен</span>
       <span>WebGL 3D · без установки · экспорт .OBJ и .PNG</span>
     </div>
   </section>
@@ -66,7 +78,7 @@
         <h2 class="section-title">И намного стильнее</h2>
       </div>
       <p class="section-sub">
-        Потяните красную лазерную линию: слева — прежняя кухня по вашим фото (обои, старая плита и маленький холодильник), справа — выбранный прямо сейчас 3D-дизайн (<strong id="scanStyleName">Сканди-Монохром</strong>) со свободным местом под ТВ.
+        Потяните красную лазерную линию: слева — прежняя кухня по вашим фото, справа — выбранный прямо сейчас 3D-дизайн (<strong id="scanStyleName">Сканди-Монохром</strong>) со свободным местом под ТВ.
       </p>
     </div>
 
@@ -83,8 +95,8 @@
     </div>
 
     <div class="scan-caption">
-      <span>✓ Сохранены: холодильник Bosch, стол под серый мрамор, белый ТВ</span>
-      <span>✕ Убрано: маленький холодильник уехал на балкон — под ТВ пусто</span>
+      <span>✓ В образце сохранены: холодильник Bosch, стол под серый мрамор, белый ТВ</span>
+      <span>✕ Маленький холодильник уехал на балкон — под ТВ пусто</span>
     </div>
   </section>
 
@@ -96,118 +108,59 @@
         <h2 id="catalogHeading" class="section-title">Каталог кухонь</h2>
       </div>
       <p class="section-sub">
-        Здесь уже загружен пример — <strong>Проект №01 (10.4 м²)</strong>. Любой пользователь может добавить свою кухню с фото, комментариями и пожеланиями — она сразу появится здесь и откроется в 3D.
+        Ваша кухня оставлена как <strong>Проект №01 (Образец 10.4 м²)</strong>. Любой пользователь может загрузить свою кухню с фото и пожеланиями — она сразу откроется в 3D.
       </p>
     </div>
 
     <div id="catalogGrid" class="catalog-grid"></div>
   </section>
 
-  <!-- ============================= UPLOAD OWN KITCHEN ============================= -->
-  <section id="upload" class="section">
-    <div class="section-head">
-      <div>
-        <div class="eyebrow"><span class="eyebrow-dot"></span>Для любого пользователя</div>
-        <h2 class="section-title">Загрузите свою кухню</h2>
-      </div>
-      <p class="section-sub">
-        Прикрепите фото вашей кухни, подпишите <strong>комментарии и пожелания прямо под каждым фото</strong>, отметьте, что оставить и что заменить — и сразу примерьте стили, обои и цвета в 3D.
-      </p>
-    </div>
-
-    <div class="upload-shell">
-      <div class="upload-card">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-          <h3>1. Фото вашей кухни и комментарии</h3>
-          <span id="uploadPhotoCount" class="cat-meta">0 фото</span>
-        </div>
-
-        <label id="dropzone" class="dropzone">
-          <input id="photoInput" type="file" accept="image/*" multiple />
-          <div class="dz-title">Нажмите или перетащите фото сюда</div>
-          <div class="dz-sub">JPG / PNG / WebP · можно сразу несколько ракурсов (авто-сжатие для быстрого сохранения)</div>
-        </label>
-
-        <div id="uploadPhotoList" class="photo-list"></div>
-
-        <div class="local-note">
-          🔒 <strong>Хранение:</strong> фото, комментарии и пожелания сохраняются локально в вашем браузере (сайт работает на GitHub Pages без сервера). Чтобы переслать проект семье или дизайнеру — нажмите <strong>«Скачать .JSON»</strong>, а другой человек может загрузить этот файл кнопкой <strong>«Импорт .JSON»</strong>.
-        </div>
-      </div>
-
-      <div class="upload-card">
-        <h3>2. Параметры и подбор пожеланий</h3>
-
-        <div class="up-field">
-          <label for="upTitle">Название проекта / ваше имя</label>
-          <input id="upTitle" class="up-input" type="text" placeholder="Например: Кухня Ани — 12 м²" />
-        </div>
-
-        <div class="dim-row">
-          <div class="up-field">
-            <label for="upW">Ширина W (м)</label>
-            <input id="upW" class="up-input" type="number" step="0.05" min="1.8" max="6" value="3.00" />
-          </div>
-          <div class="up-field">
-            <label for="upL">Длина L (м)</label>
-            <input id="upL" class="up-input" type="number" step="0.05" min="2.2" max="7" value="3.80" />
-          </div>
-          <div class="up-field">
-            <label for="upH">Высота H (м)</label>
-            <input id="upH" class="up-input" type="number" step="0.05" min="2.2" max="3.8" value="2.60" />
-          </div>
-        </div>
-
-        <div class="up-field">
-          <label>Что оставить (появится в 3D и бриф-карте)</label>
-          <div id="upKeepChips" class="chip-row"></div>
-        </div>
-
-        <div class="up-field">
-          <label>Что заменить / убрать</label>
-          <div id="upChangeChips" class="chip-row"></div>
-        </div>
-
-        <div class="up-field">
-          <label>Пожелания к новой кухне</label>
-          <div id="upWishChips" class="chip-row"></div>
-        </div>
-
-        <div class="up-field">
-          <label for="upStyle">Желаемый стиль старта</label>
-          <select id="upStyle" class="up-input"></select>
-        </div>
-
-        <div class="up-field">
-          <label for="upNote">Общий комментарий / бюджет</label>
-          <textarea id="upNote" class="up-textarea" placeholder="Например: бюджет до 450 тыс ₽, хотим светлые обои, чёрную мойку и много ящиков..."></textarea>
-        </div>
-
-        <div class="upload-actions">
-          <button id="btnCreateProject" class="pill-btn">Добавить кухню и открыть в 3D →</button>
-          <label class="pill-btn ghost sm" style="cursor:pointer;">
-            Импорт .JSON
-            <input id="importJsonInput" type="file" accept="application/json,.json" style="display:none;" />
-          </label>
-          <button id="btnResetUploadForm" class="pill-btn ghost sm" type="button">Очистить</button>
-        </div>
-      </div>
-    </div>
-  </section>
-
   <!-- ============================= 3D STUDIO & CONFIGURATOR ============================= -->
   <section id="studio" class="section">
-    <div class="section-head" style="margin-bottom:14px;">
+    <div class="section-head" style="margin-bottom:16px;">
       <div>
-        <div class="eyebrow"><span class="eyebrow-dot"></span>Интерактивный 3D-конструктор</div>
-        <h2 class="section-title">12 оформлений и 60+ цветов</h2>
+        <div class="eyebrow"><span class="eyebrow-dot"></span>Полный 3D-конструктор</div>
+        <h2 class="section-title">Меняйте, двигайте, открывайте</h2>
       </div>
       <p class="section-sub">
-        Вращайте сцену, переключайте готовые коллекции на рейле ниже или соберите собственный микс цветов, фрезеровки, мрамора и техники.
+        Выбирайте стили, диваны, светильники, шкафы и посудомойку. Переключайте режим <strong>«Двигать»</strong> и <strong>«Открыть»</strong>, чтобы переставлять мебель и заглядывать внутрь техники.
       </p>
     </div>
 
-    <!-- Braces-inspired metallic timeline rail -->
+    <!-- BUDGET BAR -->
+    <div class="budget-bar">
+      <div class="budget-left">
+        <div class="budget-title-row">
+          <span class="budget-tag">БЮДЖЕТ</span>
+          <strong id="budgetTargetLbl">450 000 ₽</strong>
+          <span id="budgetStatus" class="budget-status ok">В бюджете</span>
+        </div>
+        <div class="budget-chips" id="budgetChips"></div>
+        <div class="budget-slider-row">
+          <input id="budgetSlider" type="range" min="220000" max="900000" step="10000" value="450000" />
+          <div class="budget-meter"><div id="budgetMeterFill" class="budget-meter-fill"></div></div>
+        </div>
+      </div>
+
+      <div class="budget-right">
+        <select id="budgetMood" class="budget-select" title="Настроение стиля">
+          <option value="all">Любой стиль</option>
+          <option value="Ч/Б">Ч/Б</option>
+          <option value="Природа">Природа</option>
+          <option value="Тёплые">Тёплые</option>
+          <option value="Акцент">Акцент</option>
+          <option value="Тёмные">Тёмные</option>
+        </select>
+        <label class="budget-chk"><input id="budgetWantDw" type="checkbox" checked /> С ПММ</label>
+        <button id="btnAutoBudget" class="pill-btn sm" type="button">✨ Подобрать под бюджет</button>
+        <button id="btnSaveVariant" class="pill-btn ghost sm" type="button">★ Сохранить вариант</button>
+      </div>
+    </div>
+
+    <!-- SAVED VARIANTS TRAY (Compare A / B / C!) -->
+    <div id="variantsTray" class="variants-tray hidden"></div>
+
+    <!-- Metallic style rail -->
     <div class="rail-section">
       <div id="railTrack" class="rail-track"></div>
     </div>
@@ -226,13 +179,30 @@
             </div>
             <div id="hudSub" class="hud-sub">2.85 × 3.65 × 2.58 м · Гладкий мат · Под ТВ пусто</div>
           </div>
-          <div class="hud-hint">ЛКМ — вращать · Колесо — зум · ПКМ — сдвиг</div>
+
+          <div class="mode-switch" role="group" aria-label="Режим работы в 3D">
+            <button class="mode-btn active" data-mode="orbit" title="Вращать камеру">🎥 Камера</button>
+            <button class="mode-btn" data-mode="move" title="Перетаскивать мебель прямо в 3D">✋ Двигать</button>
+            <button class="mode-btn" data-mode="open" title="Кликать по дверцам, ПММ и технике">🚪 Открыть</button>
+            <button id="btnUndo" class="mode-btn icon" title="Отменить (Ctrl+Z)" disabled>↶</button>
+            <button id="btnRedo" class="mode-btn icon" title="Повторить (Ctrl+Y)" disabled>↷</button>
+          </div>
+        </div>
+
+        <!-- Floating selected item bar (appears when moving/selecting furniture) -->
+        <div id="selBar" class="sel-bar hidden">
+          <span id="selBarName" class="sel-name">Стол</span>
+          <button id="btnSelRotL" class="tb-btn" type="button" title="Повернуть влево">↺ -90°</button>
+          <button id="btnSelRotR" class="tb-btn" type="button" title="Повернуть вправо">↻ +90°</button>
+          <button id="btnSelHide" class="tb-btn" type="button">Скрыть</button>
+          <button id="btnSelClose" class="tb-btn" type="button">✕</button>
         </div>
 
         <div class="hud-bottom">
           <div class="tool-bar">
             <button class="tb-btn active" data-cam="hero">Обзор</button>
             <button class="tb-btn" data-cam="kitchen">Гарнитур</button>
+            <button class="tb-btn" data-cam="dw">ПММ</button>
             <button class="tb-btn" data-cam="dining">Обед</button>
             <button class="tb-btn" data-cam="tv">ТВ-зона</button>
             <button class="tb-btn" data-cam="sink">Мойка</button>
@@ -242,7 +212,7 @@
           </div>
 
           <div class="tool-bar">
-            <button id="btnLight" class="tb-btn">Вечер</button>
+            <button id="btnLight" class="tb-btn">Вечер 3000K</button>
             <button id="btnWalls" class="tb-btn">Авто-срез</button>
             <button id="btnDecor" class="tb-btn active">Декор</button>
             <button id="btnPins" class="tb-btn">Метки</button>
@@ -256,10 +226,12 @@
       <!-- Inspector Sidebar -->
       <aside class="inspector">
         <div class="ins-tabs">
-          <button class="ins-tab active" data-tab="styles">Стили (12)</button>
-          <button class="ins-tab" data-tab="colors">Цвета / обои</button>
-          <button class="ins-tab" data-tab="tech">Техника</button>
-          <button class="ins-tab" data-tab="photos">Фото / идеи</button>
+          <button class="ins-tab active" data-tab="styles">Стили</button>
+          <button class="ins-tab" data-tab="cabinets">Шкафы</button>
+          <button class="ins-tab" data-tab="colors">Цвета</button>
+          <button class="ins-tab" data-tab="furniture">Мебель</button>
+          <button class="ins-tab" data-tab="plan">План 2D</button>
+          <button class="ins-tab" data-tab="photos">Фото</button>
         </div>
 
         <div class="ins-body">
@@ -268,7 +240,69 @@
             <div id="stylesList" class="style-list"></div>
           </div>
 
-          <!-- TAB 2: COLORS & MATERIALS -->
+          <!-- TAB 2: CABINETS, DISHWASHER & LAYOUT CONFIG -->
+          <div id="pane-cabinets" class="ins-pane hidden">
+            <div class="ctrl-group">
+              <div class="ctrl-head"><span class="ctrl-label">Встраиваемая посудомойка</span></div>
+              <div id="optDishwasher" class="opt-grid"></div>
+              <div class="tex-upload-row">
+                <button id="btnQuickOpenDW" class="chip-btn wish" type="button">🚪 Открыть посудомойку в 3D</button>
+              </div>
+            </div>
+
+            <div class="ctrl-group">
+              <div class="ctrl-head"><span class="ctrl-label">Низ гарнитура и пеналы</span></div>
+              <div id="optStove" class="opt-grid"></div>
+            </div>
+
+            <div class="ctrl-group">
+              <div class="ctrl-head"><span class="ctrl-label">Верхние шкафы и антресоли</span></div>
+              <div id="optUpperLayout" class="opt-grid"></div>
+            </div>
+
+            <div class="ctrl-group">
+              <div class="ctrl-head"><span class="ctrl-label">Оформление фасадов</span></div>
+              <div id="optFacadeStyle" class="opt-grid"></div>
+              <div class="tex-upload-row">
+                <label class="tex-upload-btn">
+                  📷 Свой фасад / текстура
+                  <input id="customFacadeFile" type="file" accept="image/*" />
+                </label>
+                <button id="btnClearFacade" class="chip-btn" type="button" style="display:none;">Убрать свой</button>
+              </div>
+            </div>
+
+            <div class="ctrl-group">
+              <div class="ctrl-head"><span class="ctrl-label">Сторона гарнитура и модули</span></div>
+              <div class="opt-grid">
+                <button class="opt-btn" id="btnSideLeft" type="button"><span class="lbl">◀ Слева (образец)</span></button>
+                <button class="opt-btn" id="btnSideRight" type="button"><span class="lbl">Справа (зеркало) ▶</span></button>
+              </div>
+              <div id="optModuleOrder" class="opt-grid" style="margin-top:4px;"></div>
+            </div>
+
+            <div class="ctrl-group">
+              <div class="ctrl-head"><span class="ctrl-label">Ручки и профиль</span></div>
+              <div id="optHandles" class="opt-grid"></div>
+            </div>
+
+            <div class="ctrl-group">
+              <div class="ctrl-head"><span class="ctrl-label">Раковина и смеситель</span></div>
+              <div id="optSink" class="opt-grid"></div>
+            </div>
+
+            <div class="ctrl-group">
+              <div class="ctrl-head"><span class="ctrl-label">Вытяжка</span></div>
+              <div id="optHood" class="opt-grid"></div>
+            </div>
+
+            <div class="ctrl-group">
+              <div class="ctrl-head"><span class="ctrl-label">Зона под ТВ (по умолч. пусто)</span></div>
+              <div id="optTvZone" class="opt-grid"></div>
+            </div>
+          </div>
+
+          <!-- TAB 3: COLORS, SURFACES & WALLPAPERS -->
           <div id="pane-colors" class="ins-pane hidden">
             <div class="ctrl-group">
               <div class="ctrl-head"><span class="ctrl-label">Верхние фасады</span><span id="valUpper" class="ctrl-val"></span></div>
@@ -288,29 +322,12 @@
             </div>
 
             <div class="ctrl-group">
-              <div class="ctrl-head"><span class="ctrl-label">Оформление фасадов</span></div>
-              <div id="optFacadeStyle" class="opt-grid"></div>
-              <div class="tex-upload-row">
-                <label class="tex-upload-btn">
-                  📷 Свой фасад / текстура
-                  <input id="customFacadeFile" type="file" accept="image/*" />
-                </label>
-                <button id="btnClearFacade" class="chip-btn" type="button" style="display:none;">Убрать свой</button>
-              </div>
-            </div>
-
-            <div class="ctrl-group">
-              <div class="ctrl-head"><span class="ctrl-label">Ручки и профиль</span></div>
-              <div id="optHandles" class="opt-grid"></div>
-            </div>
-
-            <div class="ctrl-group">
               <div class="ctrl-head"><span class="ctrl-label">Столешница</span></div>
               <div id="optCounter" class="opt-grid"></div>
             </div>
 
             <div class="ctrl-group">
-              <div class="ctrl-head"><span class="ctrl-label">Фартук</span></div>
+              <div class="ctrl-head"><span class="ctrl-label">Фартук</span><label class="budget-chk" style="font-size:11px;"><input id="chkLedBack" type="checkbox" checked /> LED-лента</label></div>
               <div id="optBacksplash" class="opt-grid"></div>
             </div>
 
@@ -337,54 +354,96 @@
             </div>
 
             <div class="ctrl-group">
-              <div class="ctrl-head"><span class="ctrl-label">Диван</span><span id="valSofa" class="ctrl-val"></span></div>
-              <div id="swSofa" class="swatch-grid"></div>
-            </div>
-
-            <div class="ctrl-group">
-              <div class="ctrl-head"><span class="ctrl-label">Стулья</span><span id="valChair" class="ctrl-val"></span></div>
-              <div id="swChair" class="swatch-grid"></div>
-            </div>
-
-            <div class="ctrl-group">
               <div class="ctrl-head"><span class="ctrl-label">Шторы</span><span id="valCurtain" class="ctrl-val"></span></div>
               <div id="swCurtain" class="swatch-grid"></div>
             </div>
           </div>
 
-          <!-- TAB 3: TECH & LAYOUT -->
-          <div id="pane-tech" class="ins-pane hidden">
+          <!-- TAB 4: SOFAS, CHAIRS, TABLES & LIGHT FIXTURES -->
+          <div id="pane-furniture" class="ins-pane hidden">
             <div class="ctrl-group">
-              <div class="ctrl-head"><span class="ctrl-label">Раковина и смеситель</span></div>
-              <div id="optSink" class="opt-grid"></div>
+              <div class="ctrl-head"><span class="ctrl-label">Модель дивана (7 видов)</span></div>
+              <div id="optSofaModel" class="opt-grid"></div>
             </div>
 
             <div class="ctrl-group">
-              <div class="ctrl-head"><span class="ctrl-label">Плита и духовка</span></div>
-              <div id="optStove" class="opt-grid"></div>
+              <div class="ctrl-head"><span class="ctrl-label">Обивка дивана</span></div>
+              <div id="optSofaFabric" class="opt-grid"></div>
             </div>
 
             <div class="ctrl-group">
-              <div class="ctrl-head"><span class="ctrl-label">Вытяжка</span></div>
-              <div id="optHood" class="opt-grid"></div>
+              <div class="ctrl-head"><span class="ctrl-label">Цвет дивана</span><span id="valSofa" class="ctrl-val"></span></div>
+              <div id="swSofa" class="swatch-grid"></div>
+              <div class="hex-row"><input id="swSofaHex" type="color" class="hex-input" /><span id="swSofaHexText" class="hex-text"></span><span class="hex-text">· свой цвет ткани</span></div>
             </div>
 
             <div class="ctrl-group">
-              <div class="ctrl-head"><span class="ctrl-label">Люстра над столом</span></div>
+              <div class="ctrl-head"><span class="ctrl-label">Цвет подушек и пледа</span><span id="valCushion" class="ctrl-val"></span></div>
+              <div id="swCushion" class="swatch-grid"></div>
+            </div>
+
+            <div class="ctrl-group">
+              <div class="ctrl-head"><span class="ctrl-label">Светильник / люстра (12 видов)</span></div>
               <div id="optPendant" class="opt-grid"></div>
             </div>
 
             <div class="ctrl-group">
-              <div class="ctrl-head"><span class="ctrl-label">Зона под ТВ (по умолч. пусто)</span></div>
-              <div id="optTvZone" class="opt-grid"></div>
+              <div class="ctrl-head"><span class="ctrl-label">Атмосфера освещения</span></div>
+              <div id="optLightMode" class="opt-grid"></div>
             </div>
 
-            <div style="font-size:12px;color:var(--ink-muted);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;">
-              <strong style="color:var(--ink);">Оставлены без изменений:</strong> большой белый холодильник Bosch, обеденный стол под серый мрамор и белый ТВ. Маленький холодильник перенесён на балкон.
+            <div class="ctrl-group">
+              <div class="ctrl-head"><span class="ctrl-label">Модель стульев</span></div>
+              <div id="optChairModel" class="opt-grid"></div>
+            </div>
+
+            <div class="ctrl-group">
+              <div class="ctrl-head"><span class="ctrl-label">Цвет стульев</span><span id="valChair" class="ctrl-val"></span></div>
+              <div id="swChair" class="swatch-grid"></div>
+            </div>
+
+            <div class="ctrl-group">
+              <div class="ctrl-head"><span class="ctrl-label">Обеденный стол</span></div>
+              <div id="optTableModel" class="opt-grid"></div>
             </div>
           </div>
 
-          <!-- TAB 4: ATTACHED PHOTOS, COMMENTS & WISHES -->
+          <!-- TAB 5: INTERACTIVE 2D PLAN & REARRANGEMENT -->
+          <div id="pane-plan" class="ins-pane hidden">
+            <div class="plan-head">
+              <span class="ctrl-label">2D-план (перетаскивайте!)</span>
+              <span id="aisleBadge" class="aisle-badge ok">Проход: 76 см</span>
+            </div>
+
+            <div class="plan-wrap">
+              <canvas id="planCanvas" width="360" height="420"></canvas>
+            </div>
+
+            <div id="planSelControls" class="plan-sel-row">
+              <span style="font-size:11px;color:var(--ink-muted);">Нажмите на любой предмет на плане, чтобы повернуть или скрыть</span>
+            </div>
+
+            <div class="ctrl-group">
+              <div class="ctrl-head"><span class="ctrl-label">Готовые расстановки</span></div>
+              <div id="layoutPresetGrid" class="opt-grid"></div>
+            </div>
+
+            <div class="ctrl-group">
+              <div class="ctrl-head"><span class="ctrl-label">Показать / скрыть вещи</span></div>
+              <div id="itemToggleChips" class="chip-row"></div>
+            </div>
+
+            <div class="ctrl-group">
+              <div class="ctrl-head"><span class="ctrl-label">Размеры комнаты</span><button id="btnResetRoom" class="chip-btn" type="button">Образец</button></div>
+              <div class="dim-sliders">
+                <label><span>Ширина W</span><strong id="lblW">2.85 м</strong><input id="rngW" type="range" min="2.2" max="5.0" step="0.05" value="2.85" /></label>
+                <label><span>Длина L</span><strong id="lblL">3.65 м</strong><input id="rngL" type="range" min="2.8" max="5.5" step="0.05" value="3.65" /></label>
+                <label><span>Высота H</span><strong id="lblH">2.58 м</strong><input id="rngH" type="range" min="2.3" max="3.4" step="0.02" value="2.58" /></label>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 6: ATTACHED PHOTOS, COMMENTS & WISHES -->
           <div id="pane-photos" class="ins-pane hidden">
             <div id="insPhotosContent" style="display:flex;flex-direction:column;gap:12px;"></div>
           </div>
@@ -393,11 +452,33 @@
         <div class="ins-foot">
           <div id="insPriceMini" class="price-mini">≈ 0 ₽<small>ориентир под ключ</small></div>
           <div style="display:flex;gap:6px;">
-            <button id="btnResetStyle" class="pill-btn ghost sm">Сброс</button>
-            <button id="btnExportObjFoot" class="pill-btn sm">.OBJ</button>
+            <button id="btnResetStyle" class="pill-btn ghost sm" type="button">Образец</button>
+            <button id="btnExportObjFoot" class="pill-btn sm" type="button">.OBJ</button>
           </div>
         </div>
       </aside>
+    </div>
+
+    <!-- QUICK OPEN / CLOSE STRIP — shows how EVERYTHING opens right below the 3D scene! -->
+    <div class="open-strip">
+      <div class="open-strip-head">
+        <span class="open-strip-title">🚪 Как всё открывается</span>
+        <span class="open-strip-sub">Нажмите любую кнопку или кликните прямо по дверце в 3D:</span>
+      </div>
+      <div class="open-strip-btns">
+        <button id="btnOpenAll" class="chip-btn wish" type="button">Открыть всё</button>
+        <button id="btnCloseAll" class="chip-btn" type="button">Закрыть всё</button>
+        <button class="chip-btn open-toggle" data-open="dw" type="button">Посудомойка</button>
+        <button class="chip-btn open-toggle" data-open="oven" type="button">Духовка</button>
+        <button class="chip-btn open-toggle" data-open="mw" type="button">СВЧ</button>
+        <button class="chip-btn open-toggle" data-open="fridge" type="button">Холодильник Bosch</button>
+        <button class="chip-btn open-toggle" data-open="upper" type="button">Верхние шкафы</button>
+        <button class="chip-btn open-toggle" data-open="mezz" type="button">Антресоли</button>
+        <button class="chip-btn open-toggle" data-open="drawers" type="button">Ящики</button>
+        <button class="chip-btn open-toggle" data-open="sink_cab" type="button">Под мойкой</button>
+        <button class="chip-btn open-toggle" data-open="balcony_door" type="button">Балкон</button>
+        <button class="chip-btn open-toggle" data-open="entry_door" type="button">Входная дверь</button>
+      </div>
     </div>
   </section>
 
@@ -409,8 +490,15 @@
         <h2 class="section-title">Комплектация и смета</h2>
       </div>
       <p class="section-sub">
-        Список обновляется автоматически, когда вы меняете фасады, фрезеровку, столешницу, мойку, пенал с духовкой или пол в 3D-конструкторе.
+        Список обновляется мгновенно при смене фасадов, шкафов, посудомойки, дивана, светильников, обоев и столешницы. Можно включать и выключать статьи расхода.
       </p>
+    </div>
+
+    <div class="price-include-bar">
+      <label class="budget-chk"><input id="incDw" type="checkbox" checked /> Посудомойка</label>
+      <label class="budget-chk"><input id="incDining" type="checkbox" checked /> Диван, стулья и стол</label>
+      <label class="budget-chk"><input id="incFinish" type="checkbox" checked /> Обои, пол, свет и шторы</label>
+      <label class="budget-chk"><input id="incInstall" type="checkbox" /> Доставка и сборка (+10%)</label>
     </div>
 
     <div class="price-layout">
@@ -422,10 +510,106 @@
         <div id="priceSwatches" style="display:flex;gap:6px;margin-bottom:16px;"></div>
         <div class="cat-meta">ОРИЕНТИР БЮДЖЕТА</div>
         <div id="priceTotal" class="price-total">≈ 0 ₽</div>
+        <div id="priceBudgetNote" class="price-budget-note"></div>
         <p style="font-size:12px;color:var(--ink-muted);margin:6px 0 18px;">
-          Предварительная оценка материалов и работ под кухню 2.85 × 3.65 м (без замены холодильника Bosch, стола и ТВ).
+          Предварительная оценка материалов и работ под текущие размеры комнаты.
         </p>
-        <a href="#save" class="pill-btn" style="width:100%;">Сохранить проект →</a>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button id="btnSaveVariantSummary" class="pill-btn ghost" type="button" style="width:100%;">★ Сохранить для сравнения</button>
+          <a href="#save" class="pill-btn" style="width:100%;">Поделиться проектом →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================= UPLOAD OWN KITCHEN ============================= -->
+  <section id="upload" class="section">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow"><span class="eyebrow-dot"></span>Для любого пользователя</div>
+        <h2 class="section-title">Загрузите свою кухню</h2>
+      </div>
+      <p class="section-sub">
+        Прикрепите фото вашей кухни, подпишите комментарии под каждым снимком, отметьте пожелания — и сразу примерьте стили, диваны, шкафы и бюджет в 3D.
+      </p>
+    </div>
+
+    <div class="upload-shell">
+      <div class="upload-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+          <h3>1. Фото вашей кухни и комментарии</h3>
+          <span id="uploadPhotoCount" class="cat-meta">0 фото</span>
+        </div>
+
+        <label id="dropzone" class="dropzone">
+          <input id="photoInput" type="file" accept="image/*" multiple />
+          <div class="dz-title">Нажмите или перетащите фото сюда</div>
+          <div class="dz-sub">JPG / PNG / WebP · можно сразу несколько ракурсов (авто-сжатие)</div>
+        </label>
+
+        <div id="uploadPhotoList" class="photo-list"></div>
+
+        <div class="local-note">
+          🔒 <strong>Хранение:</strong> фото, комментарии и сохранённые варианты хранятся в вашем браузере. Чтобы переслать проект семье — нажмите <strong>«Скачать .JSON»</strong>, а другой человек откроет его через <strong>«Импорт .JSON»</strong>.
+        </div>
+      </div>
+
+      <div class="upload-card">
+        <h3>2. Параметры и пожелания</h3>
+
+        <div class="up-field">
+          <label for="upTitle">Название проекта / ваше имя</label>
+          <input id="upTitle" class="up-input" type="text" placeholder="Например: Кухня Ани — 12 м²" />
+        </div>
+
+        <div class="dim-row">
+          <div class="up-field">
+            <label for="upW">Ширина W (м)</label>
+            <input id="upW" class="up-input" type="number" step="0.05" min="2.2" max="5.0" value="3.00" />
+          </div>
+          <div class="up-field">
+            <label for="upL">Длина L (м)</label>
+            <input id="upL" class="up-input" type="number" step="0.05" min="2.8" max="5.5" value="3.80" />
+          </div>
+          <div class="up-field">
+            <label for="upH">Высота H (м)</label>
+            <input id="upH" class="up-input" type="number" step="0.02" min="2.3" max="3.4" value="2.60" />
+          </div>
+        </div>
+
+        <div class="up-field">
+          <label>Что оставить</label>
+          <div id="upKeepChips" class="chip-row"></div>
+        </div>
+
+        <div class="up-field">
+          <label>Что заменить / убрать</label>
+          <div id="upChangeChips" class="chip-row"></div>
+        </div>
+
+        <div class="up-field">
+          <label>Пожелания к новой кухне</label>
+          <div id="upWishChips" class="chip-row"></div>
+        </div>
+
+        <div class="up-field">
+          <label for="upStyle">Желаемый стиль старта</label>
+          <select id="upStyle" class="up-input"></select>
+        </div>
+
+        <div class="up-field">
+          <label for="upNote">Общий комментарий / бюджет</label>
+          <textarea id="upNote" class="up-textarea" placeholder="Например: бюджет до 450 тыс ₽, хотим посудомойку 60 см, угловой диван и светлые обои..."></textarea>
+        </div>
+
+        <div class="upload-actions">
+          <button id="btnCreateProject" class="pill-btn">Добавить кухню и открыть в 3D →</button>
+          <label class="pill-btn ghost sm" style="cursor:pointer;">
+            Импорт .JSON
+            <input id="importJsonInput" type="file" accept="application/json,.json" style="display:none;" />
+          </label>
+          <button id="btnResetUploadForm" class="pill-btn ghost sm" type="button">Очистить</button>
+        </div>
       </div>
     </div>
   </section>
@@ -444,19 +628,19 @@
       <div class="step-list">
         <button class="step-item" data-step="1">
           <span class="step-num">01</span>
-          <div><h4>Фото и замеры</h4><p>Снимаем комнату со всех углов, отмечаем вентканал, балконную дверь и вещи, которые остаются.</p></div>
+          <div><h4>Задайте бюджет</h4><p>Выберите лимит и нажмите «Подобрать под бюджет» — сайт сам соберёт гармоничный комплект.</p></div>
         </button>
         <button class="step-item active" data-step="2">
           <span class="step-num">02</span>
-          <div><h4>Точная 3D-модель</h4><p>Собираем реальную геометрию: холодильник Bosch, стол, белый ТВ, раковину, индукцию, розетки и свет.</p></div>
+          <div><h4>Настройте каждую деталь</h4><p>7 диванов, 12 светильников, 6 видов шкафов, посудомойка, фасады, обои и цвета с живым 3D-открыванием.</p></div>
         </button>
         <button class="step-item" data-step="3">
           <span class="step-num">03</span>
-          <div><h4>Подбор стиля и цвета</h4><p>Примеряем 12 оформлений и 20+ оттенков, сравниваем «было / стало» красным сканером.</p></div>
+          <div><h4>Переставьте мебель</h4><p>Двигайте стол, диван, холодильник Bosch, стулья и ТВ прямо в 3D или на интерактивном 2D-плане.</p></div>
         </button>
         <button class="step-item" data-step="4">
           <span class="step-num">04</span>
-          <div><h4>Экспорт и смета</h4><p>Скачиваем 3D-файл .OBJ, скриншот .PNG, JSON-конфиг и делимся прямой ссылкой с семьёй или мастером.</p></div>
+          <div><h4>Сравните и отправьте семье</h4><p>Сохраняйте несколько вариантов, сравнивайте цены, делитесь ссылкой или скачайте .OBJ / .PNG / .JSON.</p></div>
         </button>
       </div>
 
@@ -473,20 +657,20 @@
       </div>
       <div>
         <div class="faq-item">
-          <button class="faq-q">Почему под телевизором пусто во всех стилях?<span class="faq-plus">+</span></button>
-          <div class="faq-a"><p>По вашему пожеланию: маленький холодильник уехал на балкон, и место под белым ТВ оставлено свободным и светлым. При желании в «Конструкторе → Техника и зоны» можно примерить консоль, угол, рейки или кофе-бар.</p></div>
+          <button class="faq-q">Как открыть посудомойку, духовку и холодильник в 3D?<span class="faq-plus">+</span></button>
+          <div class="faq-a"><p>Прямо под 3D-окном есть панель <strong>«Как всё открывается»</strong> — нажмите «Посудомойка», «Духовка», «СВЧ», «Холодильник Bosch» или «Открыть всё». Также можно кликать прямо по дверцам и ящикам в самой 3D-сцене!</p></div>
         </div>
         <div class="faq-item">
-          <button class="faq-q">Можно ли открыть 3D-модель в Blender или отправить мебельщику?<span class="faq-plus">+</span></button>
-          <div class="faq-a"><p>Да! Кнопка <strong>.OBJ</strong> выгружает всю текущую сборку с отдельными группами объектов: гарнитур, столешница, фартук, мойка, техника, холодильник Bosch, стол, ТВ, диван и стулья.</p></div>
+          <button class="faq-q">Как переставить мебель, если захочется поменять расстановку?<span class="faq-plus">+</span></button>
+          <div class="faq-a"><p>Есть два удобных способа: включите кнопку <strong>«✋ Двигать»</strong> в правом верхнем углу 3D-окна и перетаскивайте мебель прямо по полу, либо откройте вкладку <strong>«План 2D»</strong> справа — там вид сверху с шириной прохода, дугами дверей и готовыми пресетами.</p></div>
         </div>
         <div class="faq-item">
-          <button class="faq-q">Почему плита и вытяжка находятся ближе к окну?<span class="faq-plus">+</span></button>
-          <div class="faq-a"><p>Штатная вентиляционная шахта на ваших фото расположена именно там. Сохранение зоны готовки избавляет от длинных коробов по потолку и сохраняет максимальную тягу вытяжки.</p></div>
+          <button class="faq-q">Почему по умолчанию загружена именно эта кухня?<span class="faq-plus">+</span></button>
+          <div class="faq-a"><p>Проект №01 сохранён как исходный эталон (образец): холодильник Bosch, стол под серый мрамор, белый ТВ и свободное место под ним. Кнопка <strong>«Образец»</strong> всегда вернёт всё к исходному виду.</p></div>
         </div>
         <div class="faq-item">
-          <button class="faq-q">Как добавить на сайт вторую или третью кухню?<span class="faq-plus">+</span></button>
-          <div class="faq-a"><p>Каталог вынесен в файл <code>js/catalog.js</code> (массив <code>PROJECTS</code>). Достаточно добавить новый объект с размерами комнаты и привязать сцену в <code>scene3d.js</code>.</p></div>
+          <button class="faq-q">Можно ли сохранить приложение на телефон как иконку?<span class="faq-plus">+</span></button>
+          <div class="faq-a"><p>Да! У сайта добавлена фирменная аватарка и манифест. Откройте его в браузере телефона и выберите «На экран Домой» — появится иконка <strong>ФАСАД 3D</strong>.</p></div>
         </div>
       </div>
     </div>
@@ -505,20 +689,20 @@
         <h3 style="margin:0;font-size:24px;font-weight:900;letter-spacing:-0.02em;">Зафиксируйте понравившийся вариант</h3>
         <div class="cta-field">
           <label for="clientName">Название варианта или заметка</label>
-          <input id="clientName" type="text" placeholder="Например: Для мамы — Ч/Б Сканди с пеналом" />
+          <input id="clientName" type="text" placeholder="Например: Для мамы — Ч/Б Сканди с ПММ 60 см" />
         </div>
         <div class="cta-actions">
           <button id="btnCopyLink" class="pill-btn">Скопировать ссылку</button>
           <button id="btnSaveOBJ" class="pill-btn ghost">Скачать 3D (.OBJ)</button>
           <button id="btnSavePNG" class="pill-btn ghost">Скриншот (.PNG)</button>
-          <button id="btnSaveJSON" class="pill-btn ghost">Спецификация (.JSON)</button>
+          <button id="btnSaveJSON" class="pill-btn ghost">Полный проект (.JSON)</button>
         </div>
       </div>
     </div>
   </section>
 
   <footer class="footer">
-    <span>ФАСАД · Подбор кухонь в 3D</span>
+    <span style="display:flex;align-items:center;gap:8px;"><img src="assets/icon-192.png" alt="" class="brand-avatar sm" /> ФАСАД · Подбор кухонь в 3D</span>
     <span>Проект №01 (10.4 м²) · Полностью автономный WebGL</span>
   </footer>
 
@@ -527,6 +711,7 @@
   <script src="js/catalog.js"></script>
   <script src="js/textures.js"></script>
   <script src="js/scene3d.js"></script>
+  <script src="js/plan2d.js"></script>
   <script src="js/hero3d.js"></script>
   <script src="js/app.js"></script>
 </body>

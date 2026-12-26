@@ -743,6 +743,105 @@ window.TEXTURE_ENGINE = (() => {
       upload('wp_slats_wood', c);
     }
 
+    // 26. Boucle upholstery (cozy knotted wool texture)
+    {
+      const S = 256, c = makeCanvas(S, S), ctx = c.getContext('2d');
+      ctx.fillStyle = '#ebebea'; ctx.fillRect(0, 0, S, S);
+      for (let i = 0; i < 4200; i++) {
+        const x = hash2(i, 1.3) * S, y = hash2(i, 4.7) * S;
+        const r = 1.4 + hash2(i, 7.2) * 2.2;
+        const v = Math.floor(204 + hash2(i, 2.9) * 51);
+        ctx.fillStyle = `rgb(${v},${v},${v})`;
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      }
+      upload('boucle', c);
+    }
+
+    // 27. Matte Leather grain texture
+    {
+      const S = 256, c = makeCanvas(S, S), ctx = c.getContext('2d');
+      const img = ctx.createImageData(S, S), d = img.data;
+      for (let y = 0; y < S; y++) {
+        for (let x = 0; x < S; x++) {
+          const n = fbm(x / 12, y / 12, 3);
+          const fine = smoothNoise(x * 0.45, y * 0.45);
+          const v = Math.max(210, Math.min(255, 228 + (n - 0.5) * 28 + (fine - 0.5) * 18));
+          const i = (y * S + x) * 4;
+          d[i] = v; d[i + 1] = v; d[i + 2] = v; d[i + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      upload('leather', c);
+    }
+
+    // 28. Woven Rattan lamp shade texture
+    {
+      const S = 256, c = makeCanvas(S, S), ctx = c.getContext('2d');
+      ctx.fillStyle = '#4e3722'; ctx.fillRect(0, 0, S, S);
+      for (let y = 0; y < S; y += 16) {
+        const g = ctx.createLinearGradient(0, y, 0, y + 14);
+        g.addColorStop(0, '#a67d4f'); g.addColorStop(0.5, '#d7b281'); g.addColorStop(1, '#8c653e');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, y + 1, S, 11);
+      }
+      ctx.strokeStyle = 'rgba(65,42,20,0.65)'; ctx.lineWidth = 4;
+      for (let x = 8; x < S; x += 24) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, S); ctx.stroke();
+      }
+      upload('rattan', c);
+    }
+
+    // 29. Exposed Dishwasher Control Panel (black glass + digital timer)
+    {
+      const S = 256, c = makeCanvas(S, S), ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 0, S);
+      g.addColorStop(0, '#181a1f'); g.addColorStop(0.18, '#101216'); g.addColorStop(1, '#262930');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, S, S);
+      // Top control fascia bar
+      ctx.fillStyle = '#0a0b0e'; ctx.fillRect(8, 8, S - 16, 42);
+      ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 1.5; ctx.strokeRect(8, 8, S - 16, 42);
+      // Display
+      ctx.fillStyle = '#040507'; ctx.fillRect(96, 15, 64, 28);
+      ctx.fillStyle = '#7ce0ff'; ctx.font = 'bold 15px monospace'; ctx.textAlign = 'center';
+      ctx.fillText('0:45', 128, 35);
+      // Program icons
+      ctx.fillStyle = '#b4bac4';
+      [34, 56, 78, 178, 200, 222].forEach((bx, idx) => {
+        ctx.fillStyle = idx === 2 ? '#e82c21' : '#8b929d';
+        ctx.beginPath(); ctx.arc(bx, 29, 4.5, 0, Math.PI * 2); ctx.fill();
+      });
+      // Recessed handle pocket
+      ctx.fillStyle = '#08090b'; ctx.fillRect(46, 62, S - 92, 18);
+      ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(46, 80, S - 92, 2);
+      // Stainless accent badge
+      ctx.fillStyle = '#6c727d'; ctx.font = 'bold 10px sans-serif';
+      ctx.fillText('SILENCE · AUTO', 128, 232);
+      upload('dw_panel', c, true);
+    }
+
+    // 30. Top-edge integrated dishwasher control strip (seen when door drops open!)
+    {
+      const W = 256, H = 64, c = makeCanvas(W, H), ctx = c.getContext('2d');
+      ctx.fillStyle = '#1b1d22'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#090a0d'; ctx.fillRect(96, 14, 64, 36);
+      ctx.fillStyle = '#6be2ff'; ctx.font = 'bold 18px monospace'; ctx.textAlign = 'center';
+      ctx.fillText('1:28', 128, 38);
+      [26, 48, 70, 186, 208, 230].forEach((bx, idx) => {
+        ctx.fillStyle = idx === 5 ? '#e82c21' : '#c6ccd6';
+        ctx.fillRect(bx - 7, 25, 14, 14);
+      });
+      upload('dw_edge', c, true);
+    }
+
+    // 31. Ceramic plates & clean dishes texture hint for opened cabinets (subtle shelf shadow)
+    {
+      const S = 128, c = makeCanvas(S, S), ctx = c.getContext('2d');
+      ctx.fillStyle = '#ecebe7'; ctx.fillRect(0, 0, S, S);
+      ctx.fillStyle = 'rgba(0,0,0,0.06)';
+      ctx.fillRect(0, 0, S, 18); ctx.fillRect(0, S - 10, S, 10);
+      upload('cab_inner', c);
+    }
+
     return lib;
   }
 

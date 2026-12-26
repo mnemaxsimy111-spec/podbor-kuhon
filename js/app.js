@@ -1,52 +1,60 @@
 /* ==========================================================================
-   APP CONTROLLER — «ФАСАД / подбор кухонь»
-   - 12 стилей, 20+ цветов фасадов, 12 обоев + загрузка своих обоев/фасада
-   - Загрузка своей кухни любым пользователем (фото + комментарии + пожелания)
-   - Хранение в localStorage + экспорт / импорт полного проекта в .JSON
+   APP CONTROLLER v2 — «ФАСАД / подбор кухонь»
+   - Сохранена ваша кухня (Проект №01 · 10.4 м²) как эталонный образец
+   - 7 диванов, 12 светильников, 6 верхних + 6 нижних систем шкафов, 5 ПММ
+   - Живое 3D-открывание всего (ПММ с корзинами, духовка, СВЧ, Bosch, шкафы...)
+   - Перетаскивание мебели в 3D И на интерактивном 2D-плане + готовые расстановки
+   - Бюджет-менеджер с автоподбором под бюджет + сохранение и сравнение вариантов
+   - Undo/Redo, экспорт .OBJ / .PNG / .JSON, загрузка своей кухни и обоев
    ========================================================================== */
 
 (() => {
   'use strict';
   const CAT = window.KITCHEN_CATALOG;
   const STORAGE_KEY = 'podbor_kuhon_projects_v1';
+  const VARIANTS_KEY = 'podbor_kuhon_variants_v1';
 
   const DEFAULT_PROJECT = {
     id: 'kitchen-01',
     builtIn: true,
     code: 'ПРОЕКТ №01',
-    title: 'Кухня 10.4 м²',
+    title: 'Кухня 10.4 м² (Образец)',
     room: { W: 2.85, L: 3.65, H: 2.58 },
     keep: ['Большой холодильник', 'Обеденный стол', 'Телевизор'],
     change: ['Весь гарнитур', 'Обои / стены', 'Фартук и столешница', 'Раковина и смеситель', 'Плита и вытяжка', 'Шторы и свет', 'Пол', 'Диван / стулья'],
-    wishes: ['Шкафы до потолка', 'Пусто под ТВ', 'Подсветка фартука'],
+    wishes: ['Встроенная посудомойка', 'Шкафы до потолка', 'Пусто под ТВ', 'Подсветка фартука'],
     note: 'Холодильник Bosch, стол под серый мрамор и белый ТВ остаются. Маленький холодильник перенесён на балкон — под ТВ свободно.',
     photos: []
   };
 
-  function loadUserProjects() {
+  function safeLoad(key, fallback) {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return [];
-      const arr = JSON.parse(raw);
-      return Array.isArray(arr) ? arr : [];
-    } catch { return []; }
+      const raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      const v = JSON.parse(raw);
+      return v ?? fallback;
+    } catch { return fallback; }
+  }
+  function safeSave(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); return true; }
+    catch { toast('Память браузера заполнена — скачайте .JSON для резервной копии'); return false; }
   }
 
-  function saveUserProjects() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.userProjects));
-      return true;
-    } catch (e) {
-      toast('Память браузера заполнена — удалите пару старых фото или скачайте .JSON');
-      return false;
-    }
-  }
+  function clone(obj) { return JSON.parse(JSON.stringify(obj)); }
 
   const state = {
-    userProjects: loadUserProjects(),
+    userProjects: safeLoad(STORAGE_KEY, []),
+    savedVariants: safeLoad(VARIANTS_KEY, []),
     activeProjectId: 'kitchen-01',
     styleId: 'scandi_bw',
     cfg: { ...CAT.STYLES[0], wallpaper: 'paint', useCustomFacade: false },
+    layout: CAT.cloneDefaultLayout(),
+    roomOverride: null, // live W/L/H slider tweaks
+    openState: { dw: 0, oven: 0, mw: 0, fridge_top: 0, fridge_bot: 0, upper: 0, mezz: 0, sink_cab: 0, drawers: 0, balcony_door: 0, entry_door: 0 },
+    budget: { max: 450000, mood: 'all', wantDw: true },
+    estimateInc: { dishwasher: true, dining: true, finish: true, install: false },
+    mode: 'orbit',
+    selectedItem: null,
     customWallImg: null,
     customFacadeImg: null,
     lighting: 'evening',
@@ -57,52 +65,69 @@
     activeCam: 'hero',
     activeTab: 'styles',
     activeStep: 2,
+    history: [],
+    future: [],
     draft: {
-      photos: [], // [{ id, dataUrl, comment, tags: [] }]
+      photos: [],
       keep: ['Большой холодильник', 'Обеденный стол', 'Телевизор'],
       change: ['Весь гарнитур', 'Обои / стены', 'Раковина и смеситель', 'Плита и вытяжка'],
-      wishes: ['Подсветка фартука', 'Шкафы до потолка']
+      wishes: ['Встроенная посудомойка', 'Подсветка фартука', 'Шкафы до потолка']
     }
   };
 
   let engine = null;
+  let plan = null;
   let beforeRendered = false;
 
   const $ = sel => document.querySelector(sel);
   const $$ = sel => Array.from(document.querySelectorAll(sel));
-
-  function esc(str) {
-    return String(str || '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
-  }
+  const esc = s => String(s || '').replace(/[&<>"']/g, ch => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[ch]));
 
   function toast(msg) {
-    const el = $('#toast');
-    if (!el) return;
+    const el = $('#toast'); if (!el) return;
     el.textContent = msg;
     el.classList.add('show');
     clearTimeout(toast._t);
-    toast._t = setTimeout(() => el.classList.remove('show'), 2800);
+    toast._t = setTimeout(() => el.classList.remove('show'), 2600);
   }
 
-  function getAllProjects() {
-    return [DEFAULT_PROJECT, ...state.userProjects];
+  function pushHistory() {
+    state.history.push({ cfg: clone(state.cfg), layout: clone(state.layout), styleId: state.styleId });
+    if (state.history.length > 35) state.history.shift();
+    state.future = [];
+    syncUndoBtns();
+  }
+  function undo() {
+    if (!state.history.length) return;
+    state.future.push({ cfg: clone(state.cfg), layout: clone(state.layout), styleId: state.styleId });
+    const prev = state.history.pop();
+    state.cfg = prev.cfg; state.layout = prev.layout; state.styleId = prev.styleId;
+    syncAll(); syncUndoBtns(); toast('Отменено');
+  }
+  function redo() {
+    if (!state.future.length) return;
+    state.history.push({ cfg: clone(state.cfg), layout: clone(state.layout), styleId: state.styleId });
+    const next = state.future.pop();
+    state.cfg = next.cfg; state.layout = next.layout; state.styleId = next.styleId;
+    syncAll(); syncUndoBtns(); toast('Возвращено');
+  }
+  function syncUndoBtns() {
+    if ($('#btnUndo')) $('#btnUndo').disabled = !state.history.length;
+    if ($('#btnRedo')) $('#btnRedo').disabled = !state.future.length;
   }
 
-  function getActiveProject() {
-    return getAllProjects().find(p => p.id === state.activeProjectId) || DEFAULT_PROJECT;
-  }
-
+  function getAllProjects() { return [DEFAULT_PROJECT, ...state.userProjects]; }
+  function getActiveProject() { return getAllProjects().find(p => p.id === state.activeProjectId) || DEFAULT_PROJECT; }
+  function getActiveRoom() { return state.roomOverride || getActiveProject().room; }
   function getKeepFlags(proj) {
     if (!proj || proj.builtIn) return { fridge: true, table: true, tv: true };
     const k = proj.keep || [];
-    return {
-      fridge: k.includes('Большой холодильник'),
-      table: k.includes('Обеденный стол'),
-      tv: k.includes('Телевизор')
-    };
+    return { fridge: k.includes('Большой холодильник'), table: k.includes('Обеденный стол'), tv: k.includes('Телевизор') };
+  }
+  function getChairCount() {
+    return ['chair1', 'chair2', 'chair3', 'chair4'].filter(id => state.layout.items[id] && state.layout.items[id].visible !== false).length;
   }
 
-  // Resize uploaded image to lightweight JPEG dataURL (for localStorage & WebGL textures)
   function compressImage(file, maxSide = 760, quality = 0.74) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -131,12 +156,11 @@
     const offBefore = $('#scanBeforeCanvas');
     const offAfter = $('#scanAfterCanvas');
     if (!offBefore || !offAfter) return;
-
     if (!beforeRendered) {
       const bEng = window.KITCHEN_3D.createEngine(offBefore, false);
       if (bEng) {
         bEng.setCam('hero', true);
-        bEng.setScene(CAT.STYLES[0], { lighting: 'evening', decor: true, oldMode: true, wallMode: 'auto' });
+        bEng.setScene(CAT.STYLES[0], { lighting: 'evening', decor: true, oldMode: true, wallMode: 'auto', room: DEFAULT_PROJECT.room, layout: CAT.cloneDefaultLayout() });
         bEng.drawOnce();
         beforeRendered = true;
       }
@@ -147,12 +171,10 @@
     const aEng = refreshScanImages._afterEng;
     if (aEng) {
       aEng.setCam('hero', true);
-      if (state.customWallImg) {
-        aEng.setCustomTexture('custom_wall', state.customWallImg, () => aEng.drawOnce());
-      }
+      if (state.customWallImg) aEng.setCustomTexture('custom_wall', state.customWallImg, () => aEng.drawOnce());
       aEng.setScene(state.cfg, {
         lighting: state.lighting, decor: true, oldMode: false, wallMode: 'auto',
-        room: getActiveProject().room, keepFlags: getKeepFlags(getActiveProject())
+        room: getActiveRoom(), layout: state.layout, keepFlags: getKeepFlags(getActiveProject())
       });
       aEng.drawOnce();
     }
@@ -169,283 +191,148 @@
     };
     setPct(pct);
     let drag = false;
-    const update = e => {
-      const r = wrap.getBoundingClientRect();
-      setPct(((e.clientX - r.left) / r.width) * 100);
-    };
+    const update = e => { const r = wrap.getBoundingClientRect(); setPct(((e.clientX - r.left) / r.width) * 100); };
     wrap.addEventListener('pointerdown', e => { drag = true; wrap.setPointerCapture(e.pointerId); update(e); });
     wrap.addEventListener('pointermove', e => { if (drag) update(e); });
-    const end = () => { drag = false; };
-    wrap.addEventListener('pointerup', end); wrap.addEventListener('pointercancel', end);
+    wrap.addEventListener('pointerup', () => { drag = false; });
+    wrap.addEventListener('pointercancel', () => { drag = false; });
   }
 
-  // -------------------- 2. CATALOG (PROJECT №01 + USER KITCHENS) --------------------
+  // -------------------- 2. CATALOG --------------------
   function renderCatalog() {
     const grid = $('#catalogGrid');
     const all = getAllProjects();
-    $('#catalogHeading').textContent = all.length === 1
-      ? 'Пока загружена 1 кухня'
-      : `В каталоге: ${all.length} кухни`;
-
+    $('#catalogHeading').textContent = all.length === 1 ? 'Пока загружен образец (1 кухня)' : `В каталоге: ${all.length} кухни`;
     const cards = all.map((p, idx) => {
       const isAct = p.id === state.activeProjectId;
       const area = (p.room.W * p.room.L).toFixed(1);
-      const cover = p.photos && p.photos.length > 0 ? p.photos[0].dataUrl : null;
+      const cover = p.photos && p.photos.length ? p.photos[0].dataUrl : null;
       const tags = (p.keep || []).slice(0, 3).map(t => `<span class="cat-tag keep">✓ ${esc(t)}</span>`).join('');
-      const wishTag = (p.wishes && p.wishes.length) ? `<span class="cat-tag">${p.wishes.length} пожеланий</span>` : '';
-      const photoTag = (p.photos && p.photos.length) ? `<span class="cat-tag">${p.photos.length} фото</span>` : '';
       return `
         <article class="cat-card ${isAct ? 'active' : ''}">
           ${cover ? `<div class="cat-cover"><img src="${cover}" alt="${esc(p.title)}" /></div>` : ''}
-          <span class="cat-badge">${p.builtIn ? 'ПРОЕКТ №01 · ПРИМЕР' : `СВОЯ КУХНЯ №0${idx + 1}`}${isAct ? ' · ВЫБРАНА' : ''}</span>
+          <span class="cat-badge">${p.builtIn ? 'ПРОЕКТ №01 · ОБРАЗЕЦ' : `СВОЯ КУХНЯ №0${idx + 1}`}${isAct ? ' · ВЫБРАНА' : ''}</span>
           <h3>${esc(p.title)}</h3>
           <div class="cat-meta">${p.room.W.toFixed(2)} × ${p.room.L.toFixed(2)} × ${p.room.H.toFixed(2)} м (~${area} м²)</div>
-          <div class="cat-tags">${tags}${photoTag}${wishTag}</div>
+          <div class="cat-tags">${tags}</div>
           <div class="cat-actions">
             <button class="pill-btn sm" data-open-proj="${esc(p.id)}">Открыть в 3D →</button>
-            ${!p.builtIn ? `<button class="pill-btn ghost sm" data-tab-proj="${esc(p.id)}">Фото и идеи</button>` : ''}
-            ${!p.builtIn ? `<button class="pill-btn ghost sm" data-del-proj="${esc(p.id)}" title="Удалить проект">✕</button>` : ''}
+            ${!p.builtIn ? `<button class="pill-btn ghost sm" data-del-proj="${esc(p.id)}">✕</button>` : ''}
           </div>
         </article>`;
     }).join('');
-
-    const addSlot = `
+    grid.innerHTML = cards + `
       <a href="#upload" class="cat-card slot slot-btn">
         <div style="font-size:28px;font-weight:300;line-height:1;">+</div>
         <div style="font-weight:800;font-size:15px;">Загрузить свою кухню</div>
-        <span style="font-size:12px;">Прикрепите фото, комментарии к каждому снимку и пожелания</span>
+        <span style="font-size:12px;">Прикрепите фото, размеры и пожелания</span>
       </a>`;
-
-    grid.innerHTML = cards + addSlot;
-
-    grid.querySelectorAll('[data-open-proj]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        selectProject(btn.dataset.openProj);
-        $('#studio').scrollIntoView({ behavior: 'smooth' });
-      });
-    });
-    grid.querySelectorAll('[data-tab-proj]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        selectProject(btn.dataset.tabProj);
-        switchTab('photos');
-        $('#studio').scrollIntoView({ behavior: 'smooth' });
-      });
-    });
-    grid.querySelectorAll('[data-del-proj]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const id = btn.dataset.delProj;
-        state.userProjects = state.userProjects.filter(p => p.id !== id);
-        if (state.activeProjectId === id) state.activeProjectId = 'kitchen-01';
-        saveUserProjects();
-        renderCatalog();
-        syncAll();
-        toast('Проект удалён');
-      });
-    });
+    grid.querySelectorAll('[data-open-proj]').forEach(btn => btn.addEventListener('click', () => {
+      selectProject(btn.dataset.openProj);
+      $('#studio').scrollIntoView({ behavior: 'smooth' });
+    }));
+    grid.querySelectorAll('[data-del-proj]').forEach(btn => btn.addEventListener('click', () => {
+      state.userProjects = state.userProjects.filter(p => p.id !== btn.dataset.delProj);
+      if (state.activeProjectId === btn.dataset.delProj) state.activeProjectId = 'kitchen-01';
+      safeSave(STORAGE_KEY, state.userProjects);
+      renderCatalog(); syncAll(); toast('Проект удалён');
+    }));
   }
 
   function selectProject(id) {
-    const p = getAllProjects().find(x => x.id === id);
-    if (!p) return;
+    const p = getAllProjects().find(x => x.id === id); if (!p) return;
     state.activeProjectId = id;
-    if (p.savedCfg) {
-      state.cfg = { ...CAT.STYLES[0], wallpaper: 'paint', ...p.savedCfg };
-      if (p.styleId) state.styleId = p.styleId;
-    } else if (p.styleId) {
-      const found = CAT.STYLES.find(s => s.id === p.styleId);
-      if (found) { state.styleId = found.id; state.cfg = { ...found, wallpaper: found.wallpaper || 'paint' }; }
-    }
-    renderCatalog();
-    syncAll();
-    toast(`Открыт проект: ${p.title}`);
+    state.roomOverride = null;
+    if (p.savedCfg) { state.cfg = { ...CAT.STYLES[0], ...p.savedCfg }; state.styleId = p.styleId || state.styleId; }
+    if (p.savedLayout) state.layout = clone(p.savedLayout);
+    else state.layout = CAT.cloneDefaultLayout();
+    renderCatalog(); syncAll(); toast(`Открыт проект: ${p.title}`);
   }
 
-  // -------------------- 3. UPLOAD OWN KITCHEN FORM --------------------
-  function renderChipSelector(containerId, list, selectedArr, isWish = false) {
-    const el = $('#' + containerId);
-    if (!el) return;
-    el.innerHTML = list.map(lbl => {
-      const act = selectedArr.includes(lbl);
-      return `<button type="button" class="chip-btn ${isWish ? 'wish' : ''} ${act ? 'active' : ''}" data-chip="${esc(lbl)}">${esc(lbl)}</button>`;
-    }).join('');
-    el.querySelectorAll('.chip-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const v = btn.dataset.chip;
-        const idx = selectedArr.indexOf(v);
-        if (idx >= 0) selectedArr.splice(idx, 1); else selectedArr.push(v);
-        btn.classList.toggle('active');
-      });
-    });
+  // -------------------- 3. BUDGET & SAVED VARIANTS --------------------
+  function renderBudgetBar() {
+    const chips = $('#budgetChips');
+    if (chips) {
+      chips.innerHTML = CAT.BUDGET_PRESETS.map(b => {
+        const act = state.budget.max === b.max;
+        return `<button type="button" class="chip-btn ${act ? 'wish active' : ''}" data-bmax="${b.max}">${b.name}${b.max ? ' · ' + Math.round(b.max / 1000) + 'к' : ''}</button>`;
+      }).join('');
+      chips.querySelectorAll('[data-bmax]').forEach(btn => btn.addEventListener('click', () => {
+        state.budget.max = +btn.dataset.bmax;
+        if ($('#budgetSlider') && state.budget.max > 0) $('#budgetSlider').value = state.budget.max;
+        renderBudgetBar(); renderEstimate();
+      }));
+    }
+    const est = CAT.computeEstimate(state.cfg, getActiveRoom(), { ...state.estimateInc, chairCount: getChairCount() });
+    const maxB = state.budget.max;
+    if ($('#budgetTargetLbl')) $('#budgetTargetLbl').textContent = maxB > 0 ? 'до ' + CAT.formatRub(maxB) : 'Без лимита';
+    const stEl = $('#budgetStatus'), fill = $('#budgetMeterFill');
+    if (maxB > 0) {
+      const diff = maxB - est.total;
+      const pct = Math.min(100, Math.round((est.total / maxB) * 100));
+      if (fill) { fill.style.width = pct + '%'; fill.classList.toggle('over', diff < 0); }
+      if (stEl) {
+        stEl.className = 'budget-status ' + (diff >= 0 ? 'ok' : 'over');
+        stEl.textContent = diff >= 0 ? `В бюджете · запас ${CAT.formatRub(diff)}` : `Сверх бюджета +${CAT.formatRub(-diff)}`;
+      }
+    } else {
+      if (fill) { fill.style.width = '100%'; fill.classList.remove('over'); }
+      if (stEl) { stEl.className = 'budget-status ok'; stEl.textContent = `Сейчас: ≈ ${CAT.formatRub(est.total)}`; }
+    }
   }
 
-  function renderDraftPhotos() {
-    const list = $('#uploadPhotoList');
-    const countEl = $('#uploadPhotoCount');
-    if (countEl) countEl.textContent = `${state.draft.photos.length} фото`;
-    if (!list) return;
+  function saveCurrentVariant() {
+    const est = CAT.computeEstimate(state.cfg, getActiveRoom(), { ...state.estimateInc, chairCount: getChairCount() });
+    const defaultName = `Вариант #${state.savedVariants.length + 1}`;
+    const note = ($('#clientName')?.value || '').trim();
+    const v = {
+      id: 'v_' + Date.now(),
+      name: note || defaultName,
+      styleId: state.styleId,
+      cfg: clone(state.cfg),
+      layout: clone(state.layout),
+      room: clone(getActiveRoom()),
+      total: est.total
+    };
+    state.savedVariants.push(v);
+    if (state.savedVariants.length > 8) state.savedVariants.shift();
+    safeSave(VARIANTS_KEY, state.savedVariants);
+    renderVariantsTray();
+    toast(`Сохранён «${v.name}» (${CAT.formatRub(v.total)})`);
+  }
 
-    if (!state.draft.photos.length) {
-      list.innerHTML = `<div style="font-size:12px;color:var(--ink-soft);text-align:center;padding:8px 0;">Пока фото не добавлены — загрузите 1 или несколько снимков, чтобы оставить комментарии прямо к ним.</div>`;
-      return;
-    }
-
-    list.innerHTML = state.draft.photos.map((ph, i) => `
-      <div class="photo-item" data-pid="${esc(ph.id)}">
-        <div class="photo-thumb-wrap">
-          <img src="${ph.dataUrl}" alt="Фото кухни ${i + 1}" />
-          <button type="button" class="photo-del" data-del-photo="${esc(ph.id)}" title="Удалить фото">✕</button>
+  function renderVariantsTray() {
+    const tray = $('#variantsTray'); if (!tray) return;
+    if (!state.savedVariants.length) { tray.classList.add('hidden'); return; }
+    tray.classList.remove('hidden');
+    tray.innerHTML = state.savedVariants.map(v => `
+      <div class="variant-card" data-load-v="${esc(v.id)}">
+        <div class="variant-sw">
+          <span style="background:${v.cfg.upperHex}"></span>
+          <span style="background:${v.cfg.lowerHex}"></span>
+          <span style="background:${v.cfg.sofaHex}"></span>
         </div>
-        <div class="photo-meta">
-          <textarea class="photo-comment" data-cmt-photo="${esc(ph.id)}" placeholder="Комментарий и пожелания к этому фото (например: оставить холодильник справа, заменить обои, хочу чёрную мойку)...">${esc(ph.comment)}</textarea>
-          <div class="chip-row">
-            ${CAT.PHOTO_TAGS.map(t => `<button type="button" class="chip-btn ${(ph.tags || []).includes(t) ? 'active' : ''}" data-ptag="${esc(t)}" data-pid="${esc(ph.id)}">${esc(t)}</button>`).join('')}
-          </div>
+        <div class="variant-info">
+          <strong>${esc(v.name)}</strong>
+          <small>≈ ${CAT.formatRub(v.total)} · ${(CAT.SOFA_MODELS[v.cfg.sofaModel] || {}).name || 'Диван'}</small>
         </div>
+        <button type="button" class="variant-del" data-del-v="${esc(v.id)}" title="Удалить">✕</button>
       </div>`).join('');
-
-    list.querySelectorAll('[data-del-photo]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.draft.photos = state.draft.photos.filter(x => x.id !== btn.dataset.delPhoto);
-        renderDraftPhotos();
-      });
-    });
-    list.querySelectorAll('[data-cmt-photo]').forEach(ta => {
-      ta.addEventListener('input', () => {
-        const ph = state.draft.photos.find(x => x.id === ta.dataset.cmtPhoto);
-        if (ph) ph.comment = ta.value;
-      });
-    });
-    list.querySelectorAll('[data-ptag]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const ph = state.draft.photos.find(x => x.id === btn.dataset.pid);
-        if (!ph) return;
-        ph.tags = ph.tags || [];
-        const t = btn.dataset.ptag;
-        const idx = ph.tags.indexOf(t);
-        if (idx >= 0) ph.tags.splice(idx, 1); else ph.tags.push(t);
-        btn.classList.toggle('active');
-      });
-    });
-  }
-
-  async function handlePhotoFiles(files) {
-    const arr = Array.from(files || []).filter(f => f.type.startsWith('image/')).slice(0, 10);
-    if (!arr.length) return;
-    toast(`Загружаем и сжимаем ${arr.length} фото...`);
-    for (const file of arr) {
-      try {
-        const dataUrl = await compressImage(file, 760, 0.72);
-        state.draft.photos.push({
-          id: 'ph_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-          dataUrl,
-          comment: '',
-          tags: []
-        });
-      } catch {}
-    }
-    renderDraftPhotos();
-    toast(`Добавлено фото: ${arr.length}. Напишите пожелания под каждым!`);
-  }
-
-  function initUploadForm() {
-    const sel = $('#upStyle');
-    if (sel) sel.innerHTML = CAT.STYLES.map(s => `<option value="${s.id}">${s.name} (${s.group})</option>`).join('');
-    renderChipSelector('upKeepChips', CAT.KEEP_OPTIONS, state.draft.keep);
-    renderChipSelector('upChangeChips', CAT.CHANGE_OPTIONS, state.draft.change);
-    renderChipSelector('upWishChips', CAT.WISH_OPTIONS, state.draft.wishes, true);
-    renderDraftPhotos();
-
-    const dz = $('#dropzone');
-    const inp = $('#photoInput');
-    if (inp) inp.addEventListener('change', e => { handlePhotoFiles(e.target.files); inp.value = ''; });
-    if (dz) {
-      ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('drag'); }));
-      ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('drag'); }));
-      dz.addEventListener('drop', e => handlePhotoFiles(e.dataTransfer.files));
-    }
-
-    $('#btnResetUploadForm').addEventListener('click', () => {
-      $('#upTitle').value = ''; $('#upNote').value = '';
-      $('#upW').value = '3.00'; $('#upL').value = '3.80'; $('#upH').value = '2.60';
-      state.draft.photos = [];
-      state.draft.keep = ['Большой холодильник', 'Обеденный стол', 'Телевизор'];
-      state.draft.change = ['Весь гарнитур', 'Обои / стены', 'Раковина и смеситель'];
-      state.draft.wishes = ['Подсветка фартука', 'Шкафы до потолка'];
-      renderChipSelector('upKeepChips', CAT.KEEP_OPTIONS, state.draft.keep);
-      renderChipSelector('upChangeChips', CAT.CHANGE_OPTIONS, state.draft.change);
-      renderChipSelector('upWishChips', CAT.WISH_OPTIONS, state.draft.wishes, true);
-      renderDraftPhotos();
-    });
-
-    $('#btnCreateProject').addEventListener('click', () => {
-      const title = ($('#upTitle').value || '').trim() || `Моя кухня #${state.userProjects.length + 2}`;
-      const W = Math.max(1.8, Math.min(6.0, parseFloat($('#upW').value) || 3.0));
-      const L = Math.max(2.2, Math.min(7.0, parseFloat($('#upL').value) || 3.8));
-      const H = Math.max(2.2, Math.min(3.8, parseFloat($('#upH').value) || 2.6));
-      const stId = $('#upStyle').value || 'scandi_bw';
-      const stObj = CAT.STYLES.find(s => s.id === stId) || CAT.STYLES[0];
-      const newProj = {
-        id: 'user_' + Date.now(),
-        builtIn: false,
-        title,
-        room: { W, L, H },
-        styleId: stObj.id,
-        savedCfg: { ...stObj, wallpaper: stObj.wallpaper || 'paint' },
-        keep: [...state.draft.keep],
-        change: [...state.draft.change],
-        wishes: [...state.draft.wishes],
-        note: ($('#upNote').value || '').trim(),
-        photos: state.draft.photos.map(p => ({ ...p, tags: [...(p.tags || [])] })),
-        createdAt: new Date().toISOString().slice(0, 10)
-      };
-      state.userProjects.push(newProj);
-      saveUserProjects();
-      state.activeProjectId = newProj.id;
-      state.styleId = stObj.id;
-      state.cfg = { ...newProj.savedCfg };
-      renderCatalog();
-      syncAll();
-      switchTab(newProj.photos.length ? 'photos' : 'colors');
-      $('#studio').scrollIntoView({ behavior: 'smooth' });
-      toast(`Кухня «${title}» добавлена в каталог и открыта в 3D!`);
-    });
-
-    // Import full JSON project
-    $('#importJsonInput').addEventListener('change', e => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const data = JSON.parse(reader.result);
-          const proj = data.userProject || {
-            id: 'imp_' + Date.now(),
-            builtIn: false,
-            title: data.project || 'Импортированная кухня',
-            room: data.room || { W: 2.85, L: 3.65, H: 2.58 },
-            styleId: data.style || 'scandi_bw',
-            savedCfg: data.config || { ...CAT.STYLES[0], wallpaper: 'paint' },
-            keep: data.keep || ['Большой холодильник', 'Обеденный стол', 'Телевизор'],
-            change: data.change || [],
-            wishes: data.wishes || [],
-            note: data.note || '',
-            photos: data.photos || []
-          };
-          proj.id = 'imp_' + Date.now();
-          proj.builtIn = false;
-          state.userProjects.push(proj);
-          saveUserProjects();
-          selectProject(proj.id);
-          switchTab('photos');
-          $('#studio').scrollIntoView({ behavior: 'smooth' });
-          toast(`Импортирован проект «${proj.title}»`);
-        } catch {
-          toast('Не удалось прочитать .JSON файл');
-        }
-      };
-      reader.readAsText(file);
-      e.target.value = '';
-    });
+    tray.querySelectorAll('[data-load-v]').forEach(card => card.addEventListener('click', e => {
+      if (e.target.dataset.delV) return;
+      const v = state.savedVariants.find(x => x.id === card.dataset.loadV);
+      if (!v) return;
+      pushHistory();
+      state.styleId = v.styleId; state.cfg = clone(v.cfg); state.layout = clone(v.layout);
+      if (v.room) state.roomOverride = clone(v.room);
+      syncAll(); toast(`Загружен «${v.name}»`);
+    }));
+    tray.querySelectorAll('[data-del-v]').forEach(btn => btn.addEventListener('click', e => {
+      e.stopPropagation();
+      state.savedVariants = state.savedVariants.filter(x => x.id !== btn.dataset.delV);
+      safeSave(VARIANTS_KEY, state.savedVariants);
+      renderVariantsTray();
+    }));
   }
 
   // -------------------- 4. RAIL TIMELINE --------------------
@@ -453,80 +340,79 @@
     const rail = $('#railTrack');
     rail.innerHTML = CAT.STYLES.map(s => {
       const act = s.id === state.styleId ? 'active' : '';
-      const cnt = CAT.COUNTERS[s.counter];
-      const fl = CAT.FLOORS[s.floor];
       return `
         <button class="rail-node ${act}" data-style="${s.id}">
           <div class="rail-swatches">
-            <span class="rail-sw" style="background:${s.upperHex}" title="Верх"></span>
-            <span class="rail-sw" style="background:${s.lowerHex}" title="Низ"></span>
-            <span class="rail-sw" style="background:${cnt.swatch}" title="Столешница"></span>
-            <span class="rail-sw" style="background:${fl.swatch}" title="Пол"></span>
+            <span class="rail-sw" style="background:${s.upperHex}"></span>
+            <span class="rail-sw" style="background:${s.lowerHex}"></span>
+            <span class="rail-sw" style="background:${(CAT.COUNTERS[s.counter]||{}).swatch||'#fff'}"></span>
+            <span class="rail-sw" style="background:${s.sofaHex}"></span>
           </div>
           <div class="rail-name">${s.name}</div>
-          <div class="rail-sub">${s.group} · ${CAT.FACADE_STYLES[s.facadeStyle].name.split(' ')[0]}</div>
+          <div class="rail-sub">${s.group} · ${(CAT.SOFA_MODELS[s.sofaModel]||{}).name.split(' ')[0]}</div>
         </button>`;
     }).join('');
     rail.querySelectorAll('.rail-node').forEach(btn => btn.addEventListener('click', () => applyStyle(btn.dataset.style)));
   }
 
-  function applyStyle(id) {
-    const found = CAT.STYLES.find(s => s.id === id);
-    if (!found) return;
+  function applyStyle(id, keepLayout = true) {
+    const found = CAT.STYLES.find(s => s.id === id); if (!found) return;
+    pushHistory();
     state.styleId = id;
     state.cfg = { ...found, wallpaper: found.wallpaper || 'paint', useCustomFacade: false };
-    persistActiveCfg();
-    syncAll();
-    toast(`Стиль: ${found.name}`);
+    if (!keepLayout) { state.layout = CAT.cloneDefaultLayout(); state.roomOverride = null; }
+    persistActiveCfg(); syncAll(); toast(`Стиль: ${found.name}`);
   }
 
   function persistActiveCfg() {
     const p = state.userProjects.find(x => x.id === state.activeProjectId);
     if (p) {
       p.styleId = state.styleId;
-      p.savedCfg = { ...state.cfg };
-      saveUserProjects();
+      p.savedCfg = clone(state.cfg);
+      p.savedLayout = clone(state.layout);
+      safeSave(STORAGE_KEY, state.userProjects);
     }
   }
 
-  // -------------------- 5. INSPECTOR TABS --------------------
+  // -------------------- 5. OPTION / SWATCH HELPERS --------------------
   function switchTab(id) {
     state.activeTab = id;
     $$('.ins-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === id));
     $$('.ins-pane').forEach(p => p.classList.toggle('hidden', p.id !== 'pane-' + id));
+    if (id === 'plan' && plan) setTimeout(() => plan.draw(), 30);
   }
 
-  function renderStylesTab() {
-    const el = $('#stylesList');
-    el.innerHTML = CAT.STYLES.map(s => {
-      const act = s.id === state.styleId ? 'active' : '';
-      const cnt = CAT.COUNTERS[s.counter];
-      const bs = CAT.BACKSPLASHES[s.backsplash];
-      return `
-        <button class="style-card ${act}" data-style="${s.id}">
-          <div class="style-card-top">
-            <h4>${s.name}</h4>
-            <div class="rail-swatches" style="margin:0">
-              <span class="rail-sw" style="width:15px;height:15px;background:${s.upperHex}"></span>
-              <span class="rail-sw" style="width:15px;height:15px;background:${s.lowerHex}"></span>
-              <span class="rail-sw" style="width:15px;height:15px;background:${cnt.swatch}"></span>
-              <span class="rail-sw" style="width:15px;height:15px;background:${bs.swatch}"></span>
-            </div>
-          </div>
-          <p>${s.short}</p>
-        </button>`;
+  function renderOptionGrid(containerId, objMap, field, priceField = null, onPick = null) {
+    const wrap = $('#' + containerId); if (!wrap) return;
+    const cur = state.cfg[field];
+    wrap.innerHTML = Object.values(objMap).map(item => {
+      const sw = item.swatch || item.hex || item.color || '';
+      const chip = sw ? `<span class="opt-chip" style="background:${sw}"></span>` : '';
+      let pTag = '';
+      if (priceField && item[priceField] !== undefined) {
+        const pv = item[priceField];
+        if (priceField === 'priceDelta') pTag = pv ? `<span class="opt-price">${CAT.formatShortRub(pv)}</span>` : `<span class="opt-price">база</span>`;
+        else pTag = pv > 0 ? `<span class="opt-price">${Math.round(pv / 1000)}к</span>` : `<span class="opt-price">0 ₽</span>`;
+      }
+      return `<button type="button" class="opt-btn ${item.id === cur ? 'active' : ''}" data-val="${item.id}" title="${esc(item.short || item.name)}"><span class="opt-btn-left">${chip}<span class="lbl">${esc(item.name)}</span></span>${pTag}</button>`;
     }).join('');
-    el.querySelectorAll('.style-card').forEach(btn => btn.addEventListener('click', () => applyStyle(btn.dataset.style)));
+    wrap.querySelectorAll('.opt-btn').forEach(btn => btn.addEventListener('click', () => {
+      pushHistory();
+      state.cfg[field] = btn.dataset.val;
+      if (field === 'facadeStyle') state.cfg.useCustomFacade = false;
+      if (onPick) onPick(btn.dataset.val);
+      persistActiveCfg(); syncAll(true);
+    }));
   }
 
   function renderColorSwatches(containerId, list, field, labelValId) {
-    const wrap = $('#' + containerId);
-    if (!wrap) return;
+    const wrap = $('#' + containerId); if (!wrap) return;
     const val = (state.cfg[field] || '').toLowerCase();
     const match = list.find(i => i.hex.toLowerCase() === val);
     if (labelValId && $('#' + labelValId)) $('#' + labelValId).textContent = match ? match.name : val.toUpperCase();
-    wrap.innerHTML = list.map(c => `<button class="color-dot ${c.hex.toLowerCase() === val ? 'active' : ''}" style="background:${c.hex}" title="${c.name}" data-hex="${c.hex}"></button>`).join('');
+    wrap.innerHTML = list.map(c => `<button type="button" class="color-dot ${c.hex.toLowerCase() === val ? 'active' : ''}" style="background:${c.hex}" title="${c.name}" data-hex="${c.hex}"></button>`).join('');
     wrap.querySelectorAll('.color-dot').forEach(btn => btn.addEventListener('click', () => {
+      pushHistory();
       state.cfg[field] = btn.dataset.hex;
       persistActiveCfg(); syncAll(true);
     }));
@@ -537,64 +423,234 @@
       if (hexText) hexText.textContent = val.toUpperCase();
       if (!hexInput._bound) {
         hexInput._bound = true;
-        hexInput.addEventListener('input', e => {
-          state.cfg[field] = e.target.value;
-          persistActiveCfg(); syncAll(true);
-        });
+        hexInput.addEventListener('input', e => { state.cfg[field] = e.target.value; persistActiveCfg(); syncAll(true); });
       }
     }
   }
 
-  function renderOptionGrid(containerId, objMap, field) {
-    const wrap = $('#' + containerId);
-    if (!wrap) return;
-    const cur = state.cfg[field];
-    wrap.innerHTML = Object.values(objMap).map(item => {
-      const sw = item.swatch || item.hex || item.color || '';
-      const chip = sw ? `<span class="opt-chip" style="background:${sw}"></span>` : '';
-      return `<button class="opt-btn ${item.id === cur ? 'active' : ''}" data-val="${item.id}" title="${item.name}">${chip}<span class="lbl">${item.name}</span></button>`;
-    }).join('');
-    wrap.querySelectorAll('.opt-btn').forEach(btn => btn.addEventListener('click', () => {
-      state.cfg[field] = btn.dataset.val;
-      if (field === 'facadeStyle') state.cfg.useCustomFacade = false;
-      persistActiveCfg(); syncAll(true);
-    }));
+  function renderStylesTab() {
+    const el = $('#stylesList');
+    el.innerHTML = CAT.STYLES.map(s => `
+      <button type="button" class="style-card ${s.id === state.styleId ? 'active' : ''}" data-style="${s.id}">
+        <div class="style-card-top">
+          <h4>${s.name}</h4>
+          <div class="rail-swatches" style="margin:0">
+            <span class="rail-sw" style="width:14px;height:14px;background:${s.upperHex}"></span>
+            <span class="rail-sw" style="width:14px;height:14px;background:${s.lowerHex}"></span>
+            <span class="rail-sw" style="width:14px;height:14px;background:${s.sofaHex}"></span>
+            <span class="rail-sw" style="width:14px;height:14px;background:${(CAT.COUNTERS[s.counter]||{}).swatch||'#fff'}"></span>
+          </div>
+        </div>
+        <p>${s.short}</p>
+      </button>`).join('');
+    el.querySelectorAll('.style-card').forEach(btn => btn.addEventListener('click', () => applyStyle(btn.dataset.style)));
+  }
+
+  function renderCabinetsTab() {
+    renderOptionGrid('optDishwasher', CAT.DISHWASHERS, 'dishwasher', 'price', val => {
+      if (val !== 'none') {
+        state.openState.dw = 1;
+        if (engine) { engine.setOpenState({ dw: 1 }); engine.setCam('dw'); }
+        toast('Посудомойка добавлена и открыта! Нажмите на неё, чтобы закрыть.');
+      } else {
+        state.openState.dw = 0;
+        if (engine) engine.setOpenState({ dw: 0 });
+      }
+    });
+    renderOptionGrid('optStove', CAT.BASE_LAYOUTS, 'stove', 'priceDelta');
+    renderOptionGrid('optUpperLayout', CAT.UPPER_LAYOUTS, 'upperLayout', 'priceDelta');
+    renderOptionGrid('optFacadeStyle', CAT.FACADE_STYLES, 'facadeStyle', 'priceDelta');
+    renderOptionGrid('optHandles', CAT.HANDLES, 'handle', 'priceDelta');
+    renderOptionGrid('optSink', CAT.SINKS, 'sink', 'price');
+    renderOptionGrid('optHood', CAT.HOODS, 'hood', 'price');
+    renderOptionGrid('optTvZone', CAT.TV_ZONES, 'tvZone', 'price');
+    // Side mirror toggle
+    $('#btnSideLeft')?.classList.toggle('active', state.layout.kitchenSide !== 'right');
+    $('#btnSideRight')?.classList.toggle('active', state.layout.kitchenSide === 'right');
+    // Module order
+    const moWrap = $('#optModuleOrder');
+    if (moWrap) {
+      moWrap.innerHTML = Object.values(CAT.MODULE_ORDERS).map(m =>
+        `<button type="button" class="opt-btn ${(state.layout.moduleOrder || 'classic') === m.id ? 'active' : ''}" data-morder="${m.id}"><span class="lbl">${m.name}</span></button>`
+      ).join('');
+      moWrap.querySelectorAll('[data-morder]').forEach(btn => btn.addEventListener('click', () => {
+        pushHistory(); state.layout.moduleOrder = btn.dataset.morder; persistActiveCfg(); syncAll();
+      }));
+    }
+    if ($('#btnClearFacade')) $('#btnClearFacade').style.display = state.customFacadeImg ? 'inline-flex' : 'none';
   }
 
   function renderColorsTab() {
     renderColorSwatches('swUpper', CAT.FACADE_COLORS, 'upperHex', 'valUpper');
     renderColorSwatches('swLower', CAT.FACADE_COLORS, 'lowerHex', 'valLower');
     renderColorSwatches('swMezz', CAT.FACADE_COLORS, 'mezzHex', 'valMezz');
-    renderOptionGrid('optFacadeStyle', CAT.FACADE_STYLES, 'facadeStyle');
-    renderOptionGrid('optHandles', CAT.HANDLES, 'handle');
-    renderOptionGrid('optCounter', CAT.COUNTERS, 'counter');
-    renderOptionGrid('optBacksplash', CAT.BACKSPLASHES, 'backsplash');
-    renderOptionGrid('optFloor', CAT.FLOORS, 'floor');
-    renderOptionGrid('optWallpaper', CAT.WALLPAPERS, 'wallpaper');
+    renderOptionGrid('optCounter', CAT.COUNTERS, 'counter', 'price');
+    renderOptionGrid('optBacksplash', CAT.BACKSPLASHES, 'backsplash', 'price');
+    renderOptionGrid('optFloor', CAT.FLOORS, 'floor', 'price');
+    renderOptionGrid('optWallpaper', CAT.WALLPAPERS, 'wallpaper', 'priceDelta');
     renderColorSwatches('swWall', CAT.WALL_COLORS, 'wallHex', 'valWall');
-    renderColorSwatches('swSofa', CAT.SOFA_COLORS, 'sofaHex', 'valSofa');
-    renderColorSwatches('swChair', CAT.SOFA_COLORS, 'chairHex', 'valChair');
     renderColorSwatches('swCurtain', CAT.CURTAIN_COLORS, 'curtainHex', 'valCurtain');
-    const clearWall = $('#btnClearWall');
-    if (clearWall) clearWall.style.display = state.customWallImg ? 'inline-flex' : 'none';
-    const clearFac = $('#btnClearFacade');
-    if (clearFac) clearFac.style.display = state.customFacadeImg ? 'inline-flex' : 'none';
+    if ($('#chkLedBack')) $('#chkLedBack').checked = state.cfg.ledBack !== false;
+    if ($('#btnClearWall')) $('#btnClearWall').style.display = state.customWallImg ? 'inline-flex' : 'none';
   }
 
-  function renderTechTab() {
-    renderOptionGrid('optSink', CAT.SINKS, 'sink');
-    renderOptionGrid('optStove', CAT.STOVES, 'stove');
-    renderOptionGrid('optHood', CAT.HOODS, 'hood');
-    renderOptionGrid('optPendant', CAT.PENDANTS, 'pendant');
-    renderOptionGrid('optTvZone', CAT.TV_ZONES, 'tvZone');
+  function renderFurnitureTab() {
+    renderOptionGrid('optSofaModel', CAT.SOFA_MODELS, 'sofaModel', 'price');
+    renderOptionGrid('optSofaFabric', CAT.SOFA_FABRICS, 'sofaFabric', 'priceDelta');
+    renderColorSwatches('swSofa', CAT.SOFA_COLORS, 'sofaHex', 'valSofa');
+    renderColorSwatches('swCushion', CAT.SOFA_COLORS, 'cushionHex', 'valCushion');
+    renderOptionGrid('optPendant', CAT.PENDANTS, 'pendant', 'price');
+    renderOptionGrid('optChairModel', CAT.CHAIR_MODELS, 'chairModel', 'pricePer');
+    renderColorSwatches('swChair', CAT.SOFA_COLORS, 'chairHex', 'valChair');
+    renderOptionGrid('optTableModel', CAT.TABLE_MODELS, 'tableModel', 'price');
+
+    const lmWrap = $('#optLightMode');
+    if (lmWrap) {
+      lmWrap.innerHTML = CAT.LIGHT_MODES.map(m =>
+        `<button type="button" class="opt-btn ${state.lighting === m.id ? 'active' : ''}" data-lmode="${m.id}"><span class="lbl">${m.name}</span></button>`
+      ).join('');
+      lmWrap.querySelectorAll('[data-lmode]').forEach(btn => btn.addEventListener('click', () => {
+        state.lighting = btn.dataset.lmode; syncAll();
+      }));
+    }
+  }
+
+  function renderPlanTab() {
+    const r = getActiveRoom();
+    if ($('#rngW')) { $('#rngW').value = r.W; $('#lblW').textContent = r.W.toFixed(2) + ' м'; }
+    if ($('#rngL')) { $('#rngL').value = r.L; $('#lblL').textContent = r.L.toFixed(2) + ' м'; }
+    if ($('#rngH')) { $('#rngH').value = r.H; $('#lblH').textContent = r.H.toFixed(2) + ' м'; }
+
+    // Presets
+    const pg = $('#layoutPresetGrid');
+    if (pg) {
+      pg.innerHTML = CAT.LAYOUT_PRESETS.map(p =>
+        `<button type="button" class="opt-btn" data-lpreset="${p.id}" title="${esc(p.desc)}"><span class="lbl">${esc(p.name)}</span></button>`
+      ).join('');
+      pg.querySelectorAll('[data-lpreset]').forEach(btn => btn.addEventListener('click', () => {
+        const pr = CAT.LAYOUT_PRESETS.find(x => x.id === btn.dataset.lpreset);
+        if (!pr) return;
+        pushHistory();
+        state.layout = pr.build();
+        if (pr.id === 'sample') state.roomOverride = null;
+        if (pr.id === 'wide_aisle') state.cfg.sofaModel = 'bench';
+        syncAll(); toast(`Расстановка: ${pr.name}`);
+      }));
+    }
+
+    // Visibility chips
+    const tc = $('#itemToggleChips');
+    if (tc) {
+      tc.innerHTML = Object.entries(state.layout.items).map(([id, it]) =>
+        `<button type="button" class="chip-btn ${it.visible !== false ? 'active' : ''}" data-togitem="${id}">${esc(it.label || id)}</button>`
+      ).join('');
+      tc.querySelectorAll('[data-togitem]').forEach(btn => btn.addEventListener('click', () => {
+        pushHistory();
+        const it = state.layout.items[btn.dataset.togitem];
+        if (it) it.visible = it.visible === false ? true : false;
+        syncAll();
+      }));
+    }
+
+    // Selected item controls in plan tab
+    const psr = $('#planSelControls');
+    const sel = state.selectedItem ? state.layout.items[state.selectedItem] : null;
+    if (psr) {
+      if (sel) {
+        psr.innerHTML = `
+          <strong style="font-size:12px;">${esc(sel.label || state.selectedItem)}:</strong>
+          <button type="button" class="chip-btn" id="pRotL">↺ -90°</button>
+          <button type="button" class="chip-btn" id="pRotR">↻ +90°</button>
+          ${state.selectedItem === 'tv' ? `<button type="button" class="chip-btn" id="pWallNext">Сменить стену</button>` : ''}
+          <button type="button" class="chip-btn" id="pToggleVis">${sel.visible !== false ? 'Скрыть' : 'Показать'}</button>`;
+        $('#pRotL').addEventListener('click', () => rotateSelected(-90));
+        $('#pRotR').addEventListener('click', () => rotateSelected(90));
+        $('#pToggleVis').addEventListener('click', () => toggleSelectedVis());
+        $('#pWallNext')?.addEventListener('click', () => {
+          const ord = ['front', 'right', 'left'];
+          const w = ord[(ord.indexOf(sel.wall || 'front') + 1) % ord.length];
+          sel.wall = w;
+          if (w === 'front') { sel.x = 1.12; sel.z = r.L - 0.06; }
+          if (w === 'right') { sel.x = r.W - 0.06; sel.z = 1.9; }
+          if (w === 'left') { sel.x = 0.06; sel.z = 1.9; }
+          syncAll();
+        });
+      } else {
+        psr.innerHTML = `<span style="font-size:11px;color:var(--ink-muted);">Кликните по любому предмету на плане или в 3D (режим «✋ Двигать»), чтобы повернуть или скрыть</span>`;
+      }
+    }
+
+    if (plan) {
+      plan.update(r, state.cfg, state.layout, state.selectedItem);
+      const cm = plan.calcAisleCm();
+      const ab = $('#aisleBadge');
+      if (ab) {
+        ab.className = 'aisle-badge ' + (cm >= 72 ? 'ok' : (cm >= 56 ? 'warn' : 'bad'));
+        ab.textContent = `Проход: ${cm} см` + (cm >= 72 ? ' · отлично' : (cm >= 56 ? ' · тесновато' : ' · узко!'));
+      }
+    }
+  }
+
+  function rotateSelected(deg) {
+    if (!state.selectedItem || !state.layout.items[state.selectedItem]) return;
+    pushHistory();
+    const it = state.layout.items[state.selectedItem];
+    it.rot = ((it.rot || 0) + deg + 360) % 360;
+    if (it.rot > 180) it.rot -= 360;
+    persistActiveCfg(); syncAll();
+  }
+  function toggleSelectedVis() {
+    if (!state.selectedItem || !state.layout.items[state.selectedItem]) return;
+    pushHistory();
+    const it = state.layout.items[state.selectedItem];
+    it.visible = it.visible === false ? true : false;
+    persistActiveCfg(); syncAll();
+  }
+
+  function renderSelBar() {
+    const bar = $('#selBar'); if (!bar) return;
+    const it = state.selectedItem ? state.layout.items[state.selectedItem] : null;
+    if (!it) { bar.classList.add('hidden'); return; }
+    bar.classList.remove('hidden');
+    $('#selBarName').textContent = it.label || state.selectedItem;
+    $('#btnSelHide').textContent = it.visible !== false ? 'Скрыть' : 'Показать';
+  }
+
+  function renderOpenStrip() {
+    $$('.open-toggle').forEach(btn => {
+      const k = btn.dataset.open;
+      const isOpen = k === 'fridge' ? (state.openState.fridge_top > 0.5 || state.openState.fridge_bot > 0.5) : (state.openState[k] > 0.5);
+      btn.classList.toggle('active', isOpen);
+    });
+  }
+
+  function toggleDoor(id) {
+    if (id === 'dw' && state.cfg.dishwasher === 'none') {
+      pushHistory();
+      state.cfg.dishwasher = 'integrated_60';
+      state.openState.dw = 1;
+      syncAll();
+      if (engine) { engine.setOpenState({ dw: 1 }); engine.setCam('dw'); }
+      toast('Добавлена встроенная посудомойка 60 см и открыта!');
+      return;
+    }
+    if (id === 'fridge') {
+      const next = state.openState.fridge_top > 0.5 ? 0 : 1;
+      state.openState.fridge_top = next; state.openState.fridge_bot = next;
+    } else if (id in state.openState) {
+      state.openState[id] = state.openState[id] > 0.5 ? 0 : 1;
+    }
+    if (engine) engine.setOpenState(state.openState);
+    renderOpenStrip();
+    const names = { dw:'Посудомойка', oven:'Духовка', mw:'СВЧ', fridge:'Холодильник Bosch', upper:'Верхние шкафы', mezz:'Антресоли', drawers:'Ящики', sink_cab:'Шкаф под мойкой', balcony_door:'Балконная дверь', entry_door:'Входная дверь' };
+    const opened = id === 'fridge' ? state.openState.fridge_top > 0.5 : state.openState[id] > 0.5;
+    if (names[id]) toast(`${names[id]}: ${opened ? 'открыто' : 'закрыто'}`);
   }
 
   function renderPhotosTab() {
-    const el = $('#insPhotosContent');
-    if (!el) return;
+    const el = $('#insPhotosContent'); if (!el) return;
     const p = getActiveProject();
     const keepHtml = (p.keep || []).map(x => `<span class="cat-tag keep">✓ ${esc(x)}</span>`).join('');
-    const changeHtml = (p.change || []).map(x => `<span class="cat-tag">↻ ${esc(x)}</span>`).join('');
     const wishHtml = (p.wishes || []).map(x => `<span class="cat-tag" style="color:var(--red);border-color:rgba(232,44,33,0.3);background:var(--red-soft);">★ ${esc(x)}</span>`).join('');
     const photosHtml = (p.photos && p.photos.length)
       ? p.photos.map((ph, i) => `
@@ -603,63 +659,62 @@
             <div class="ins-photo-body">
               <div style="font-weight:700;font-family:var(--mono);font-size:11px;color:var(--ink-muted);">ФОТО ${i + 1}</div>
               <div>${ph.comment ? esc(ph.comment) : '<span style="color:var(--ink-soft);">Без комментария</span>'}</div>
-              ${ph.tags && ph.tags.length ? `<div class="cat-tags">${ph.tags.map(t => `<span class="cat-tag">${esc(t)}</span>`).join('')}</div>` : ''}
             </div>
           </div>`).join('')
       : `<div style="font-size:12px;color:var(--ink-muted);background:var(--bg);border:1px dashed var(--line-strong);border-radius:12px;padding:12px;">
-           К проекту <strong>${esc(p.title)}</strong> пока не прикреплены пользовательские фото.
+           К проекту <strong>${esc(p.title)}</strong> пока не прикреплены фото.
            <div style="margin-top:8px;"><a href="#upload" class="pill-btn sm">Загрузить свою кухню + фото</a></div>
          </div>`;
-
-    el.innerHTML = `
-      <div style="background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;">
-        <div style="font-weight:800;font-size:13px;">${esc(p.title)}</div>
-        <div class="cat-meta">${p.room.W.toFixed(2)} × ${p.room.L.toFixed(2)} × ${p.room.H.toFixed(2)} м</div>
-        ${p.note ? `<div style="font-size:12px;color:var(--ink-muted);">${esc(p.note)}</div>` : ''}
-        ${keepHtml ? `<div class="cat-tags">${keepHtml}</div>` : ''}
-        ${changeHtml ? `<div class="cat-tags">${changeHtml}</div>` : ''}
-        ${wishHtml ? `<div class="cat-tags">${wishHtml}</div>` : ''}
-      </div>
-      ${photosHtml}
-    `;
+    el.innerHTML = `<div style="background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;"><div style="font-weight:800;font-size:13px;">${esc(p.title)}</div><div class="cat-meta">${p.room.W.toFixed(2)} × ${p.room.L.toFixed(2)} × ${p.room.H.toFixed(2)} м</div>${p.note ? `<div style="font-size:12px;color:var(--ink-muted);">${esc(p.note)}</div>` : ''}${keepHtml ? `<div class="cat-tags">${keepHtml}</div>` : ''}${wishHtml ? `<div class="cat-tags">${wishHtml}</div>` : ''}</div>${photosHtml}`;
   }
 
-  // -------------------- 6. PRICING & HUD --------------------
+  // -------------------- 6. PRICING, HUD & SYNC --------------------
   function renderEstimate() {
-    const proj = getActiveProject();
-    const est = CAT.computeEstimate(state.cfg, proj.room);
-    $('#priceList').innerHTML = est.lines.map(r => `
-      <div class="price-row ${r.highlight ? 'highlight' : ''}">
-        <div><div class="p-name">${esc(r.name)}</div><div class="p-desc">${esc(r.desc)}</div></div>
-        <div class="p-val">≈ ${CAT.formatRub(r.price)}</div>
+    const r = getActiveRoom();
+    const est = CAT.computeEstimate(state.cfg, r, { ...state.estimateInc, chairCount: getChairCount() });
+    $('#priceList').innerHTML = est.lines.map(row => `
+      <div class="price-row ${row.highlight ? 'highlight' : ''}">
+        <div><div class="p-name">${esc(row.name)}</div><div class="p-desc">${esc(row.desc)}</div></div>
+        <div class="p-val">≈ ${CAT.formatRub(row.price)}</div>
       </div>`).join('');
     $('#priceTotal').textContent = '≈ ' + CAT.formatRub(est.total);
     $('#insPriceMini').innerHTML = `≈ ${CAT.formatRub(est.total)}<small>ориентир под ключ</small>`;
     const stName = (CAT.STYLES.find(s => s.id === state.styleId) || {}).name || 'Своя сборка';
-    $('#priceSummaryStyle').textContent = `${stName}`;
+    $('#priceSummaryStyle').textContent = stName;
     $('#priceSwatches').innerHTML = [
       state.cfg.upperHex, state.cfg.lowerHex,
       (CAT.COUNTERS[state.cfg.counter] || {}).swatch || '#fff',
-      (CAT.WALLPAPERS[state.cfg.wallpaper] || {}).swatch || '#fff',
-      state.cfg.sofaHex
+      state.cfg.sofaHex,
+      (CAT.PENDANTS[state.cfg.pendant] || {}).swatch || '#111'
     ].map(h => `<span class="rail-sw" style="width:24px;height:24px;background:${h}"></span>`).join('');
+    const noteEl = $('#priceBudgetNote');
+    if (noteEl) {
+      if (state.budget.max > 0) {
+        const diff = state.budget.max - est.total;
+        noteEl.className = 'price-budget-note ' + (diff >= 0 ? 'ok' : 'over');
+        noteEl.textContent = diff >= 0 ? `✓ В рамках бюджета ${CAT.formatRub(state.budget.max)} (остаток ${CAT.formatRub(diff)})` : `⚠ Превышает бюджет на ${CAT.formatRub(-diff)}`;
+      } else noteEl.textContent = '';
+    }
   }
 
   function syncHUD() {
-    const p = getActiveProject();
+    const p = getActiveProject(), r = getActiveRoom();
     const stObj = CAT.STYLES.find(s => s.id === state.styleId);
-    const area = (p.room.W * p.room.L).toFixed(1);
-    const wpName = state.cfg.wallpaper === 'custom' ? 'Свои обои' : (CAT.WALLPAPERS[state.cfg.wallpaper] || CAT.WALLPAPERS.paint).name;
+    const area = (r.W * r.L).toFixed(1);
+    const dwName = (CAT.DISHWASHERS[state.cfg.dishwasher] || CAT.DISHWASHERS.none).name;
+    const sfName = (CAT.SOFA_MODELS[state.cfg.sofaModel] || CAT.SOFA_MODELS.straight).name;
     $('#navProjectMeta').textContent = `${area} м² · ${p.title}`;
     $('#hudPill').textContent = p.builtIn ? (stObj ? stObj.group : 'Микс') : 'Своя кухня';
-    $('#hudName').textContent = stObj ? `${stObj.name}` : 'Пользовательский дизайн';
-    $('#hudSub').textContent = `${p.room.W.toFixed(2)} × ${p.room.L.toFixed(2)} × ${p.room.H.toFixed(2)} м · ${wpName} · ${state.cfg.tvZone === 'empty' ? 'Под ТВ пусто' : CAT.TV_ZONES[state.cfg.tvZone].name}`;
+    $('#hudName').textContent = stObj ? stObj.name : 'Своя сборка';
+    $('#hudSub').textContent = `${r.W.toFixed(2)}×${r.L.toFixed(2)} м · ${sfName} · ${state.cfg.dishwasher === 'none' ? 'Без ПММ' : 'ПММ: ' + dwName.replace('Встроенная ', '')}`;
     $('#scanStyleName').textContent = stObj ? stObj.name : 'Ваш дизайн';
   }
 
   function syncToolbar() {
     $$('[data-cam]').forEach(b => b.classList.toggle('active', b.dataset.cam === state.activeCam));
-    $('#btnLight').textContent = state.lighting === 'day' ? 'День' : 'Вечер';
+    $$('.mode-btn[data-mode]').forEach(b => b.classList.toggle('active', b.dataset.mode === state.mode));
+    const lm = CAT.LIGHT_MODES.find(x => x.id === state.lighting) || CAT.LIGHT_MODES[0];
+    $('#btnLight').textContent = lm.name;
     $('#btnWalls').textContent = state.wallMode === 'auto' ? 'Авто-срез' : (state.wallMode === 'open' ? 'Открыта' : 'Внутри');
     $('#btnDecor').classList.toggle('active', state.decor);
     $('#btnPins').classList.toggle('active', state.pins);
@@ -667,31 +722,125 @@
   }
 
   function syncAll(isCustom = false) {
-    const p = getActiveProject();
+    const p = getActiveProject(), r = getActiveRoom();
+    renderBudgetBar();
     renderRail();
     renderStylesTab();
+    renderCabinetsTab();
     renderColorsTab();
-    renderTechTab();
+    renderFurnitureTab();
+    renderPlanTab();
     renderPhotosTab();
     renderEstimate();
+    renderSelBar();
+    renderOpenStrip();
     syncHUD();
     syncToolbar();
     if (engine) {
+      engine.setMode(state.mode);
       engine.setScene(state.cfg, {
-        lighting: state.lighting,
-        wallMode: state.wallMode,
-        decor: state.decor,
-        pins: state.pins,
-        dims: state.dims,
-        oldMode: false,
-        room: p.room,
-        keepFlags: getKeepFlags(p)
+        lighting: state.lighting, wallMode: state.wallMode, decor: state.decor,
+        pins: state.pins, dims: state.dims, oldMode: false,
+        room: r, layout: state.layout, keepFlags: getKeepFlags(p),
+        openState: state.openState, selectedItem: state.selectedItem
       });
     }
     if (!isCustom || refreshScanImages._afterEng) refreshScanImages();
   }
 
-  // -------------------- 7. 3D VOXEL BOARD, FAQ, EXPORTS --------------------
+  // -------------------- 7. UPLOAD FORM --------------------
+  function renderChipSelector(containerId, list, selectedArr, isWish = false) {
+    const el = $('#' + containerId); if (!el) return;
+    el.innerHTML = list.map(lbl => `<button type="button" class="chip-btn ${isWish ? 'wish' : ''} ${selectedArr.includes(lbl) ? 'active' : ''}" data-chip="${esc(lbl)}">${esc(lbl)}</button>`).join('');
+    el.querySelectorAll('.chip-btn').forEach(btn => btn.addEventListener('click', () => {
+      const v = btn.dataset.chip, i = selectedArr.indexOf(v);
+      if (i >= 0) selectedArr.splice(i, 1); else selectedArr.push(v);
+      btn.classList.toggle('active');
+    }));
+  }
+
+  function renderDraftPhotos() {
+    const list = $('#uploadPhotoList'), cEl = $('#uploadPhotoCount');
+    if (cEl) cEl.textContent = `${state.draft.photos.length} фото`;
+    if (!list) return;
+    if (!state.draft.photos.length) { list.innerHTML = `<div style="font-size:12px;color:var(--ink-soft);text-align:center;padding:8px 0;">Пока фото не добавлены.</div>`; return; }
+    list.innerHTML = state.draft.photos.map((ph, i) => `
+      <div class="photo-item">
+        <div class="photo-thumb-wrap"><img src="${ph.dataUrl}" alt="Фото ${i + 1}" /><button type="button" class="photo-del" data-del-photo="${esc(ph.id)}">✕</button></div>
+        <div class="photo-meta">
+          <textarea class="photo-comment" data-cmt-photo="${esc(ph.id)}" placeholder="Комментарий к фото...">${esc(ph.comment)}</textarea>
+          <div class="chip-row">${CAT.PHOTO_TAGS.map(t => `<button type="button" class="chip-btn ${(ph.tags||[]).includes(t) ? 'active' : ''}" data-ptag="${esc(t)}" data-pid="${esc(ph.id)}">${esc(t)}</button>`).join('')}</div>
+        </div>
+      </div>`).join('');
+    list.querySelectorAll('[data-del-photo]').forEach(b => b.addEventListener('click', () => { state.draft.photos = state.draft.photos.filter(x => x.id !== b.dataset.delPhoto); renderDraftPhotos(); }));
+    list.querySelectorAll('[data-cmt-photo]').forEach(ta => ta.addEventListener('input', () => { const ph = state.draft.photos.find(x => x.id === ta.dataset.cmtPhoto); if (ph) ph.comment = ta.value; }));
+    list.querySelectorAll('[data-ptag]').forEach(b => b.addEventListener('click', () => {
+      const ph = state.draft.photos.find(x => x.id === b.dataset.pid); if (!ph) return;
+      ph.tags = ph.tags || []; const idx = ph.tags.indexOf(b.dataset.ptag);
+      if (idx >= 0) ph.tags.splice(idx, 1); else ph.tags.push(b.dataset.ptag); b.classList.toggle('active');
+    }));
+  }
+
+  async function handlePhotoFiles(files) {
+    const arr = Array.from(files || []).filter(f => f.type.startsWith('image/')).slice(0, 10);
+    if (!arr.length) return;
+    for (const f of arr) {
+      try { state.draft.photos.push({ id: 'ph_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), dataUrl: await compressImage(f, 760, 0.72), comment: '', tags: [] }); } catch {}
+    }
+    renderDraftPhotos(); toast(`Добавлено фото: ${arr.length}`);
+  }
+
+  function initUploadForm() {
+    if ($('#upStyle')) $('#upStyle').innerHTML = CAT.STYLES.map(s => `<option value="${s.id}">${s.name} (${s.group})</option>`).join('');
+    renderChipSelector('upKeepChips', CAT.KEEP_OPTIONS, state.draft.keep);
+    renderChipSelector('upChangeChips', CAT.CHANGE_OPTIONS, state.draft.change);
+    renderChipSelector('upWishChips', CAT.WISH_OPTIONS, state.draft.wishes, true);
+    renderDraftPhotos();
+    const inp = $('#photoInput'), dz = $('#dropzone');
+    if (inp) inp.addEventListener('change', e => { handlePhotoFiles(e.target.files); inp.value = ''; });
+    if (dz) {
+      ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('drag'); }));
+      ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('drag'); }));
+      dz.addEventListener('drop', e => handlePhotoFiles(e.dataTransfer.files));
+    }
+    $('#btnResetUploadForm').addEventListener('click', () => {
+      $('#upTitle').value = ''; $('#upNote').value = ''; state.draft.photos = []; renderDraftPhotos();
+    });
+    $('#btnCreateProject').addEventListener('click', () => {
+      const title = ($('#upTitle').value || '').trim() || `Моя кухня #${state.userProjects.length + 2}`;
+      const W = Math.max(2.2, Math.min(5.0, parseFloat($('#upW').value) || 3.0));
+      const L = Math.max(2.8, Math.min(5.5, parseFloat($('#upL').value) || 3.8));
+      const H = Math.max(2.3, Math.min(3.4, parseFloat($('#upH').value) || 2.6));
+      const stObj = CAT.STYLES.find(s => s.id === ($('#upStyle').value || 'scandi_bw')) || CAT.STYLES[0];
+      const newProj = {
+        id: 'user_' + Date.now(), builtIn: false, title, room: { W, L, H },
+        styleId: stObj.id, savedCfg: { ...stObj }, savedLayout: CAT.cloneDefaultLayout(),
+        keep: [...state.draft.keep], change: [...state.draft.change], wishes: [...state.draft.wishes],
+        note: ($('#upNote').value || '').trim(), photos: clone(state.draft.photos),
+        createdAt: new Date().toISOString().slice(0, 10)
+      };
+      state.userProjects.push(newProj); safeSave(STORAGE_KEY, state.userProjects);
+      selectProject(newProj.id); switchTab(newProj.photos.length ? 'photos' : 'cabinets');
+      $('#studio').scrollIntoView({ behavior: 'smooth' });
+    });
+    $('#importJsonInput').addEventListener('change', e => {
+      const f = e.target.files[0]; if (!f) return;
+      const rd = new FileReader();
+      rd.onload = () => {
+        try {
+          const data = JSON.parse(rd.result);
+          const proj = data.userProject || { id: 'imp_' + Date.now(), builtIn: false, title: data.project || 'Импорт', room: data.room || DEFAULT_PROJECT.room, styleId: data.style || 'scandi_bw', savedCfg: data.config || { ...CAT.STYLES[0] }, savedLayout: data.layout || CAT.cloneDefaultLayout(), keep: ['Большой холодильник', 'Обеденный стол', 'Телевизор'], photos: [] };
+          proj.id = 'imp_' + Date.now(); proj.builtIn = false;
+          state.userProjects.push(proj); safeSave(STORAGE_KEY, state.userProjects);
+          selectProject(proj.id); $('#studio').scrollIntoView({ behavior: 'smooth' });
+          toast(`Импортирован проект «${proj.title}»`);
+        } catch { toast('Ошибка чтения .JSON'); }
+      };
+      rd.readAsText(f); e.target.value = '';
+    });
+  }
+
+  // -------------------- 8. VOXEL, FAQ & EXPORT --------------------
   const DIGITS = {
     1: ['..0110...','..1110...','...110...','...110...','...110...','...110...','..1111...','.........','.........'],
     2: ['.111110..','.000011..','....011..','..11110..','.11000...','.11000...','.111111..','.........','.........'],
@@ -704,11 +853,9 @@
   function drawVoxel(elId, pat) {
     const el = $('#' + elId); if (!el) return;
     let h = '';
-    for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++)
-      h += `<div class="vx ${CMASK[r][c] === 'X' ? (pat[r][c] === '1' ? 'red' : '') : 'off'}"></div>`;
+    for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) h += `<div class="vx ${CMASK[r][c] === 'X' ? (pat[r][c] === '1' ? 'red' : '') : 'off'}"></div>`;
     el.innerHTML = h;
   }
-
   function initSteps() {
     drawVoxel('stepVoxel', DIGITS[state.activeStep]);
     drawVoxel('smileyVoxel', SMILEY);
@@ -718,7 +865,6 @@
       drawVoxel('stepVoxel', DIGITS[n]);
     }));
   }
-
   function initFAQ() {
     $$('.faq-q').forEach(btn => btn.addEventListener('click', () => {
       const item = btn.closest('.faq-item'), ans = item.querySelector('.faq-a');
@@ -728,63 +874,41 @@
   }
 
   function encodeShareHash() {
-    try {
-      const p = btoa(unescape(encodeURIComponent(JSON.stringify({ s: state.styleId, c: state.cfg, l: state.lighting }))));
-      return '#cfg=' + p;
-    } catch { return '#studio'; }
+    try { return '#cfg=' + btoa(unescape(encodeURIComponent(JSON.stringify({ s: state.styleId, c: state.cfg, ly: state.layout, r: state.roomOverride, l: state.lighting })))); }
+    catch { return '#studio'; }
   }
-
   function loadShareHash() {
     const h = location.hash;
     if (h.startsWith('#cfg=')) {
       try {
         const d = JSON.parse(decodeURIComponent(escape(atob(h.slice(5)))));
-        if (d && d.c) {
-          state.styleId = d.s || 'scandi_bw';
-          state.cfg = { ...CAT.STYLES[0], wallpaper: 'paint', ...d.c };
-          if (d.l === 'day' || d.l === 'evening') state.lighting = d.l;
-        }
+        if (d && d.c) { state.styleId = d.s || 'scandi_bw'; state.cfg = { ...CAT.STYLES[0], ...d.c }; if (d.ly) state.layout = d.ly; if (d.r) state.roomOverride = d.r; if (d.l) state.lighting = d.l; }
       } catch {}
-    } else if (h.includes('style=')) {
-      const p = new URLSearchParams(h.slice(1));
-      const f = CAT.STYLES.find(s => s.id === p.get('style'));
-      if (f) { state.styleId = f.id; state.cfg = { ...f, wallpaper: f.wallpaper || 'paint' }; }
-      if (p.get('wp')) state.cfg.wallpaper = p.get('wp');
-      if (p.get('light') === 'day' || p.get('light') === 'evening') state.lighting = p.get('light');
-      if (p.get('cam')) state.activeCam = p.get('cam');
     }
   }
-
   function downloadJSON() {
-    const p = getActiveProject();
+    const p = getActiveProject(), r = getActiveRoom();
     const name = ($('#clientName')?.value || '').trim() || p.title;
-    const est = CAT.computeEstimate(state.cfg, p.room);
-    const out = {
-      project: name, date: new Date().toISOString().slice(0, 10),
-      style: state.styleId, config: state.cfg, estimate: est,
-      userProject: { ...p, title: name, styleId: state.styleId, savedCfg: state.cfg }
-    };
+    const est = CAT.computeEstimate(state.cfg, r, { ...state.estimateInc, chairCount: getChairCount() });
+    const out = { project: name, date: new Date().toISOString().slice(0, 10), style: state.styleId, config: state.cfg, layout: state.layout, room: r, estimate: est, userProject: { ...p, title: name, room: r, styleId: state.styleId, savedCfg: state.cfg, savedLayout: state.layout } };
     const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a'); a.href = url; a.download = 'podbor-kuhon-project.json'; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    toast('Сохранён полный проект (.JSON) с фото и пожеланиями');
+    toast('Сохранён полный проект (.JSON)');
   }
-
   function downloadPNG() {
     if (!engine) return;
-    const a = document.createElement('a'); a.href = engine.snapshotPNG(); a.download = `kitchen-${state.styleId}.png`; a.click();
+    const a = document.createElement('a'); a.href = engine.snapshotPNG(); a.download = `fasad-${state.styleId}.png`; a.click();
     toast('Скриншот 3D сохранён (.PNG)');
   }
-
   function copyLink() {
     history.replaceState(null, '', encodeShareHash());
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(location.href).then(() => toast('Ссылка на вашу сборку скопирована!'), () => toast('Ссылка обновлена в адресной строке'));
-    } else toast('Ссылка обновлена в адресной строке');
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(location.href).then(() => toast('Ссылка на сборку скопирована!'), () => toast('Ссылка обновлена в адресной строке'));
+    else toast('Ссылка обновлена в адресной строке');
   }
 
-  // -------------------- 8. BOOTSTRAP --------------------
+  // -------------------- 9. BOOTSTRAP --------------------
   function init() {
     loadShareHash();
     window.HERO_3D.init($('#heroCanvas'));
@@ -793,76 +917,154 @@
     initFAQ();
     initUploadForm();
     renderCatalog();
+    renderVariantsTray();
 
     const canvas = $('#studioCanvas');
     engine = window.KITCHEN_3D.createEngine(canvas, $('#pinLayer'));
     if (engine) {
       engine.setCam(state.activeCam, true);
-      canvas.addEventListener('orbitmove', () => {
-        state.activeCam = '';
-        $$('[data-cam]').forEach(b => b.classList.remove('active'));
+      canvas.addEventListener('orbitmove', () => { state.activeCam = ''; $$('[data-cam]').forEach(b => b.classList.remove('active')); });
+      canvas.addEventListener('doorclick', e => toggleDoor(e.detail.id));
+      canvas.addEventListener('itemselect', e => { state.selectedItem = e.detail.id; renderSelBar(); renderPlanTab(); });
+      canvas.addEventListener('layoutmove', e => {
+        if (plan) plan.update(getActiveRoom(), state.cfg, state.layout, state.selectedItem);
+        renderEstimate();
+        if (!e.detail.live) { persistActiveCfg(); renderPlanTab(); }
       });
     }
 
+    plan = window.PLAN_2D.create($('#planCanvas'), {
+      onSelect: id => { state.selectedItem = id; renderSelBar(); renderPlanTab(); },
+      onChange: (id, live) => {
+        if (engine) engine.setScene(state.cfg, { room: getActiveRoom(), layout: state.layout, selectedItem: state.selectedItem });
+        const cm = plan.calcAisleCm();
+        const ab = $('#aisleBadge');
+        if (ab) {
+          ab.className = 'aisle-badge ' + (cm >= 72 ? 'ok' : (cm >= 56 ? 'warn' : 'bad'));
+          ab.textContent = `Проход: ${cm} см` + (cm >= 72 ? ' · отлично' : (cm >= 56 ? ' · тесновато' : ' · узко!'));
+        }
+        if (!live) { persistActiveCfg(); renderEstimate(); renderBudgetBar(); }
+      }
+    });
+
     syncAll();
-    setTimeout(refreshScanImages, 120);
+    setTimeout(refreshScanImages, 150);
 
-    // Custom wallpaper upload
-    $('#customWallFile').addEventListener('change', async e => {
-      const f = e.target.files[0]; if (!f) return;
-      const dataUrl = await compressImage(f, 512, 0.85);
-      state.customWallImg = dataUrl;
-      state.cfg.wallpaper = 'custom';
-      if (engine) engine.setCustomTexture('custom_wall', dataUrl);
-      syncAll();
-      toast('Ваши обои нанесены на 3D-стены!');
-      e.target.value = '';
+    // Budget bar listeners
+    $('#budgetSlider')?.addEventListener('input', e => { state.budget.max = +e.target.value; renderBudgetBar(); renderEstimate(); });
+    $('#budgetMood')?.addEventListener('change', e => { state.budget.mood = e.target.value; });
+    $('#budgetWantDw')?.addEventListener('change', e => { state.budget.wantDw = e.target.checked; });
+    $('#btnAutoBudget')?.addEventListener('click', () => {
+      pushHistory();
+      const target = state.budget.max > 0 ? state.budget.max : 450000;
+      const res = CAT.autoPickForBudget(target, state.budget.mood, state.cfg, getActiveRoom(), { ...state.estimateInc, chairCount: getChairCount(), wantDishwasher: state.budget.wantDw });
+      state.cfg = res.cfg; state.styleId = res.styleId;
+      persistActiveCfg(); syncAll();
+      toast(`Подобрано под ${CAT.formatRub(target)} → ≈ ${CAT.formatRub(res.total)}!`);
     });
-    $('#btnClearWall').addEventListener('click', () => {
-      state.customWallImg = null;
-      state.cfg.wallpaper = 'paint';
-      if (engine) engine.setCustomTexture('custom_wall', null);
-      syncAll();
-    });
+    $('#btnSaveVariant')?.addEventListener('click', saveCurrentVariant);
+    $('#btnSaveVariantSummary')?.addEventListener('click', saveCurrentVariant);
 
-    // Custom facade texture upload
-    $('#customFacadeFile').addEventListener('change', async e => {
-      const f = e.target.files[0]; if (!f) return;
-      const dataUrl = await compressImage(f, 512, 0.85);
-      state.customFacadeImg = dataUrl;
-      state.cfg.useCustomFacade = true;
-      if (engine) engine.setCustomTexture('custom_facade', dataUrl);
-      syncAll();
-      toast('Ваша текстура фасада применена!');
-      e.target.value = '';
-    });
-    $('#btnClearFacade').addEventListener('click', () => {
-      state.customFacadeImg = null;
-      state.cfg.useCustomFacade = false;
-      if (engine) engine.setCustomTexture('custom_facade', null);
-      syncAll();
+    // Price inclusion checkboxes
+    [['incDw', 'dishwasher'], ['incDining', 'dining'], ['incFinish', 'finish'], ['incInstall', 'install']].forEach(([elId, k]) => {
+      $('#' + elId)?.addEventListener('change', e => { state.estimateInc[k] = e.target.checked; renderEstimate(); renderBudgetBar(); });
     });
 
-    $$('.ins-tab').forEach(tab => tab.addEventListener('click', () => switchTab(tab.dataset.tab)));
-    $$('[data-cam]').forEach(btn => btn.addEventListener('click', () => {
-      state.activeCam = btn.dataset.cam;
-      if (engine) engine.setCam(state.activeCam);
+    // Mode switcher & Undo/Redo
+    $$('.mode-btn[data-mode]').forEach(btn => btn.addEventListener('click', () => {
+      state.mode = btn.dataset.mode;
+      if (engine) engine.setMode(state.mode);
       syncToolbar();
+      toast(state.mode === 'move' ? 'Режим перетаскивания: тяните мебель прямо в 3D!' : (state.mode === 'open' ? 'Режим открывания: кликайте по дверцам, ПММ, духовке и холодильнику!' : 'Режим камеры'));
     }));
+    $('#btnUndo')?.addEventListener('click', undo);
+    $('#btnRedo')?.addEventListener('click', redo);
+    document.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !['INPUT', 'TEXTAREA'].includes(e.target.tagName)) { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y' && !['INPUT', 'TEXTAREA'].includes(e.target.tagName)) { e.preventDefault(); redo(); }
+    });
 
-    $('#btnLight').addEventListener('click', () => { state.lighting = state.lighting === 'evening' ? 'day' : 'evening'; syncAll(); });
-    $('#btnWalls').addEventListener('click', () => { const ord = ['auto', 'open', 'closed']; state.wallMode = ord[(ord.indexOf(state.wallMode) + 1) % ord.length]; syncAll(); });
-    $('#btnDecor').addEventListener('click', () => { state.decor = !state.decor; syncAll(); });
-    $('#btnPins').addEventListener('click', () => { state.pins = !state.pins; syncAll(); });
-    $('#btnDims').addEventListener('click', () => { state.dims = !state.dims; syncAll(); });
-    $('#btnShot').addEventListener('click', downloadPNG);
-    $('#btnExportObj').addEventListener('click', () => { if (engine) { engine.exportOBJ(`podbor-kuhon-${state.styleId}.obj`); toast('Экспортирована 3D-модель (.OBJ)'); } });
-    $('#btnExportObjFoot').addEventListener('click', () => { if (engine) { engine.exportOBJ(`podbor-kuhon-${state.styleId}.obj`); toast('Экспортирована 3D-модель (.OBJ)'); } });
-    $('#btnResetStyle').addEventListener('click', () => applyStyle(state.styleId));
-    $('#btnSaveJSON').addEventListener('click', downloadJSON);
-    $('#btnCopyLink').addEventListener('click', copyLink);
-    $('#btnSaveOBJ').addEventListener('click', () => { if (engine) { engine.exportOBJ(`podbor-kuhon-${state.styleId}.obj`); toast('Экспортирована 3D-модель (.OBJ)'); } });
-    $('#btnSavePNG').addEventListener('click', downloadPNG);
+    // Floating selected-item bar
+    $('#btnSelRotL')?.addEventListener('click', () => rotateSelected(-90));
+    $('#btnSelRotR')?.addEventListener('click', () => rotateSelected(90));
+    $('#btnSelHide')?.addEventListener('click', toggleSelectedVis);
+    $('#btnSelClose')?.addEventListener('click', () => { state.selectedItem = null; renderSelBar(); renderPlanTab(); });
+
+    // Open / close strip
+    $('#btnOpenAll')?.addEventListener('click', () => {
+      Object.keys(state.openState).forEach(k => state.openState[k] = 1);
+      if (engine) engine.setOpenState(state.openState);
+      renderOpenStrip(); toast('Все дверцы, ящики, ПММ и Bosch открыты!');
+    });
+    $('#btnCloseAll')?.addEventListener('click', () => {
+      Object.keys(state.openState).forEach(k => state.openState[k] = 0);
+      if (engine) engine.setOpenState(state.openState);
+      renderOpenStrip(); toast('Всё закрыто');
+    });
+    $$('.open-toggle').forEach(btn => btn.addEventListener('click', () => toggleDoor(btn.dataset.open)));
+    $('#btnQuickOpenDW')?.addEventListener('click', () => {
+      if (state.cfg.dishwasher === 'none') { state.cfg.dishwasher = 'integrated_60'; syncAll(); }
+      state.openState.dw = state.openState.dw > 0.5 ? 0 : 1;
+      if (engine) { engine.setOpenState({ dw: state.openState.dw }); engine.setCam('dw'); }
+      renderOpenStrip();
+    });
+
+    // Side mirror
+    $('#btnSideLeft')?.addEventListener('click', () => { pushHistory(); state.layout.kitchenSide = 'left'; persistActiveCfg(); syncAll(); });
+    $('#btnSideRight')?.addEventListener('click', () => { pushHistory(); state.layout.kitchenSide = 'right'; persistActiveCfg(); syncAll(); });
+
+    // LED backsplash toggle
+    $('#chkLedBack')?.addEventListener('change', e => { state.cfg.ledBack = e.target.checked; persistActiveCfg(); syncAll(true); });
+
+    // Room W/L/H live sliders
+    [['rngW', 'W'], ['rngL', 'L'], ['rngH', 'H']].forEach(([elId, key]) => {
+      $('#' + elId)?.addEventListener('input', e => {
+        const base = clone(getActiveRoom());
+        base[key] = parseFloat(e.target.value);
+        state.roomOverride = base;
+        syncAll(true);
+      });
+    });
+    $('#btnResetRoom')?.addEventListener('click', () => { state.roomOverride = null; state.layout = CAT.cloneDefaultLayout(); syncAll(); toast('Восстановлен образец 2.85 × 3.65 × 2.58 м'); });
+
+    // Custom wallpaper & facade uploads
+    $('#customWallFile')?.addEventListener('change', async e => {
+      const f = e.target.files[0]; if (!f) return;
+      const d = await compressImage(f, 512, 0.85);
+      state.customWallImg = d; state.cfg.wallpaper = 'custom';
+      if (engine) engine.setCustomTexture('custom_wall', d);
+      syncAll(); toast('Ваши обои нанесены на 3D-стены!'); e.target.value = '';
+    });
+    $('#btnClearWall')?.addEventListener('click', () => { state.customWallImg = null; state.cfg.wallpaper = 'paint'; if (engine) engine.setCustomTexture('custom_wall', null); syncAll(); });
+    $('#customFacadeFile')?.addEventListener('change', async e => {
+      const f = e.target.files[0]; if (!f) return;
+      const d = await compressImage(f, 512, 0.85);
+      state.customFacadeImg = d; state.cfg.useCustomFacade = true;
+      if (engine) engine.setCustomTexture('custom_facade', d);
+      syncAll(); toast('Ваша текстура фасада применена!'); e.target.value = '';
+    });
+    $('#btnClearFacade')?.addEventListener('click', () => { state.customFacadeImg = null; state.cfg.useCustomFacade = false; if (engine) engine.setCustomTexture('custom_facade', null); syncAll(); });
+
+    // Tabs & camera toolbar
+    $$('.ins-tab').forEach(tab => tab.addEventListener('click', () => switchTab(tab.dataset.tab)));
+    $$('[data-cam]').forEach(btn => btn.addEventListener('click', () => { state.activeCam = btn.dataset.cam; if (engine) engine.setCam(state.activeCam); syncToolbar(); }));
+    $('#btnLight')?.addEventListener('click', () => {
+      const ord = CAT.LIGHT_MODES.map(m => m.id);
+      state.lighting = ord[(ord.indexOf(state.lighting) + 1) % ord.length];
+      syncAll();
+    });
+    $('#btnWalls')?.addEventListener('click', () => { const ord = ['auto', 'open', 'closed']; state.wallMode = ord[(ord.indexOf(state.wallMode) + 1) % ord.length]; syncAll(); });
+    $('#btnDecor')?.addEventListener('click', () => { state.decor = !state.decor; syncAll(); });
+    $('#btnPins')?.addEventListener('click', () => { state.pins = !state.pins; syncAll(); });
+    $('#btnDims')?.addEventListener('click', () => { state.dims = !state.dims; syncAll(); });
+    $('#btnShot')?.addEventListener('click', downloadPNG);
+    $('#btnExportObj')?.addEventListener('click', () => { if (engine) { engine.exportOBJ(`fasad-${state.styleId}.obj`); toast('Экспортирован .OBJ'); } });
+    $('#btnExportObjFoot')?.addEventListener('click', () => { if (engine) { engine.exportOBJ(`fasad-${state.styleId}.obj`); toast('Экспортирован .OBJ'); } });
+    $('#btnResetStyle')?.addEventListener('click', () => { state.layout = CAT.cloneDefaultLayout(); state.roomOverride = null; applyStyle('scandi_bw', false); toast('Возвращён исходный образец кухни'); });
+    $('#btnSaveJSON')?.addEventListener('click', downloadJSON);
+    $('#btnCopyLink')?.addEventListener('click', copyLink);
+    $('#btnSaveOBJ')?.addEventListener('click', () => { if (engine) { engine.exportOBJ(`fasad-${state.styleId}.obj`); toast('Экспортирован .OBJ'); } });
+    $('#btnSavePNG')?.addEventListener('click', downloadPNG);
   }
 
   document.addEventListener('DOMContentLoaded', init);

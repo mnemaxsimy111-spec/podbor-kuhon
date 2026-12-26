@@ -1,0 +1,24 @@
+{
+  "name": "ФАСАД — Подбор кухонь в 3D",
+  "short_name": "ФАСАД 3D",
+  "description": "Интерактивный 3D-конструктор кухонь: диваны, светильники, шкафы, встраиваемая посудомойка, открывание дверец, перестановка мебели и подбор под бюджет.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f3f2ee",
+  "theme_color": "#e82c21",
+  "lang": "ru",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
