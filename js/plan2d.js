@@ -284,7 +284,7 @@ window.PLAN_2D = (() => {
       selectedId = hit;
       if (hit) {
         dragId = hit;
-        canvas.setPointerCapture(e.pointerId);
+        try { canvas.setPointerCapture(e.pointerId); } catch {}
         const r = toRoom(cx, cy);
         dragOff = { x: layout.items[hit].x - r.x, z: layout.items[hit].z - r.z };
         if (opts.onSelect) opts.onSelect(hit);

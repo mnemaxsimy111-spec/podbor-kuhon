@@ -4,6 +4,12 @@
    ========================================================================== */
 
 window.TEXTURE_ENGINE = (() => {
+  const IS_MOBILE = (typeof navigator !== 'undefined') && (
+    /Mobi|Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || '') ||
+    (navigator.maxTouchPoints > 1 && Math.min(window.screen.width || 1000, window.screen.height || 1000) < 900)
+  );
+  const HI = IS_MOBILE ? 256 : 512;
+
   function hash2(x, y) {
     const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
     return n - Math.floor(n);
@@ -17,8 +23,9 @@ window.TEXTURE_ENGINE = (() => {
     return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
   }
   function fbm(x, y, oct = 4) {
+    const o = IS_MOBILE ? Math.max(2, oct - 1) : oct;
     let v = 0, amp = 0.5, freq = 1;
-    for (let i = 0; i < oct; i++) {
+    for (let i = 0; i < o; i++) {
       v += amp * smoothNoise(x * freq, y * freq);
       freq *= 2.02;
       amp *= 0.5;
@@ -34,8 +41,11 @@ window.TEXTURE_ENGINE = (() => {
 
   function createLibrary(gl) {
     const lib = {};
-    const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
-    const maxAniso = aniso ? Math.min(8, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) : 0;
+    let aniso = null, maxAniso = 0;
+    try {
+      aniso = gl.getExtension('EXT_texture_filter_anisotropic') || gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
+      if (aniso) maxAniso = Math.min(IS_MOBILE ? 2 : 8, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT) || 0);
+    } catch {}
 
     function upload(name, canvas, clamp = false) {
       const tex = gl.createTexture();
@@ -52,7 +62,9 @@ window.TEXTURE_ENGINE = (() => {
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       }
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      if (aniso && maxAniso && pot) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, maxAniso);
+      if (aniso && maxAniso > 1 && pot) {
+        try { gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, maxAniso); } catch {}
+      }
       lib[name] = tex;
     }
 
@@ -63,9 +75,9 @@ window.TEXTURE_ENGINE = (() => {
       upload('white', c);
     }
 
-    // 2. Calacatta luxury marble (512x512)
+    // 2. Calacatta luxury marble
     {
-      const S = 512, c = makeCanvas(S, S), ctx = c.getContext('2d');
+      const S = HI, c = makeCanvas(S, S), ctx = c.getContext('2d');
       const img = ctx.createImageData(S, S), d = img.data;
       for (let y = 0; y < S; y++) {
         for (let x = 0; x < S; x++) {
@@ -87,7 +99,7 @@ window.TEXTURE_ENGINE = (() => {
 
     // 3. Nero Marquina black marble (refined subtle lightning veins)
     {
-      const S = 512, c = makeCanvas(S, S), ctx = c.getContext('2d');
+      const S = HI, c = makeCanvas(S, S), ctx = c.getContext('2d');
       const img = ctx.createImageData(S, S), d = img.data;
       for (let y = 0; y < S; y++) {
         for (let x = 0; x < S; x++) {
@@ -245,7 +257,7 @@ window.TEXTURE_ENGINE = (() => {
 
     // 11. Wood plank floors & walnut veneer
     function buildWood(name, baseRGB, grainDelta, seamRGB, planksX = 4) {
-      const S = 512, c = makeCanvas(S, S), ctx = c.getContext('2d');
+      const S = HI, c = makeCanvas(S, S), ctx = c.getContext('2d');
       const planksY = 2, pw = S / planksX, ph = S / planksY;
       ctx.fillStyle = seamRGB; ctx.fillRect(0, 0, S, S);
       for (let px = 0; px < planksX; px++) {
@@ -299,7 +311,7 @@ window.TEXTURE_ENGINE = (() => {
 
     // 13. Porcelain 60x60
     {
-      const S = 512, c = makeCanvas(S, S), ctx = c.getContext('2d');
+      const S = HI, c = makeCanvas(S, S), ctx = c.getContext('2d');
       ctx.fillStyle = '#7e8186'; ctx.fillRect(0, 0, S, S);
       const tiles = 2, ts = S / tiles;
       for (let ty = 0; ty < tiles; ty++) {
@@ -851,11 +863,12 @@ window.TEXTURE_ENGINE = (() => {
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
-      const c = makeCanvas(512, 512), ctx = c.getContext('2d');
+      const S = IS_MOBILE ? 256 : 512;
+      const c = makeCanvas(S, S), ctx = c.getContext('2d');
       // Center-crop square so tiling stays proportional
       const side = Math.min(img.width, img.height);
       const sx = (img.width - side) / 2, sy = (img.height - side) / 2;
-      ctx.drawImage(img, sx, sy, side, side, 0, 0, 512, 512);
+      ctx.drawImage(img, sx, sy, side, side, 0, 0, S, S);
       if (lib[name]) gl.deleteTexture(lib[name]);
       const tex = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, tex);

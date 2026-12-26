@@ -1608,21 +1608,27 @@ window.KITCHEN_3D = (() => {
   }
 
   const VS = `
-    attribute vec3 aPos; attribute vec3 aNorm; attribute vec2 aUv;
+    attribute vec3 aPos;
+    attribute vec3 aNorm;
+    attribute vec2 aUv;
     uniform mat4 uVP;
     uniform mat4 uModel;
-    varying vec3 vPos; varying vec3 vNorm; varying vec2 vUv;
+    varying vec3 vPos;
+    varying vec3 vNorm;
+    varying vec2 vUv;
     void main() {
       vec4 wp = uModel * vec4(aPos, 1.0);
       vPos = wp.xyz;
-      vNorm = mat3(uModel) * aNorm;
+      vNorm = mat3(uModel[0].xyz, uModel[1].xyz, uModel[2].xyz) * aNorm;
       vUv = aUv;
       gl_Position = uVP * wp;
     }
   `;
   const FS = `
     precision mediump float;
-    varying vec3 vPos; varying vec3 vNorm; varying vec2 vUv;
+    varying vec3 vPos;
+    varying vec3 vNorm;
+    varying vec2 vUv;
     uniform sampler2D uTex;
     uniform vec3 uColor, uEmissive, uCamPos, uKeyDir, uKeyCol, uSkyCol, uGndCol, uRoom;
     uniform float uRough, uMetal, uOpacity, uIsShadow;
@@ -1631,8 +1637,9 @@ window.KITCHEN_3D = (() => {
     void main() {
       vec4 t = texture2D(uTex, vUv);
       if (uIsShadow > 0.5) { gl_FragColor = vec4(0.02, 0.02, 0.03, t.a * uOpacity); return; }
-      vec3 N = normalize(vNorm); if (!gl_FrontFacing) N = -N;
-      vec3 V = normalize(uCamPos - vPos);
+      vec3 N = normalize(vNorm + vec3(0.0, 0.00001, 0.0));
+      if (!gl_FrontFacing) N = -N;
+      vec3 V = normalize(uCamPos - vPos + vec3(0.00001, 0.00001, 0.00001));
       vec3 albedo = uColor * t.rgb;
       float aoX = smoothstep(0.0, 0.34, vPos.x) * smoothstep(0.0, 0.34, uRoom.x - vPos.x);
       float aoZ = smoothstep(0.0, 0.34, vPos.z) * smoothstep(0.0, 0.34, uRoom.z - vPos.z);
@@ -1640,42 +1647,69 @@ window.KITCHEN_3D = (() => {
       float ao = mix(0.68, 1.0, (aoX * 0.45 + 0.55) * (aoZ * 0.45 + 0.55) * (aoY * 0.55 + 0.45));
       vec3 lit = albedo * mix(uGndCol, uSkyCol, N.y * 0.5 + 0.5) * ao;
       float ndl = max(dot(N, uKeyDir), 0.0);
-      vec3 Hk = normalize(uKeyDir + V);
+      vec3 Hk = normalize(uKeyDir + V + vec3(0.0, 0.00001, 0.0));
       float shin = mix(104.0, 8.0, clamp(uRough, 0.04, 1.0));
       float spS = mix(0.46, 0.04, uRough) * mix(1.0, 1.85, uMetal);
       vec3 spT = mix(vec3(1.0), albedo, uMetal);
-      lit += (albedo * (1.0 - uMetal * 0.65) * ndl + spT * pow(max(dot(N, Hk), 0.0), shin) * spS) * uKeyCol;
+      lit += (albedo * (1.0 - uMetal * 0.65) * ndl + spT * pow(max(dot(N, Hk), 0.0001), shin) * spS) * uKeyCol;
       for (int i = 0; i < 4; i++) {
         vec3 Lv = uPtPos[i] - vPos;
         float dist = length(Lv);
         vec3 L = Lv / max(dist, 0.001);
         float att = uPtPow[i] / (1.0 + 0.40 * dist * dist);
-        vec3 Hp = normalize(L + V);
-        float sp = pow(max(dot(N, Hp), 0.0), shin) * spS * 0.78;
+        vec3 Hp = normalize(L + V + vec3(0.0, 0.00001, 0.0));
+        float sp = pow(max(dot(N, Hp), 0.0001), shin) * spS * 0.78;
         lit += (albedo * (1.0 - uMetal * 0.55) * max(dot(N, L), 0.0) + spT * sp) * uPtCol[i] * att;
       }
-      float fres = pow(1.0 - max(dot(N, V), 0.0), 3.6);
+      float fres = pow(max(1.0 - max(dot(N, V), 0.0), 0.0001), 3.6);
       lit += uSkyCol * fres * mix(0.24, 0.02, uRough) * (1.0 + uMetal * 0.4);
       lit += uEmissive;
       vec3 col = lit / (lit + vec3(0.95)) * 1.32;
-      col = pow(max(col, vec3(0.0)), vec3(0.96));
+      col = pow(max(col, vec3(0.0001)), vec3(0.96));
       gl_FragColor = vec4(col, t.a * uOpacity);
     }
   `;
 
   function createEngine(canvas, pinLayer) {
-    const gl = canvas.getContext('webgl', { antialias: true, preserveDrawingBuffer: true });
+    const isMobile = (typeof navigator !== 'undefined') && (
+      /Mobi|Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || '') ||
+      (navigator.maxTouchPoints > 1 && Math.min(window.screen.width || 1000, window.screen.height || 1000) < 900)
+    );
+    const glOptsList = [
+      ['webgl', { antialias: !isMobile, alpha: false, preserveDrawingBuffer: true, failIfMajorPerformanceCaveat: false }],
+      ['webgl', { antialias: false, preserveDrawingBuffer: true }],
+      ['webgl', { antialias: false }],
+      ['experimental-webgl', { antialias: false, preserveDrawingBuffer: true }],
+      ['experimental-webgl', { antialias: false }]
+    ];
+    let gl = null;
+    for (let i = 0; i < glOptsList.length; i++) {
+      try { gl = canvas.getContext(glOptsList[i][0], glOptsList[i][1]); } catch {}
+      if (gl) break;
+    }
     if (!gl) return null;
 
+    let lastShaderErr = '';
     const comp = (t, s) => {
-      const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh);
-      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(sh));
+      const sh = gl.createShader(t);
+      gl.shaderSource(sh, s);
+      gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+        lastShaderErr = gl.getShaderInfoLog(sh) || 'Shader compile failed';
+        console.error('Shader error:', lastShaderErr);
+      }
       return sh;
     };
     const prog = gl.createProgram();
-    gl.attachShader(prog, comp(gl.VERTEX_SHADER, VS));
-    gl.attachShader(prog, comp(gl.FRAGMENT_SHADER, FS));
+    const vs = comp(gl.VERTEX_SHADER, VS);
+    const fs = comp(gl.FRAGMENT_SHADER, FS);
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
     gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      console.error('Program link error:', gl.getProgramInfoLog(prog) || lastShaderErr);
+      return null;
+    }
     const L = {
       aPos: gl.getAttribLocation(prog, 'aPos'), aNorm: gl.getAttribLocation(prog, 'aNorm'), aUv: gl.getAttribLocation(prog, 'aUv'),
       uVP: gl.getUniformLocation(prog, 'uVP'), uModel: gl.getUniformLocation(prog, 'uModel'),
@@ -1685,11 +1719,17 @@ window.KITCHEN_3D = (() => {
       uCamPos: gl.getUniformLocation(prog, 'uCamPos'), uKeyDir: gl.getUniformLocation(prog, 'uKeyDir'),
       uKeyCol: gl.getUniformLocation(prog, 'uKeyCol'), uSkyCol: gl.getUniformLocation(prog, 'uSkyCol'),
       uGndCol: gl.getUniformLocation(prog, 'uGndCol'), uRoom: gl.getUniformLocation(prog, 'uRoom'),
-      uPtPos: gl.getUniformLocation(prog, 'uPtPos[0]'), uPtCol: gl.getUniformLocation(prog, 'uPtCol[0]'),
-      uPtPow: gl.getUniformLocation(prog, 'uPtPow[0]'), uIsShadow: gl.getUniformLocation(prog, 'uIsShadow')
+      uPtPos: gl.getUniformLocation(prog, 'uPtPos[0]') || gl.getUniformLocation(prog, 'uPtPos'),
+      uPtCol: gl.getUniformLocation(prog, 'uPtCol[0]') || gl.getUniformLocation(prog, 'uPtCol'),
+      uPtPow: gl.getUniformLocation(prog, 'uPtPow[0]') || gl.getUniformLocation(prog, 'uPtPow'),
+      uIsShadow: gl.getUniformLocation(prog, 'uIsShadow')
     };
     const textures = window.TEXTURE_ENGINE.createLibrary(gl);
     const IDENT = Mat4.identity();
+    let contextLost = false;
+    let lastPinHtml = '';
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); contextLost = true; }, false);
+    canvas.addEventListener('webglcontextrestored', () => { contextLost = false; rebuildCurrent(); }, false);
 
     const CAMS = {
       hero:    { target: [1.38, 0.96, 1.75], yaw: 0.04,  pitch: 0.40, dist: 3.38 },
@@ -1818,11 +1858,15 @@ window.KITCHEN_3D = (() => {
       return false;
     }
 
-    function drawOnce() {
-      if (!st.scene) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const rw = Math.max(1, Math.floor((canvas.clientWidth || 800) * dpr));
-      const rh = Math.max(1, Math.floor((canvas.clientHeight || 500) * dpr));
+    function drawOnce(skipPins = false, customSize = null) {
+      if (!st.scene || contextLost) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
+      const cw = customSize ? customSize[0] : (canvas.clientWidth || 360);
+      const ch = customSize ? customSize[1] : (canvas.clientHeight || 420);
+      const maxDim = isMobile ? 1280 : 2560;
+      const scaleCap = Math.min(1, maxDim / Math.max(cw * dpr, ch * dpr));
+      const rw = Math.max(1, Math.floor(cw * dpr * scaleCap));
+      const rh = Math.max(1, Math.floor(ch * dpr * scaleCap));
       if (canvas.width !== rw || canvas.height !== rh) { canvas.width = rw; canvas.height = rh; }
       gl.viewport(0, 0, rw, rh);
       gl.clearColor(0.91, 0.905, 0.89, 1);
@@ -1892,18 +1936,24 @@ window.KITCHEN_3D = (() => {
       };
       op.forEach(draw); tr.forEach(draw); gl.depthMask(true);
 
-      if (pinLayer) {
-        const items = [];
-        if (st.pins) items.push(...st.scene.pins);
-        if (st.dims) items.push(...st.scene.dims.map(d => ({ ...d, cls: 'pin-dim' })));
-        let html = items.map(it => {
-          const p = Mat4.project(vp, it.pos, canvas.clientWidth, canvas.clientHeight);
-          return p ? `<div class="pin-badge ${it.cls}" style="left:${p.x.toFixed(1)}px;top:${p.y.toFixed(1)}px">${it.text}</div>` : '';
-        }).join('');
-        if (st.hoverLabel) {
-          html += `<div class="pin-hover" style="left:${st.hoverX.toFixed(0)}px;top:${(st.hoverY - 18).toFixed(0)}px">${st.hoverLabel}</div>`;
+      if (pinLayer && !skipPins) {
+        let html = '';
+        if (st.pins || st.dims || st.hoverLabel) {
+          const items = [];
+          if (st.pins) items.push(...st.scene.pins);
+          if (st.dims) items.push(...st.scene.dims.map(d => ({ ...d, cls: 'pin-dim' })));
+          html = items.map(it => {
+            const p = Mat4.project(vp, it.pos, canvas.clientWidth, canvas.clientHeight);
+            return p ? `<div class="pin-badge ${it.cls}" style="left:${p.x.toFixed(1)}px;top:${p.y.toFixed(1)}px">${it.text}</div>` : '';
+          }).join('');
+          if (st.hoverLabel) {
+            html += `<div class="pin-hover" style="left:${st.hoverX.toFixed(0)}px;top:${(st.hoverY - 18).toFixed(0)}px">${st.hoverLabel}</div>`;
+          }
         }
-        pinLayer.innerHTML = html;
+        if (html !== lastPinHtml) {
+          pinLayer.innerHTML = html;
+          lastPinHtml = html;
+        }
       }
     }
 
@@ -1959,7 +2009,7 @@ window.KITCHEN_3D = (() => {
 
       canvas.addEventListener('contextmenu', e => e.preventDefault());
       canvas.addEventListener('pointerdown', e => {
-        canvas.setPointerCapture(e.pointerId);
+        try { canvas.setPointerCapture(e.pointerId); } catch {}
         downX = lx = e.clientX; downY = ly = e.clientY; moved = false;
         if (st.mode === 'move' && e.button === 0) {
           const hit = pickAt(e.clientX, e.clientY, 'move');
@@ -2049,7 +2099,10 @@ window.KITCHEN_3D = (() => {
         e.preventDefault(); st.tDist = Math.max(0.95, Math.min(8.2, st.tDist + e.deltaY * 0.0032));
       }, { passive: false });
       canvas.addEventListener('touchstart', e => {
-        if (e.touches.length === 2) pd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        if (e.touches.length === 2) {
+          drag = false; pan = false; draggingItem = null;
+          pd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        }
       }, { passive: true });
       canvas.addEventListener('touchmove', e => {
         if (e.touches.length === 2) {
@@ -2092,11 +2145,68 @@ window.KITCHEN_3D = (() => {
     }
 
     function snapshotPNG() {
-      drawOnce();
+      drawOnce(true);
       return canvas.toDataURL('image/png');
     }
 
-    return { setScene, setCustomTexture, setOpenState, setMode, setCam, drawOnce, exportOBJ, snapshotPNG, stop: () => { running = false; cancelAnimationFrame(rafId); } };
+    // Render any snapshot (Before/After laser scan) using THIS single WebGL context!
+    function renderSnapshot2D(targetCanvas, snapCfg, snapOpts = {}) {
+      if (!targetCanvas || contextLost) return;
+      const ctx2 = targetCanvas.getContext('2d');
+      if (!ctx2) return;
+      const prevScene = st.scene, prevGpu = st.gpu;
+      const prev = {
+        cfg: st.cfg, lighting: st.lighting, wallMode: st.wallMode, decor: st.decor, oldMode: st.oldMode,
+        room: st.room, layout: st.layout, keepFlags: st.keepFlags,
+        yaw: st.yaw, pitch: st.pitch, dist: st.dist, target: [...st.target],
+        openCurr: { ...st.openCurr }
+      };
+      // Build temp scene cleanly without deleting prevGpu yet
+      st.gpu = [];
+      const sb = buildScene(snapCfg, {
+        lighting: snapOpts.lighting || 'evening',
+        decor: snapOpts.decor !== false,
+        oldMode: !!snapOpts.oldMode,
+        hasCustomWall: st.hasCustomWall,
+        hasCustomFacade: st.hasCustomFacade,
+        room: snapOpts.room || DEFAULT_ROOM,
+        layout: snapOpts.layout || window.KITCHEN_CATALOG.cloneDefaultLayout(),
+        keepFlags: snapOpts.keepFlags || { fridge: true, table: true, tv: true }
+      });
+      const tempGpu = sb.meshes.filter(m => m.idx.length > 0).map(m => {
+        const buf = (t, a) => { const b = gl.createBuffer(); gl.bindBuffer(t, b); gl.bufferData(t, a, gl.STATIC_DRAW); return b; };
+        return {
+          ...m, count: m.idx.length,
+          vbP: buf(gl.ARRAY_BUFFER, new Float32Array(m.pos)),
+          vbN: buf(gl.ARRAY_BUFFER, new Float32Array(m.norm)),
+          vbU: buf(gl.ARRAY_BUFFER, new Float32Array(m.uv)),
+          ib: buf(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(m.idx))
+        };
+      });
+      st.scene = sb; st.gpu = tempGpu;
+      st.lighting = snapOpts.lighting || 'evening';
+      st.wallMode = 'auto'; st.oldMode = !!snapOpts.oldMode;
+      st.room = snapOpts.room || DEFAULT_ROOM;
+      st.layout = snapOpts.layout || window.KITCHEN_CATALOG.cloneDefaultLayout();
+      Object.keys(st.openCurr).forEach(k => st.openCurr[k] = 0);
+      const hc = CAMS.hero;
+      st.yaw = hc.yaw; st.pitch = hc.pitch; st.dist = hc.dist; st.target = [...hc.target];
+      const tw = isMobile ? 640 : 960, th = isMobile ? 360 : 540;
+      if (targetCanvas.width !== tw || targetCanvas.height !== th) { targetCanvas.width = tw; targetCanvas.height = th; }
+      drawOnce(true, [tw, th]);
+      ctx2.clearRect(0, 0, tw, th);
+      ctx2.drawImage(canvas, 0, 0, tw, th);
+      // Cleanup temp buffers & restore live state instantly
+      tempGpu.forEach(g => { gl.deleteBuffer(g.vbP); gl.deleteBuffer(g.vbN); gl.deleteBuffer(g.vbU); gl.deleteBuffer(g.ib); });
+      st.scene = prevScene; st.gpu = prevGpu;
+      st.cfg = prev.cfg; st.lighting = prev.lighting; st.wallMode = prev.wallMode; st.decor = prev.decor; st.oldMode = prev.oldMode;
+      st.room = prev.room; st.layout = prev.layout; st.keepFlags = prev.keepFlags;
+      st.yaw = prev.yaw; st.pitch = prev.pitch; st.dist = prev.dist; st.target = prev.target;
+      st.openCurr = prev.openCurr;
+      drawOnce(true);
+    }
+
+    return { setScene, setCustomTexture, setOpenState, setMode, setCam, drawOnce, renderSnapshot2D, exportOBJ, snapshotPNG, stop: () => { running = false; cancelAnimationFrame(rafId); } };
   }
 
   return { createEngine, ROOM: DEFAULT_ROOM };

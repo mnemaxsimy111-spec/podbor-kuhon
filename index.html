@@ -17,7 +17,7 @@
   <link rel="shortcut icon" href="assets/favicon.ico" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="stylesheet" href="styles/main.css" />
+  <link rel="stylesheet" href="styles/main.css?v=20261226" />
 </head>
 <body>
 
@@ -83,9 +83,9 @@
     </div>
 
     <div id="scanWrap" class="scan-wrap" aria-label="Сравнение кухни до и после">
-      <canvas id="scanAfterCanvas" class="scan-layer" width="1280" height="720"></canvas>
+      <canvas id="scanAfterCanvas" class="scan-layer" width="960" height="540"></canvas>
       <div id="scanBeforeClip" class="scan-before-clip">
-        <canvas id="scanBeforeCanvas" class="scan-layer" width="1280" height="720"></canvas>
+        <canvas id="scanBeforeCanvas" class="scan-layer" width="960" height="540"></canvas>
       </div>
       <div id="scanLaser" class="scan-laser">
         <div class="scan-handle">⇄</div>
@@ -170,6 +170,14 @@
       <div class="viewport-col">
         <canvas id="studioCanvas"></canvas>
         <div id="pinLayer" class="pin-layer"></div>
+        <div id="webglFallback" class="webgl-fallback hidden">
+          <div class="wgl-card">
+            <img src="assets/icon-192.png" alt="ФАСАД" class="brand-avatar" />
+            <h3>3D-режим не поддерживается в этом браузере</h3>
+            <p>Встроенный браузер ВК/Telegram или старое устройство могут отключать WebGL. Откройте ссылку в <strong>Chrome</strong> или <strong>Safari</strong> — либо пользуйтесь 2D-планом и сметой прямо сейчас!</p>
+            <button id="btnOpen2DFallback" class="pill-btn sm" type="button">Открыть 2D-планировщик →</button>
+          </div>
+        </div>
 
         <div class="hud-top">
           <div class="hud-card">
@@ -708,11 +716,11 @@
 
   <div id="toast" class="toast"></div>
 
-  <script src="js/catalog.js"></script>
-  <script src="js/textures.js"></script>
-  <script src="js/scene3d.js"></script>
-  <script src="js/plan2d.js"></script>
-  <script src="js/hero3d.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/catalog.js?v=20261226"></script>
+  <script src="js/textures.js?v=20261226"></script>
+  <script src="js/scene3d.js?v=20261226"></script>
+  <script src="js/plan2d.js?v=20261226"></script>
+  <script src="js/hero3d.js?v=20261226"></script>
+  <script src="js/app.js?v=20261226"></script>
 </body>
 </html>

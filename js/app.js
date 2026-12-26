@@ -151,33 +151,33 @@
     });
   }
 
-  // -------------------- 1. BEFORE / AFTER 3D LASER SCAN --------------------
-  function refreshScanImages() {
-    const offBefore = $('#scanBeforeCanvas');
-    const offAfter = $('#scanAfterCanvas');
-    if (!offBefore || !offAfter) return;
-    if (!beforeRendered) {
-      const bEng = window.KITCHEN_3D.createEngine(offBefore, false);
-      if (bEng) {
-        bEng.setCam('hero', true);
-        bEng.setScene(CAT.STYLES[0], { lighting: 'evening', decor: true, oldMode: true, wallMode: 'auto', room: DEFAULT_PROJECT.room, layout: CAT.cloneDefaultLayout() });
-        bEng.drawOnce();
-        beforeRendered = true;
+  // -------------------- 1. BEFORE / AFTER 3D LASER SCAN (single WebGL context!) --------------------
+  let scanTimer = null;
+  function refreshScanImages(immediate = false) {
+    if (!engine || !engine.renderSnapshot2D) return;
+    const run = () => {
+      const offBefore = $('#scanBeforeCanvas');
+      const offAfter = $('#scanAfterCanvas');
+      if (!offBefore || !offAfter) return;
+      try {
+        if (!beforeRendered) {
+          engine.renderSnapshot2D(offBefore, CAT.STYLES[0], {
+            lighting: 'evening', decor: true, oldMode: true,
+            room: DEFAULT_PROJECT.room, layout: CAT.cloneDefaultLayout()
+          });
+          beforeRendered = true;
+        }
+        engine.renderSnapshot2D(offAfter, state.cfg, {
+          lighting: state.lighting, decor: true, oldMode: false,
+          room: getActiveRoom(), layout: state.layout, keepFlags: getKeepFlags(getActiveProject())
+        });
+      } catch (e) {
+        console.warn('Scan snapshot skipped:', e);
       }
-    }
-    if (!refreshScanImages._afterEng) {
-      refreshScanImages._afterEng = window.KITCHEN_3D.createEngine(offAfter, false);
-    }
-    const aEng = refreshScanImages._afterEng;
-    if (aEng) {
-      aEng.setCam('hero', true);
-      if (state.customWallImg) aEng.setCustomTexture('custom_wall', state.customWallImg, () => aEng.drawOnce());
-      aEng.setScene(state.cfg, {
-        lighting: state.lighting, decor: true, oldMode: false, wallMode: 'auto',
-        room: getActiveRoom(), layout: state.layout, keepFlags: getKeepFlags(getActiveProject())
-      });
-      aEng.drawOnce();
-    }
+    };
+    clearTimeout(scanTimer);
+    if (immediate) run();
+    else scanTimer = setTimeout(run, 180);
   }
 
   function initLaserScanner() {
@@ -192,7 +192,7 @@
     setPct(pct);
     let drag = false;
     const update = e => { const r = wrap.getBoundingClientRect(); setPct(((e.clientX - r.left) / r.width) * 100); };
-    wrap.addEventListener('pointerdown', e => { drag = true; wrap.setPointerCapture(e.pointerId); update(e); });
+    wrap.addEventListener('pointerdown', e => { drag = true; try { wrap.setPointerCapture(e.pointerId); } catch {} update(e); });
     wrap.addEventListener('pointermove', e => { if (drag) update(e); });
     wrap.addEventListener('pointerup', () => { drag = false; });
     wrap.addEventListener('pointercancel', () => { drag = false; });
@@ -745,7 +745,7 @@
         openState: state.openState, selectedItem: state.selectedItem
       });
     }
-    if (!isCustom || refreshScanImages._afterEng) refreshScanImages();
+    if (!isCustom || beforeRendered) refreshScanImages(false);
   }
 
   // -------------------- 7. UPLOAD FORM --------------------
@@ -920,7 +920,12 @@
     renderVariantsTray();
 
     const canvas = $('#studioCanvas');
-    engine = window.KITCHEN_3D.createEngine(canvas, $('#pinLayer'));
+    try {
+      engine = window.KITCHEN_3D.createEngine(canvas, $('#pinLayer'));
+    } catch (err) {
+      console.error('3D init failed:', err);
+      engine = null;
+    }
     if (engine) {
       engine.setCam(state.activeCam, true);
       canvas.addEventListener('orbitmove', () => { state.activeCam = ''; $$('[data-cam]').forEach(b => b.classList.remove('active')); });
@@ -930,6 +935,13 @@
         if (plan) plan.update(getActiveRoom(), state.cfg, state.layout, state.selectedItem);
         renderEstimate();
         if (!e.detail.live) { persistActiveCfg(); renderPlanTab(); }
+      });
+    } else {
+      const fb = $('#webglFallback');
+      if (fb) fb.classList.remove('hidden');
+      $('#btnOpen2DFallback')?.addEventListener('click', () => {
+        switchTab('plan');
+        $('#pane-plan')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
     }
 
