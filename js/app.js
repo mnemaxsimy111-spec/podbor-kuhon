@@ -65,6 +65,10 @@
     activeCam: 'hero',
     activeTab: 'styles',
     activeStep: 2,
+    repairMode: 'full',
+    tier: 'city',
+    roomType: 'kitchen',
+    quiz: { priority: 'balance', mood: 'light', people: 'family' },
     history: [],
     future: [],
     draft: {
@@ -77,6 +81,8 @@
 
   let engine = null;
   let plan = null;
+  let journey = null;
+  let aptPlan = null;
   let beforeRendered = false;
 
   const $ = sel => document.querySelector(sel);
@@ -151,6 +157,300 @@
     });
   }
 
+  function getEstOpts(extra = {}) {
+    return {
+      ...state.estimateInc,
+      chairCount: getChairCount(),
+      roomType: state.roomType,
+      repairMode: state.repairMode,
+      tier: state.tier,
+      ...extra
+    };
+  }
+  function getActiveTierObj() { return CAT.REPAIR_TIERS.find(t => t.id === state.tier) || CAT.REPAIR_TIERS[1]; }
+  function getActiveModeObj() { return CAT.REPAIR_MODES.find(m => m.id === state.repairMode) || CAT.REPAIR_MODES[1]; }
+  function getActiveRoomObj() { return CAT.ROOM_TYPES.find(r => r.id === state.roomType) || CAT.ROOM_TYPES[0]; }
+
+  function updateJourneyBadge() {
+    const el = $('#journeyModeBadge');
+    if (!el) return;
+    const mShort = state.repairMode === 'refresh' ? 'ОСВЕЖЕНИЕ' : (state.repairMode === 'plan' ? 'ПЛАНИРОВКА' : 'КАПРЕМОНТ');
+    el.textContent = `${mShort} · ${getActiveTierObj().name}`;
+  }
+
+  function switchRoomType(rt, customDims = null, scrollToStudio = true) {
+    if (rt === 'custom_plan') {
+      $('#apartmentPlanner')?.scrollIntoView({ behavior: 'smooth' });
+      return;
+    }
+    const rObj = CAT.ROOM_TYPES.find(r => r.id === rt);
+    if (!rObj) return;
+    pushHistory();
+    state.roomType = rt;
+    if (rt === 'kitchen') {
+      state.roomOverride = customDims ? clone(customDims) : null;
+      if (!customDims) state.layout = CAT.cloneDefaultLayout();
+      state.activeCam = 'hero';
+    } else {
+      state.roomOverride = clone(customDims || rObj.defRoom);
+      state.activeCam = 'hero';
+    }
+    if (engine) engine.setCam('hero');
+    renderRoomGrid();
+    syncAll();
+    if (scrollToStudio) $('#studio')?.scrollIntoView({ behavior: 'smooth' });
+    toast(`Открыта комната: ${rObj.name}`);
+  }
+
+  function renderModeGrid() {
+    const el = $('#modeGrid');
+    if (!el) return;
+    el.innerHTML = CAT.REPAIR_MODES.map(m => `
+      <button type="button" class="mode-card ${m.id === state.repairMode ? 'active' : ''}" data-rmode="${m.id}">
+        <div class="mode-icon">${m.icon}</div>
+        <span class="mode-tag">${esc(m.tag)}</span>
+        <h3>${esc(m.name)}</h3>
+        <p>${esc(m.desc)}</p>
+      </button>`).join('');
+    el.querySelectorAll('[data-rmode]').forEach(btn => btn.addEventListener('click', () => {
+      state.repairMode = btn.dataset.rmode;
+      if (journey) journey.setRepairMode(state.repairMode);
+      updateJourneyBadge();
+      renderModeGrid();
+      renderAptSummary();
+      renderAdvisor();
+      renderEstimate();
+      renderBudgetBar();
+      const mObj = getActiveModeObj();
+      toast(`Формат: ${mObj.name} (${mObj.tag})`);
+      if (state.repairMode === 'plan') $('#apartmentPlanner')?.scrollIntoView({ behavior: 'smooth' });
+    }));
+  }
+
+  function renderTierGrid() {
+    const el = $('#tierGrid');
+    if (!el) return;
+    el.innerHTML = CAT.REPAIR_TIERS.map(t => {
+      const p = t.preset || {};
+      return `
+        <button type="button" class="tier-card ${t.id === state.tier ? 'active' : ''}" data-tier="${t.id}" style="--tier-col:${t.color}">
+          <div class="tier-top">
+            <span class="tier-badge">${esc(t.badge)}</span>
+            <span class="tier-rate">от ${CAT.formatRub(t.rateM2)}/м²</span>
+          </div>
+          <h3>${esc(t.name)}</h3>
+          <div class="tier-hint">${esc(t.hint)}</div>
+          <p>${esc(t.desc)}</p>
+          <div class="tier-sw">
+            <span style="background:${p.upperHex || '#f5f5f3'}"></span>
+            <span style="background:${p.lowerHex || '#1f2125'}"></span>
+            <span style="background:${p.sofaHex || '#25272c'}"></span>
+          </div>
+        </button>`;
+    }).join('');
+    el.querySelectorAll('[data-tier]').forEach(btn => btn.addEventListener('click', () => {
+      const id = btn.dataset.tier;
+      const tObj = CAT.REPAIR_TIERS.find(t => t.id === id);
+      if (!tObj) return;
+      pushHistory();
+      state.tier = id;
+      state.cfg = { ...state.cfg, ...tObj.preset, useCustomFacade: false };
+      if (journey) { journey.setChapter(4); journey.setTier(id); }
+      updateJourneyBadge();
+      renderTierGrid();
+      renderAptSummary();
+      syncAll();
+      toast(`Уровень отделки: ${tObj.name}`);
+    }));
+  }
+
+  function renderRoomGrid() {
+    const el = $('#roomGrid');
+    if (!el) return;
+    el.innerHTML = CAT.ROOM_TYPES.map(r => {
+      const area = (r.defRoom.W * r.defRoom.L).toFixed(1);
+      return `
+        <button type="button" class="room-card ${r.id === state.roomType ? 'active' : ''}" data-rtype="${r.id}">
+          <div class="room-card-top">
+            <span class="room-icon">${r.icon}</span>
+            <span class="tier-badge">${esc(r.badge)}</span>
+          </div>
+          <h3>${esc(r.name)}</h3>
+          <p>${esc(r.desc)}</p>
+          <div class="room-dims">${r.id === 'custom_plan' ? 'Интерактивный конструктор' : `${r.defRoom.W.toFixed(2)} × ${r.defRoom.L.toFixed(2)} м · ~${area} м²`}</div>
+        </button>`;
+    }).join('');
+    el.querySelectorAll('[data-rtype]').forEach(btn => btn.addEventListener('click', () => {
+      switchRoomType(btn.dataset.rtype, null, true);
+    }));
+  }
+
+  function renderAptSummary() {
+    if (!aptPlan) return;
+    const area = aptPlan.totalArea();
+    const tierObj = getActiveTierObj();
+    const modeObj = getActiveModeObj();
+    const total = Math.round((area * tierObj.rateM2 * modeObj.perM2Bonus) / 1000) * 1000;
+    if ($('#aptAreaTotal')) $('#aptAreaTotal').textContent = `${area.toFixed(1)} м²`;
+    if ($('#aptBudgetTotal')) $('#aptBudgetTotal').textContent = `≈ ${CAT.formatRub(total)}`;
+    if ($('#aptBudgetNote')) $('#aptBudgetNote').textContent = `${modeObj.name} · уровень «${tierObj.name}» (от ${CAT.formatRub(Math.round(tierObj.rateM2 * modeObj.perM2Bonus))}/м²)`;
+    const sel = aptPlan.getSelected();
+    if (sel) {
+      if ($('#aptSelName')) $('#aptSelName').textContent = sel.name;
+      if ($('#aptSelDims')) $('#aptSelDims').textContent = `${sel.w.toFixed(2)} × ${sel.l.toFixed(2)} м · ${(sel.w * sel.l).toFixed(1)} м²`;
+      if ($('#btnAptOpen3D')) $('#btnAptOpen3D').disabled = false;
+    } else {
+      if ($('#aptSelName')) $('#aptSelName').textContent = 'Не выбрана';
+      if ($('#aptSelDims')) $('#aptSelDims').textContent = 'Нажмите на любую комнату на плане';
+      if ($('#btnAptOpen3D')) $('#btnAptOpen3D').disabled = true;
+    }
+  }
+
+  function initCityJourney() {
+    const cv = $('#cityJourneyCanvas');
+    if (!cv || !window.CITY_JOURNEY) return;
+    const playBtn = $('#btnJourneyPlay');
+    journey = window.CITY_JOURNEY.create(cv, {
+      onChapter: ch => {
+        if ($('#journeyChapterBadge')) $('#journeyChapterBadge').textContent = ch.label;
+        if ($('#journeyTitle')) $('#journeyTitle').textContent = ch.title;
+        if ($('#journeySub')) $('#journeySub').textContent = ch.sub;
+        $$('.j-tab').forEach(b => b.classList.toggle('active', +b.dataset.chapter === ch.id));
+      },
+      onAutoEnd: () => {
+        if (playBtn) playBtn.textContent = '↺ Повторить полёт';
+      }
+    });
+    updateJourneyBadge();
+    $$('.j-tab').forEach(btn => btn.addEventListener('click', () => {
+      if (!journey) return;
+      journey.setChapter(+btn.dataset.chapter);
+      if (playBtn) playBtn.textContent = '▶ Запустить полёт';
+    }));
+    playBtn?.addEventListener('click', () => {
+      if (!journey) return;
+      journey.play();
+      playBtn.textContent = '✈ Полёт запущен…';
+    });
+    $$('[data-jtime]').forEach(btn => btn.addEventListener('click', () => {
+      if (!journey) return;
+      journey.setTime(btn.dataset.jtime);
+      $$('[data-jtime]').forEach(b => b.classList.toggle('active', b === btn));
+    }));
+  }
+
+  function initAptPlanner() {
+    const cv = $('#aptPlanCanvas');
+    if (!cv || !window.FLOOR_PLANNER) return;
+    aptPlan = window.FLOOR_PLANNER.create(cv, {
+      onChange: () => renderAptSummary()
+    });
+    const tpls = $('#aptTemplates');
+    if (tpls && aptPlan) {
+      tpls.innerHTML = Object.entries(aptPlan.TEMPLATES).map(([id, t]) =>
+        `<button type="button" class="chip-btn ${id === 'two58' ? 'wish active' : ''}" data-apt-tpl="${id}">${esc(t.name)}</button>`
+      ).join('');
+      tpls.querySelectorAll('[data-apt-tpl]').forEach(btn => btn.addEventListener('click', () => {
+        aptPlan.setTemplate(btn.dataset.aptTpl);
+        tpls.querySelectorAll('[data-apt-tpl]').forEach(b => b.classList.toggle('active', b === btn));
+        tpls.querySelectorAll('[data-apt-tpl]').forEach(b => b.classList.toggle('wish', b === btn));
+        renderAptSummary();
+      }));
+    }
+    $$('[data-apt-add]').forEach(btn => btn.addEventListener('click', () => {
+      if (!aptPlan) return;
+      aptPlan.addRoom(btn.dataset.aptAdd);
+      renderAptSummary();
+    }));
+    $('#btnAptDel')?.addEventListener('click', () => {
+      if (!aptPlan) return;
+      aptPlan.removeSelected();
+      renderAptSummary();
+    });
+    $('#btnAptOpen3D')?.addEventListener('click', () => {
+      if (!aptPlan) return;
+      const sel = aptPlan.getSelected();
+      if (!sel) return;
+      switchRoomType(sel.type, { W: sel.w, L: sel.l, H: sel.type === 'kitchen' ? 2.58 : 2.70 }, true);
+    });
+    renderAptSummary();
+  }
+
+  function renderAdvisor() {
+    const recEl = $('#recList');
+    const aisleCm = plan ? plan.calcAisleCm() : 76;
+    const recs = CAT.buildRecommendations({
+      roomType: state.roomType,
+      repairMode: state.repairMode,
+      tier: state.tier,
+      budgetMax: state.budget.max,
+      aisleCm
+    });
+    if (recEl) {
+      recEl.innerHTML = recs.map((r, i) => `
+        <article class="rec-card">
+          <div class="rec-icon">${r.icon}</div>
+          <div class="rec-body">
+            <h4>${esc(r.title)}</h4>
+            <p>${esc(r.desc)}</p>
+            <button type="button" class="pill-btn ghost sm" data-rec-idx="${i}">${esc(r.actionLabel)} →</button>
+          </div>
+        </article>`).join('');
+      recEl.querySelectorAll('[data-rec-idx]').forEach(btn => btn.addEventListener('click', () => {
+        const rec = recs[+btn.dataset.recIdx];
+        if (!rec) return;
+        if (rec.styleId) {
+          applyStyle(rec.styleId);
+        } else if (rec.patch) {
+          pushHistory();
+          const { openDw, lighting, ...cfgPatch } = rec.patch;
+          state.cfg = { ...state.cfg, ...cfgPatch };
+          if (lighting) state.lighting = lighting;
+          if (openDw) {
+            state.openState.dw = 1;
+            if (engine) { engine.setOpenState({ dw: 1 }); engine.setCam('dw'); }
+          }
+          persistActiveCfg(); syncAll();
+        }
+        $('#studio')?.scrollIntoView({ behavior: 'smooth' });
+        toast(`Применено: ${rec.actionLabel}`);
+      }));
+    }
+
+    const qr = CAT.solveQuiz(state.quiz);
+    if ($('#quizResTitle')) $('#quizResTitle').textContent = qr.title;
+    if ($('#quizResDesc')) $('#quizResDesc').textContent = qr.desc;
+  }
+
+  function initAdvisor() {
+    $$('[data-q]').forEach(btn => btn.addEventListener('click', () => {
+      const q = btn.dataset.q, v = btn.dataset.v;
+      state.quiz[q] = v;
+      $$(`[data-q="${q}"]`).forEach(b => {
+        const act = b.dataset.v === v;
+        b.classList.toggle('active', act);
+        b.classList.toggle('wish', act);
+      });
+      renderAdvisor();
+    }));
+    $('#btnApplyQuiz')?.addEventListener('click', () => {
+      const qr = CAT.solveQuiz(state.quiz);
+      pushHistory();
+      state.tier = qr.tier;
+      state.styleId = qr.styleId;
+      state.cfg = { ...state.cfg, ...qr.cfg };
+      if (journey) { journey.setChapter(4); journey.setTier(qr.tier); }
+      updateJourneyBadge();
+      renderTierGrid();
+      renderAptSummary();
+      persistActiveCfg();
+      syncAll();
+      $('#studio')?.scrollIntoView({ behavior: 'smooth' });
+      toast(`Подобрано: ${qr.title}`);
+    });
+    renderAdvisor();
+  }
+
   // -------------------- 1. BEFORE / AFTER 3D LASER SCAN (single WebGL context!) --------------------
   let scanTimer = null;
   function refreshScanImages(immediate = false) {
@@ -168,8 +468,9 @@
           beforeRendered = true;
         }
         engine.renderSnapshot2D(offAfter, state.cfg, {
-          lighting: state.lighting, decor: true, oldMode: false,
-          room: getActiveRoom(), layout: state.layout, keepFlags: getKeepFlags(getActiveProject())
+          lighting: state.lighting, decor: true, oldMode: false, roomType: 'kitchen',
+          room: state.roomType === 'kitchen' ? getActiveRoom() : DEFAULT_PROJECT.room,
+          layout: state.layout, keepFlags: getKeepFlags(getActiveProject())
         });
       } catch (e) {
         console.warn('Scan snapshot skipped:', e);
@@ -287,7 +588,7 @@
         renderBudgetBar(); renderEstimate();
       }));
     }
-    const est = CAT.computeEstimate(state.cfg, getActiveRoom(), { ...state.estimateInc, chairCount: getChairCount() });
+    const est = CAT.computeEstimate(state.cfg, getActiveRoom(), getEstOpts());
     const maxB = state.budget.max;
     if ($('#budgetTargetLbl')) $('#budgetTargetLbl').textContent = maxB > 0 ? 'до ' + CAT.formatRub(maxB) : 'Без лимита';
     const stEl = $('#budgetStatus'), fill = $('#budgetMeterFill');
@@ -306,7 +607,7 @@
   }
 
   function saveCurrentVariant() {
-    const est = CAT.computeEstimate(state.cfg, getActiveRoom(), { ...state.estimateInc, chairCount: getChairCount() });
+    const est = CAT.computeEstimate(state.cfg, getActiveRoom(), getEstOpts());
     const defaultName = `Вариант #${state.savedVariants.length + 1}`;
     const note = ($('#clientName')?.value || '').trim();
     const v = {
@@ -768,7 +1069,7 @@
     onScroll();
 
     // 5. Smooth IntersectionObserver scroll reveals
-    const revealTargets = $$('.section-head, .cat-card, .open-strip, .price-summary, .upload-card, .step-item, .faq-item, .cta-card, .scan-wrap');
+    const revealTargets = $$('.section-head, .journey-shell, .mode-card, .tier-card, .room-card, .apt-canvas-card, .apt-summary, .quiz-card, .rec-card, .cat-card, .open-strip, .price-summary, .upload-card, .step-item, .faq-item, .cta-card, .scan-wrap');
     revealTargets.forEach(el => el.classList.add('reveal'));
     if ('IntersectionObserver' in window) {
       const rio = new IntersectionObserver(entries => {
@@ -787,7 +1088,7 @@
 
   function renderEstimate() {
     const r = getActiveRoom();
-    const est = CAT.computeEstimate(state.cfg, r, { ...state.estimateInc, chairCount: getChairCount() });
+    const est = CAT.computeEstimate(state.cfg, r, getEstOpts());
     $('#priceList').innerHTML = est.lines.map(row => `
       <div class="price-row ${row.highlight ? 'highlight' : ''}">
         <div><div class="p-name">${esc(row.name)}</div><div class="p-desc">${esc(row.desc)}</div></div>
@@ -817,14 +1118,23 @@
   function syncHUD() {
     const p = getActiveProject(), r = getActiveRoom();
     const stObj = CAT.STYLES.find(s => s.id === state.styleId);
+    const rObj = getActiveRoomObj();
     const area = (r.W * r.L).toFixed(1);
     const dwName = (CAT.DISHWASHERS[state.cfg.dishwasher] || CAT.DISHWASHERS.none).name;
     const sfName = (CAT.SOFA_MODELS[state.cfg.sofaModel] || CAT.SOFA_MODELS.straight).name;
-    $('#navProjectMeta').textContent = `${area} м² · ${p.title}`;
-    $('#hudPill').textContent = p.builtIn ? (stObj ? stObj.group : 'Микс') : 'Своя кухня';
+    const isK = state.roomType === 'kitchen';
+    $('#navProjectMeta').textContent = `${area} м² · ${isK ? p.title : rObj.name}`;
+    $('#hudPill').textContent = isK ? (p.builtIn ? (stObj ? stObj.group : 'Микс') : 'Своя кухня') : `${rObj.icon} ${rObj.name}`;
     $('#hudName').textContent = stObj ? stObj.name : 'Своя сборка';
-    $('#hudSub').textContent = `${r.W.toFixed(2)}×${r.L.toFixed(2)} м · ${sfName} · ${state.cfg.dishwasher === 'none' ? 'Без ПММ' : 'ПММ: ' + dwName.replace('Встроенная ', '')}`;
+    $('#hudSub').textContent = isK
+      ? `${r.W.toFixed(2)}×${r.L.toFixed(2)} м · ${sfName} · ${state.cfg.dishwasher === 'none' ? 'Без ПММ' : 'ПММ: ' + dwName.replace('Встроенная ', '')}`
+      : `${r.W.toFixed(2)}×${r.L.toFixed(2)} м · ${getActiveTierObj().name} · ${getActiveModeObj().name}`;
     $('#scanStyleName').textContent = stObj ? stObj.name : 'Ваш дизайн';
+    const nk = $('#nonKitchenNotice');
+    if (nk) {
+      nk.classList.toggle('hidden', isK);
+      if ($('#nonKitchenRoomLbl')) $('#nonKitchenRoomLbl').textContent = rObj.name;
+    }
   }
 
   function syncToolbar() {
@@ -858,10 +1168,11 @@
       engine.setScene(state.cfg, {
         lighting: state.lighting, wallMode: state.wallMode, decor: state.decor,
         pins: state.pins, dims: state.dims, oldMode: false,
-        room: r, layout: state.layout, keepFlags: getKeepFlags(p),
+        room: r, roomType: state.roomType, layout: state.layout, keepFlags: getKeepFlags(p),
         openState: state.openState, selectedItem: state.selectedItem
       });
     }
+    renderAdvisor();
     if (!isCustom || beforeRendered) refreshScanImages(false);
   }
 
@@ -1010,7 +1321,7 @@
   function downloadJSON() {
     const p = getActiveProject(), r = getActiveRoom();
     const name = ($('#clientName')?.value || '').trim() || p.title;
-    const est = CAT.computeEstimate(state.cfg, r, { ...state.estimateInc, chairCount: getChairCount() });
+    const est = CAT.computeEstimate(state.cfg, r, getEstOpts());
     const out = { project: name, date: new Date().toISOString().slice(0, 10), style: state.styleId, config: state.cfg, layout: state.layout, room: r, estimate: est, userProject: { ...p, title: name, room: r, styleId: state.styleId, savedCfg: state.cfg, savedLayout: state.layout } };
     const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -1037,6 +1348,12 @@
     initSteps();
     initFAQ();
     initUploadForm();
+    initCityJourney();
+    initAptPlanner();
+    initAdvisor();
+    renderModeGrid();
+    renderTierGrid();
+    renderRoomGrid();
     renderCatalog();
     renderVariantsTray();
 
@@ -1169,6 +1486,7 @@
       });
     });
     $('#btnResetRoom')?.addEventListener('click', () => { state.roomOverride = null; state.layout = CAT.cloneDefaultLayout(); syncAll(); toast('Восстановлен образец 2.85 × 3.65 × 2.58 м'); });
+    $('#btnBackToKitchen')?.addEventListener('click', () => switchRoomType('kitchen', null, false));
 
     // Custom wallpaper & facade uploads
     $('#customWallFile')?.addEventListener('change', async e => {
@@ -1203,7 +1521,7 @@
     $('#btnShot')?.addEventListener('click', downloadPNG);
     $('#btnExportObj')?.addEventListener('click', () => { if (engine) { engine.exportOBJ(`fasad-${state.styleId}.obj`); toast('Экспортирован .OBJ'); } });
     $('#btnExportObjFoot')?.addEventListener('click', () => { if (engine) { engine.exportOBJ(`fasad-${state.styleId}.obj`); toast('Экспортирован .OBJ'); } });
-    $('#btnResetStyle')?.addEventListener('click', () => { state.layout = CAT.cloneDefaultLayout(); state.roomOverride = null; applyStyle('scandi_bw', false); toast('Возвращён исходный образец кухни'); });
+    $('#btnResetStyle')?.addEventListener('click', () => { state.roomType = 'kitchen'; state.layout = CAT.cloneDefaultLayout(); state.roomOverride = null; renderRoomGrid(); applyStyle('scandi_bw', false); toast('Возвращён исходный образец кухни'); });
     $('#btnSaveJSON')?.addEventListener('click', downloadJSON);
     $('#btnCopyLink')?.addEventListener('click', copyLink);
     $('#btnSaveOBJ')?.addEventListener('click', () => { if (engine) { engine.exportOBJ(`fasad-${state.styleId}.obj`); toast('Экспортирован .OBJ'); } });

@@ -580,6 +580,32 @@ window.KITCHEN_3D = (() => {
           this.addBox({ group: grp, color: lighter, rough: rgh, tex }, 0.14, 0.42, 0.01, 0.30, 0.84, 0.70);
           this.addBox({ group: grp, color: cushRGB, rough: rgh, tex }, 0.04, 0.42, -0.46, 0.14, 0.68, -0.18);
           this.addBox({ group: grp, color: cushRGB, rough: rgh, tex }, 0.04, 0.42, 0.18, 0.14, 0.68, 0.46);
+        } else if (modelId === 'modular_island') {
+          // Showroom puffy deep modular island sofa + matching ottoman!
+          this.addShadow(-0.56, -0.96, 0.46, 0.96, 0.70);
+          this.addBox({ group: grp, color: [0.09, 0.09, 0.11], rough: 0.55 }, -0.36, 0, -0.86, 0.38, 0.06, 0.86);
+          [-0.58, 0, 0.58].forEach(sz => {
+            this.addBox({ group: grp, color: sofaRGB, rough: rgh, tex }, -0.44, 0.06, sz - 0.295, 0.39, 0.32, sz + 0.295);
+            this.addBox({ group: grp, color: lighter, rough: rgh, tex }, -0.45, 0.32, sz - 0.285, 0.24, 0.46, sz + 0.285);
+            this.addBox({ group: grp, color: sofaRGB, rough: rgh, tex }, 0.18, 0.32, sz - 0.285, 0.40, 0.78, sz + 0.285);
+          });
+          // Detached plush corner pouf
+          this.addBox({ group: grp, color: sofaRGB, rough: rgh, tex }, -0.86, 0.06, 0.30, -0.46, 0.32, 0.88);
+          this.addBox({ group: grp, color: lighter, rough: rgh, tex }, -0.87, 0.32, 0.31, -0.47, 0.44, 0.87);
+          this.addBox({ group: grp, color: cushRGB, rough: rgh, tex }, -0.02, 0.46, -0.54, 0.14, 0.72, -0.22);
+          this.addBox({ group: grp, color: cushRGB, rough: rgh, tex }, -0.02, 0.46, 0.24, 0.14, 0.72, 0.54);
+        } else if (modelId === 'daybed') {
+          // Airy minimalist lounge daybed with bolster cushions!
+          this.addShadow(-0.36, -0.88, 0.36, 0.88, 0.52, true);
+          [[-0.24, -0.74], [0.24, -0.74], [-0.24, 0.74], [0.24, 0.74]].forEach(([lx, lz]) => {
+            this.addCylinder({ group: grp, color: wood, rough: 0.46, tex: 'oak_warm' }, lx, 0.13, lz, 0.020, 0.013, 0.26, 8, 'y');
+          });
+          this.addBox({ group: grp, color: wood, rough: 0.48, tex: 'oak_warm' }, -0.31, 0.26, -0.82, 0.31, 0.31, 0.82);
+          this.addBox({ group: grp, color: sofaRGB, rough: rgh, tex }, -0.32, 0.31, -0.80, 0.32, 0.45, 0.80);
+          // Cylindrical bolsters on both ends + low rear rail cushion
+          this.addCylinder({ group: grp, color: cushRGB, rough: rgh, tex }, 0, 0.53, -0.68, 0.095, 0.095, 0.58, 12, 'x');
+          this.addCylinder({ group: grp, color: cushRGB, rough: rgh, tex }, 0, 0.53, 0.68, 0.095, 0.095, 0.58, 12, 'x');
+          this.addBox({ group: grp, color: lighter, rough: rgh, tex }, 0.16, 0.45, -0.56, 0.31, 0.70, 0.56);
         } else {
           // 'straight' — faithful sample kitchen sofa
           this.addShadow(-0.43, -0.83, 0.37, 0.87, 0.66);
@@ -678,6 +704,7 @@ window.KITCHEN_3D = (() => {
     const isCozy = lightMode === 'cozy';
     const showDecor = opts.decor !== false;
     const room = opts.room || DEFAULT_ROOM;
+    const roomType = isOld ? 'kitchen' : (opts.roomType || 'kitchen');
     const W = room.W, H = room.H, L = room.L;
     const layout = opts.layout || CAT.cloneDefaultLayout();
     const items = layout.items || CAT.cloneDefaultLayout().items;
@@ -842,6 +869,206 @@ window.KITCHEN_3D = (() => {
           Math.max(bx, bx - tx * 0.09) + 0.01, 0.982, Math.max(bz, bz - tz * 0.09) + 0.01);
       });
       sb.setAnim(null);
+    }
+
+    // Reusable 14-fixture pendant helper (used by ALL 5 room types!)
+    const drawPendant = (px, pz, pendId) => {
+      const emit = isDay ? [0.20, 0.20, 0.18] : (isCozy ? [1.0, 0.78, 0.48] : (isBright ? [1.0, 0.98, 0.95] : [1.0, 0.88, 0.68]));
+      sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: [0.09, 0.09, 0.10], rough: 0.35, metal: 0.6 }, px, H - 0.02, pz, 0.08, 0.08, 0.04, 14, 'y');
+      if (pendId === 'old_green') {
+        sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: [0.4, 0.4, 0.4], rough: 0.5 }, px, H - 0.32, pz, 0.008, 0.008, 0.62, 8, 'y');
+        sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: [0.68, 0.84, 0.65], emissive: [0.22, 0.34, 0.20], rough: 0.25, opacity: 0.85 }, px, 1.92, pz, 0.06, 0.28, 0.12, 18, 'y');
+        sb.addSphere({ group: 'Lighting', wallTag: 'ceiling', color: [1, 0.97, 0.9], emissive: [0.95, 0.9, 0.72] }, px, 1.88, pz, 0.055, 0.055, 0.055, 8, 10);
+      } else if (pendId === 'ring_black' || pendId === 'ring_brass') {
+        const rCol = pendId === 'ring_brass' ? [0.76, 0.60, 0.32] : [0.09, 0.09, 0.11];
+        sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: rCol, rough: 0.4 }, px - 0.25, H - 0.36, pz - 0.25, 0.004, 0.004, 0.70, 6, 'y');
+        sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: rCol, rough: 0.4 }, px + 0.25, H - 0.36, pz + 0.25, 0.004, 0.004, 0.70, 6, 'y');
+        sb.addTorus({ group: 'Lighting', wallTag: 'ceiling', color: rCol, rough: 0.24, metal: pendId === 'ring_brass' ? 0.88 : 0.6 }, px, 1.88, pz, 0.34, 0.018, 32, 10);
+        sb.addTorus({ group: 'Lighting', wallTag: 'ceiling', color: [1, 0.96, 0.88], emissive: emit, rough: 0.2 }, px, 1.862, pz, 0.34, 0.011, 32, 8);
+      } else if (pendId === 'double_rings') {
+        const rCol = [0.14, 0.15, 0.17];
+        [[-0.32, -0.10], [0.32, 0.10], [0, -0.22], [0, 0.22]].forEach(([dx, dz]) => {
+          sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: rCol, rough: 0.4 }, px + dx, H - 0.35, pz + dz, 0.004, 0.004, 0.72, 6, 'y');
+        });
+        sb.addTorus({ group: 'Lighting', wallTag: 'ceiling', color: rCol, rough: 0.26, metal: 0.7 }, px, 1.98, pz, 0.38, 0.017, 32, 10, 0.10, -0.06);
+        sb.addTorus({ group: 'Lighting', wallTag: 'ceiling', color: [1, 0.96, 0.88], emissive: emit, rough: 0.2 }, px, 1.964, pz, 0.38, 0.010, 32, 8, 0.10, -0.06);
+        sb.addTorus({ group: 'Lighting', wallTag: 'ceiling', color: [0.76, 0.60, 0.32], rough: 0.24, metal: 0.88 }, px, 1.80, pz, 0.25, 0.016, 28, 10, -0.14, 0.10);
+        sb.addTorus({ group: 'Lighting', wallTag: 'ceiling', color: [1, 0.96, 0.88], emissive: emit, rough: 0.2 }, px, 1.785, pz, 0.25, 0.010, 28, 8, -0.14, 0.10);
+      } else if (pendId === 'globes') {
+        sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: [0.09, 0.09, 0.10], rough: 0.3, metal: 0.7 }, px, H - 0.32, pz, 0.009, 0.009, 0.64, 8, 'y');
+        sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: [0.09, 0.09, 0.10], rough: 0.3, metal: 0.7 }, px, 1.94, pz, 0.009, 0.009, 0.78, 8, 'z');
+        [-0.37, 0, 0.37].forEach(dz => sb.addSphere({ group: 'Lighting', wallTag: 'ceiling', color: [1, 0.97, 0.92], emissive: emit, rough: 0.15 }, px, 1.90, pz + dz, 0.092, 0.092, 0.092, 10, 14));
+      } else if (pendId === 'molecule') {
+        const brass = [0.78, 0.62, 0.34];
+        sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: brass, metal: 0.88, rough: 0.22 }, px, H - 0.30, pz, 0.010, 0.010, 0.60, 8, 'y');
+        sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: brass, metal: 0.88, rough: 0.22 }, px, 1.98, pz, 0.008, 0.008, 0.88, 8, 'z');
+        sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: brass, metal: 0.88, rough: 0.22 }, px, 1.92, pz, 0.008, 0.008, 0.68, 8, 'x');
+        [[0, 0, -0.44], [0, 0, 0.44], [-0.34, -0.06, 0], [0.34, -0.06, 0], [-0.18, 0.08, -0.22], [0.18, 0.08, 0.22]].forEach(([dx, dy, dz]) => {
+          sb.addSphere({ group: 'Lighting', wallTag: 'ceiling', color: [1, 0.97, 0.92], emissive: emit, rough: 0.14 }, px + dx, 1.96 + dy, pz + dz, 0.072, 0.072, 0.072, 8, 12);
+        });
+      } else if (pendId === 'linear') {
+        sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: [0.1, 0.1, 0.12], rough: 0.4 }, px, H - 0.34, pz - 0.36, 0.004, 0.004, 0.68, 6, 'y');
+        sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: [0.1, 0.1, 0.12], rough: 0.4 }, px, H - 0.34, pz + 0.36, 0.004, 0.004, 0.68, 6, 'y');
+        sb.addBox({ group: 'Lighting', wallTag: 'ceiling', color: [0.09, 0.09, 0.11], rough: 0.35, metal: 0.6 }, px - 0.025, 1.88, pz - 0.50, px + 0.025, 1.92, pz + 0.50);
+        sb.addBox({ group: 'Lighting', wallTag: 'ceiling', color: [1, 0.96, 0.88], emissive: emit, rough: 0.2 }, px - 0.018, 1.872, pz - 0.48, px + 0.018, 1.882, pz + 0.48);
+      } else if (pendId === 'domes_brass') {
+        [-0.28, 0.28].forEach(dz => {
+          sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: [0.09, 0.09, 0.10], rough: 0.4 }, px, H - 0.36, pz + dz, 0.004, 0.004, 0.72, 6, 'y');
+          sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: [0.11, 0.11, 0.13], rough: 0.32, metal: 0.45 }, px, 1.92, pz + dz, 0.032, 0.19, 0.16, 18, 'y');
+          sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: [0.85, 0.68, 0.36], emissive: emit.map(v => v * 0.45), rough: 0.26, metal: 0.8 }, px, 1.842, pz + dz, 0.175, 0.185, 0.012, 18, 'y');
+        });
+      } else if (pendId === 'wave_led') {
+        sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: [0.14, 0.15, 0.17], rough: 0.4 }, px, H - 0.34, pz - 0.34, 0.004, 0.004, 0.68, 6, 'y');
+        sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: [0.14, 0.15, 0.17], rough: 0.4 }, px, H - 0.34, pz + 0.34, 0.004, 0.004, 0.68, 6, 'y');
+        for (let i = 0; i < 14; i++) {
+          const z0 = pz - 0.56 + i * 0.08, y0 = 1.92 + Math.sin(i * 0.65) * 0.075;
+          sb.addBox({ group: 'Lighting', wallTag: 'ceiling', color: [0.14, 0.15, 0.17], rough: 0.3, metal: 0.65 }, px - 0.022, y0, z0, px + 0.022, y0 + 0.026, z0 + 0.088);
+          sb.addBox({ group: 'Lighting', wallTag: 'ceiling', color: [1, 0.96, 0.88], emissive: emit, rough: 0.2 }, px - 0.016, y0 - 0.008, z0, px + 0.016, y0 + 0.002, z0 + 0.088);
+        }
+      } else if (pendId === 'track_system') {
+        sb.addBox({ group: 'Lighting', wallTag: 'ceiling', color: [0.08, 0.08, 0.10], rough: 0.35, metal: 0.6 }, px - 0.03, H - 0.045, pz - 0.95, px + 0.03, H - 0.002, pz + 0.95);
+        [-0.70, -0.24, 0.24, 0.70].forEach((dz, i) => {
+          sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: [0.10, 0.10, 0.12], rough: 0.30, metal: 0.65 }, px + (i % 2 === 0 ? -0.05 : 0.05), H - 0.11, pz + dz, 0.028, 0.030, 0.11, 12, 'y');
+          sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: [1, 0.96, 0.88], emissive: emit, rough: 0.2 }, px + (i % 2 === 0 ? -0.05 : 0.05), H - 0.166, pz + dz, 0.022, 0.022, 0.008, 12, 'y');
+        });
+      } else if (pendId === 'rattan') {
+        sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: [0.12, 0.11, 0.10], rough: 0.5 }, px, H - 0.32, pz, 0.006, 0.006, 0.64, 6, 'y');
+        sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', tex: 'rattan', color: [1, 1, 1], rough: 0.78, doubleSided: true }, px, 1.94, pz, 0.24, 0.32, 0.22, 22, 'y');
+        sb.addSphere({ group: 'Lighting', wallTag: 'ceiling', color: [1, 0.94, 0.82], emissive: emit, rough: 0.2 }, px, 1.90, pz, 0.068, 0.068, 0.068, 8, 10);
+      } else if (pendId === 'ceiling_flush') {
+        sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: [0.14, 0.14, 0.16], rough: 0.4 }, px, H - 0.045, pz, 0.26, 0.26, 0.055, 24, 'y');
+        sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: [1, 0.97, 0.92], emissive: emit, rough: 0.2 }, px, H - 0.074, pz, 0.23, 0.23, 0.012, 24, 'y');
+      } else if (pendId === 'crystal_cascade') {
+        // Luxury cascading crystal drops spiral!
+        sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: [0.82, 0.68, 0.38], metal: 0.88, rough: 0.2 }, px, H - 0.03, pz, 0.28, 0.28, 0.03, 24, 'y');
+        for (let i = 0; i < 9; i++) {
+          const a = (i / 9) * Math.PI * 2, rad = 0.10 + (i % 3) * 0.075;
+          const dy = 1.76 + (i % 4) * 0.11;
+          const cx2 = px + Math.cos(a) * rad, cz2 = pz + Math.sin(a) * rad;
+          sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: [0.85, 0.72, 0.42], metal: 0.9, rough: 0.2 }, cx2, (H + dy) * 0.5, cz2, 0.002, 0.002, H - dy, 4, 'y');
+          sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: [0.95, 0.98, 1.0], emissive: emit.map(v => v * 0.85), opacity: 0.82, rough: 0.08 }, cx2, dy, cz2, 0.018, 0.028, 0.13, 8, 'y');
+        }
+      } else if (pendId === 'arch_led') {
+        // Floating brushed-brass LED halo arc!
+        const brass = [0.80, 0.65, 0.36];
+        sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: brass, metal: 0.86, rough: 0.24 }, px, H - 0.34, pz - 0.42, 0.004, 0.004, 0.68, 6, 'y');
+        sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: brass, metal: 0.86, rough: 0.24 }, px, H - 0.34, pz + 0.42, 0.004, 0.004, 0.68, 6, 'y');
+        sb.addTorus({ group: 'Lighting', wallTag: 'ceiling', color: brass, metal: 0.86, rough: 0.22 }, px, 1.94, pz, 0.42, 0.016, 30, 10, Math.PI * 0.5, 0);
+        sb.addTorus({ group: 'Lighting', wallTag: 'ceiling', color: [1, 0.96, 0.88], emissive: emit, rough: 0.2 }, px, 1.92, pz, 0.40, 0.010, 30, 8, Math.PI * 0.5, 0);
+      } else {
+        [-0.30, 0, 0.30].forEach((dz, i) => {
+          const y = i === 1 ? 1.84 : 1.94;
+          sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: [0.09, 0.09, 0.1], rough: 0.4 }, px, (H + y) * 0.5, pz + dz, 0.004, 0.004, H - y, 6, 'y');
+          sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: i === 1 ? [0.11, 0.11, 0.13] : [0.95, 0.95, 0.94], rough: 0.30 }, px, y + 0.06, pz + dz, 0.036, 0.115, 0.12, 16, 'y');
+          sb.addSphere({ group: 'Lighting', wallTag: 'ceiling', color: [1, 0.96, 0.88], emissive: emit, rough: 0.2 }, px, y, pz + dz, 0.045, 0.04, 0.045, 8, 10);
+        });
+      }
+    };
+
+    // ------------------- NON-KITCHEN 3D ROOMS (Living, Bedroom, Bathroom, Hallway!) -------------------
+    if (roomType !== 'kitchen') {
+      const sofaRGB = hex(cfg.sofaHex || '#25272c');
+      const cushRGB = hex(cfg.cushionHex || '#efefef');
+      const sofaModel = cfg.sofaModel || 'straight';
+      const sofaFabric = CAT.SOFA_FABRICS[cfg.sofaFabric] || CAT.SOFA_FABRICS.velour;
+      const pendId = cfg.pendant || 'ring_black';
+
+      if (roomType === 'living') {
+        // Cozy area rug
+        sb.addBox({ group: 'Room_Decor', color: cushRGB.map(v => v * 0.92), rough: 0.96, tex: 'fabric' }, W * 0.22, 0.003, L * 0.22, W * 0.82, 0.014, L * 0.78);
+        // Any of the 9 sofa models!
+        sb.addSofa(W - 0.72, L * 0.48, 0, sofaModel, sofaRGB, cushRGB, sofaFabric, showDecor);
+        // Designer Coffee Table (Calacatta / oak)
+        sb.addShadow(W * 0.38, L * 0.38, W * 0.62, L * 0.62, 0.56, true);
+        sb.addCylinder({ group: 'Coffee_Table', tex: counter.tex, color: [1, 1, 1], rough: 0.24 }, W * 0.48, 0.38, L * 0.48, 0.44, 0.44, 0.036, 24, 'y');
+        sb.addCylinder({ group: 'Coffee_Table', color: [0.12, 0.12, 0.14], metal: 0.6, rough: 0.32 }, W * 0.48, 0.19, L * 0.48, 0.08, 0.14, 0.36, 16, 'y');
+        // Media console + wide TV on left wall!
+        sb.addBox({ group: 'TV_Console', color: lowerRGB, rough: 0.44 }, 0.02, 0.26, L * 0.24, 0.46, 0.60, L * 0.74);
+        sb.addBox({ group: 'TV_Console', tex: counter.tex, color: [1, 1, 1], rough: 0.26 }, 0.02, 0.60, L * 0.23, 0.48, 0.635, L * 0.75);
+        sb.addBox({ group: 'Kept_White_TV', wallTag: 'left', color: [0.09, 0.09, 0.11], rough: 0.24 }, 0.04, 0.92, L * 0.30, 0.08, 1.72, L * 0.68);
+        sb.addBox({ group: 'Kept_White_TV', wallTag: 'left', tex: 'tv_screen', color: [1, 1, 1], rough: 0.10, fitUV: true, faces: '+x' }, 0.08, 0.95, L * 0.315, 0.085, 1.69, L * 0.665);
+        // Vertical 3D slats behind TV
+        sb.addBox({ group: 'Wall_Slats', wallTag: 'left', tex: 'wp_slats_wood', color: [1, 1, 1], rough: 0.55, uvScale: 1.4 }, 0.002, 0.08, L * 0.18, 0.032, H - 0.02, L * 0.80);
+        // Tall bookshelf & floor lamp & plant
+        sb.addBox({ group: 'Bookshelf', color: lowerRGB, rough: 0.48 }, 0.02, 0, 0.24, 0.40, 2.18, 0.86);
+        [0.45, 0.90, 1.35, 1.80].forEach(sy => sb.addBox({ group: 'Bookshelf', tex: 'oak_warm', color: [1, 1, 1], rough: 0.5 }, 0.04, sy, 0.26, 0.39, sy + 0.025, 0.84));
+        sb.addCylinder({ group: 'Floor_Lamp', color: [0.12, 0.12, 0.14], metal: 0.7, rough: 0.3 }, W - 0.42, 0.85, L - 0.60, 0.016, 0.016, 1.65, 10, 'y');
+        sb.addSphere({ group: 'Floor_Lamp', color: [1, 0.95, 0.82], emissive: [0.95, 0.82, 0.58], rough: 0.2 }, W - 0.42, 1.68, L - 0.60, 0.14, 0.14, 0.14, 10, 12);
+        sb.addPlant(W - 0.42, 0, 0.52, 1.5, [0.16, 0.16, 0.18]);
+        sb.pins = [{ pos: [W - 0.72, 1.0, L * 0.48], text: 'Диван', cls: 'pin-new' }, { pos: [0.35, 1.35, L * 0.49], text: 'ТВ-зона + рейки', cls: 'pin-new' }];
+      } else if (roomType === 'bedroom') {
+        // Rug + King-size upholstered bed!
+        sb.addBox({ group: 'Room_Decor', color: cushRGB.map(v => v * 0.92), rough: 0.96, tex: 'fabric' }, W * 0.16, 0.003, L * 0.18, W * 0.88, 0.014, L * 0.72);
+        const bx = W * 0.52, bz = L * 0.40;
+        sb.addShadow(bx - 1.0, bz - 1.08, bx + 1.0, bz + 1.08, 0.58, true);
+        // Bed frame & tall headboard
+        sb.addBox({ group: 'Bed', color: sofaRGB, rough: 0.88, tex: sofaFabric.tex }, bx - 0.90, 0.08, bz - 1.04, bx + 0.90, 0.36, bz + 0.98);
+        sb.addBox({ group: 'Bed', color: sofaRGB, rough: 0.90, tex: sofaFabric.tex }, bx - 0.98, 0.08, bz - 1.08, bx + 0.98, 1.18, bz - 0.94);
+        // Crisp mattress + blanket throw + pillows
+        sb.addBox({ group: 'Bed', color: [0.96, 0.96, 0.95], rough: 0.85, tex: 'fabric' }, bx - 0.84, 0.36, bz - 0.92, bx + 0.84, 0.58, bz + 0.92);
+        sb.addBox({ group: 'Bed', color: cushRGB, rough: 0.92, tex: 'fabric' }, bx - 0.86, 0.38, bz + 0.18, bx + 0.86, 0.60, bz + 0.94);
+        [-0.42, 0.42].forEach(dx => sb.addBox({ group: 'Bed', color: [0.98, 0.98, 0.97], rough: 0.9 }, bx + dx - 0.32, 0.58, bz - 0.84, bx + dx + 0.32, 0.74, bz - 0.42));
+        // Nightstands + warm bedside lamps
+        [-1.18, 1.18].forEach(dx => {
+          sb.addBox({ group: 'Nightstand', color: lowerRGB, rough: 0.46 }, bx + dx - 0.22, 0.18, bz - 0.94, bx + dx + 0.22, 0.50, bz - 0.54);
+          sb.addCylinder({ group: 'Nightstand', color: [1, 0.95, 0.82], emissive: [0.9, 0.75, 0.5], rough: 0.3 }, bx + dx, 0.64, bz - 0.74, 0.09, 0.12, 0.18, 12, 'y');
+        });
+        // Floor-to-ceiling wardrobe with animated swinging doors (`key: 'upper'`)!
+        sb.addHit('upper', 'open', 'Шкаф-купе (открыть)', 0, 0.05, 0.30, 0.64, H - 0.06, 2.20);
+        sb.addBox({ group: 'Wardrobe', color: [0.92, 0.91, 0.89], rough: 0.6 }, 0, 0.05, 0.30, 0.56, H - 0.06, 0.34);
+        sb.addBox({ group: 'Wardrobe', color: [0.92, 0.91, 0.89], rough: 0.6 }, 0, 0.05, 2.16, 0.56, H - 0.06, 2.20);
+        sb.addBox({ group: 'Wardrobe', color: [0.90, 0.89, 0.87], rough: 0.6 }, 0, 0.05, 0.30, 0.04, H - 0.06, 2.20);
+        [0.6, 1.1, 1.6, 2.0].forEach(sy => sb.addBox({ group: 'Wardrobe', tex: 'oak_warm', color: [1, 1, 1], rough: 0.5 }, 0.04, sy, 0.34, 0.54, sy + 0.025, 2.16));
+        sb.addDoorX(doorInfo, 0.56, 0.06, 0.30, H - 0.06, 1.24, 'upper_right', handleInfo, { key: 'upper', type: 'rotY', pivot: [0.57, 0.06, 0.31], angle: 1.35 });
+        sb.addDoorX(doorInfo, 0.56, 0.06, 1.24, H - 0.06, 2.20, 'upper_left', handleInfo, { key: 'upper', type: 'rotY', pivot: [0.57, 0.06, 2.19], angle: -1.35 });
+        sb.pins = [{ pos: [bx, 0.95, bz], text: 'Кровать', cls: 'pin-new' }, { pos: [0.55, 1.4, 1.25], text: 'Шкаф (открыть)', cls: 'pin-free' }];
+      } else if (roomType === 'bathroom') {
+        // Freestanding spa bathtub along back wall
+        sb.addBox({ group: 'Bathtub', color: [0.96, 0.96, 0.96], rough: 0.16 }, 0.18, 0, 0.18, 1.68, 0.58, 0.86);
+        sb.addBox({ group: 'Bathtub', color: [0.80, 0.92, 0.98], rough: 0.08, opacity: 0.72 }, 0.28, 0.44, 0.28, 1.58, 0.59, 0.76);
+        // Glass shower screen
+        sb.addBox({ group: 'Shower', color: [0.85, 0.93, 0.98], opacity: 0.26, rough: 0.08, noDepthWrite: true }, 0.88, 0, 1.05, 0.91, 2.08, 1.88);
+        sb.addBox({ group: 'Shower', color: [0.10, 0.10, 0.12], metal: 0.75, rough: 0.28 }, 0.87, 0, 1.04, 0.92, 2.10, 1.07);
+        // Floating vanity with countertop, basin & LED backlit mirror!
+        sb.addHit('sink_cab', 'open', 'Тумба (открыть)', 0.02, 0.36, 1.05, 0.56, 0.84, 2.00);
+        sb.addBox({ group: 'Vanity', color: lowerRGB, rough: 0.42 }, 0.02, 0.36, 1.05, 0.48, 0.82, 2.00);
+        sb.addBox({ group: 'Vanity', tex: counter.tex, color: [1, 1, 1], rough: 0.22 }, 0.02, 0.82, 1.03, 0.52, 0.86, 2.02);
+        sb.addCylinder({ group: 'Vanity', color: [0.96, 0.96, 0.95], rough: 0.18 }, 0.28, 0.91, 1.52, 0.22, 0.18, 0.11, 20, 'y');
+        sb.addFaucet(0.09, 0.86, 1.52, hex(sink.faucet), sink.fMetal, sink.fRough, 1);
+        sb.addDoorX(doorInfo, 0.48, 0.36, 1.05, 0.82, 1.52, 'lower_right', handleInfo, { key: 'sink_cab', type: 'rotY', pivot: [0.49, 0.36, 1.06], angle: 1.35 });
+        sb.addDoorX(doorInfo, 0.48, 0.36, 1.52, 0.82, 2.00, 'lower_left', handleInfo, { key: 'sink_cab', type: 'rotY', pivot: [0.49, 0.36, 1.99], angle: -1.35 });
+        // Backlit round mirror
+        sb.addCylinder({ group: 'Mirror', color: [1, 0.95, 0.82], emissive: [0.95, 0.88, 0.68], rough: 0.2 }, 0.015, 1.48, 1.52, 0.40, 0.40, 0.02, 28, 'x');
+        sb.addCylinder({ group: 'Mirror', color: [0.80, 0.86, 0.90], metal: 0.92, rough: 0.08 }, 0.030, 1.48, 1.52, 0.37, 0.37, 0.018, 28, 'x');
+        // Wall-hung toilet + heated towel rail
+        sb.addBox({ group: 'Toilet', color: [0.96, 0.96, 0.96], rough: 0.18 }, W - 0.56, 0.24, 1.15, W - 0.02, 0.46, 1.54);
+        sb.addBox({ group: 'TowelRail', color: [0.10, 0.10, 0.12], metal: 0.78, rough: 0.28 }, W - 0.08, 0.92, 0.30, W - 0.02, 1.82, 0.78);
+        sb.pins = [{ pos: [0.90, 0.70, 0.52], text: 'Ванна', cls: 'pin-new' }, { pos: [0.32, 1.48, 1.52], text: 'Зеркало LED', cls: 'pin-keep' }];
+      } else {
+        // Hallway: floor-to-ceiling wardrobe + bench + mirror + console!
+        sb.addHit('upper', 'open', 'Шкаф прихожей (открыть)', 0, 0.05, 0.22, 0.62, H - 0.06, 2.30);
+        sb.addBox({ group: 'Wardrobe', color: [0.90, 0.89, 0.87], rough: 0.6 }, 0, 0.05, 0.22, 0.04, H - 0.06, 2.30);
+        sb.addBox({ group: 'Wardrobe', color: lowerRGB, rough: 0.48 }, 0, 0.05, 0.22, 0.54, H - 0.06, 0.25);
+        sb.addBox({ group: 'Wardrobe', color: lowerRGB, rough: 0.48 }, 0, 0.05, 2.27, 0.54, H - 0.06, 2.30);
+        sb.addDoorX(doorInfo, 0.54, 0.06, 0.22, H - 0.06, 1.26, 'upper_right', handleInfo, { key: 'upper', type: 'rotY', pivot: [0.55, 0.06, 0.23], angle: 1.35 });
+        sb.addDoorX(doorInfo, 0.54, 0.06, 1.26, H - 0.06, 2.30, 'upper_left', handleInfo, { key: 'upper', type: 'rotY', pivot: [0.55, 0.06, 2.29], angle: -1.35 });
+        // Upholstered bench
+        sb.addBox({ group: 'Bench', color: sofaRGB, rough: 0.90, tex: sofaFabric.tex }, W - 0.48, 0.34, 0.80, W - 0.04, 0.48, 1.78);
+        [0.86, 1.72].forEach(bz => sb.addCylinder({ group: 'Bench', color: [0.11, 0.11, 0.13], metal: 0.6, rough: 0.3 }, W - 0.26, 0.17, bz, 0.018, 0.012, 0.34, 8, 'y'));
+        // Tall backlit mirror + slats behind bench
+        sb.addBox({ group: 'Hall_Mirror', wallTag: 'right', tex: 'wp_slats_wood', color: [1, 1, 1], rough: 0.55, uvScale: 1.4 }, W - 0.032, 0.08, 0.62, W - 0.002, H - 0.04, 1.98);
+        sb.addBox({ group: 'Hall_Mirror', wallTag: 'right', color: [0.82, 0.88, 0.92], metal: 0.92, rough: 0.08 }, W - 0.04, 0.20, 2.08, W - 0.01, 2.05, 2.78);
+        sb.addPlant(W - 0.28, 0, 0.34, 1.15, [0.14, 0.14, 0.16]);
+        sb.pins = [{ pos: [0.55, 1.35, 1.26], text: 'Шкаф (открыть)', cls: 'pin-free' }, { pos: [W - 0.26, 0.60, 1.30], text: 'Банкетка', cls: 'pin-new' }];
+      }
+
+      drawPendant(W * 0.5, L * 0.48, pendId);
+      sb.dims = [
+        { pos: [0.25, 0.08, L * 0.5], text: `${L.toFixed(2)} м` },
+        { pos: [W * 0.5, 0.08, 0.16], text: `${W.toFixed(2)} м` },
+        { pos: [W - 0.15, H * 0.5, 0.12], text: `H ${H.toFixed(2)} м` }
+      ];
+      return sb;
     }
 
     // ------------------- B. MOVABLE KEPT ITEMS (Bosch Fridge, Table, TV, Plant) -------------------
@@ -1494,88 +1721,11 @@ window.KITCHEN_3D = (() => {
     }
     sb.setMirror(false);
 
-    // ------------------- G. 12 DISTINCT 3D LIGHT FIXTURES -------------------
+    // ------------------- G. 14 DISTINCT 3D LIGHT FIXTURES -------------------
     const pIt = items.pendant || { x: tableIt.x, z: tableIt.z, visible: true };
     const px = pIt.x, pz = pIt.z;
-    const emit = isDay ? [0.20, 0.20, 0.18] : (isCozy ? [1.0, 0.78, 0.48] : (isBright ? [1.0, 0.98, 0.95] : [1.0, 0.88, 0.68]));
     const pend = isOld ? 'old_green' : (cfg.pendant || 'ring_black');
-    if (pIt.visible !== false) {
-      sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: [0.09, 0.09, 0.10], rough: 0.35, metal: 0.6 }, px, H - 0.02, pz, 0.08, 0.08, 0.04, 14, 'y');
-
-      if (pend === 'old_green') {
-        sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: [0.4, 0.4, 0.4], rough: 0.5 }, px, H - 0.32, pz, 0.008, 0.008, 0.62, 8, 'y');
-        sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: [0.68, 0.84, 0.65], emissive: [0.22, 0.34, 0.20], rough: 0.25, opacity: 0.85 }, px, 1.92, pz, 0.06, 0.28, 0.12, 18, 'y');
-        sb.addSphere({ group: 'Lighting', wallTag: 'ceiling', color: [1, 0.97, 0.9], emissive: [0.95, 0.9, 0.72] }, px, 1.88, pz, 0.055, 0.055, 0.055, 8, 10);
-      } else if (pend === 'ring_black' || pend === 'ring_brass') {
-        const rCol = pend === 'ring_brass' ? [0.76, 0.60, 0.32] : [0.09, 0.09, 0.11];
-        sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: rCol, rough: 0.4 }, px - 0.25, H - 0.36, pz - 0.25, 0.004, 0.004, 0.70, 6, 'y');
-        sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: rCol, rough: 0.4 }, px + 0.25, H - 0.36, pz + 0.25, 0.004, 0.004, 0.70, 6, 'y');
-        sb.addTorus({ group: 'Lighting', wallTag: 'ceiling', color: rCol, rough: 0.24, metal: pend === 'ring_brass' ? 0.88 : 0.6 }, px, 1.88, pz, 0.34, 0.018, 32, 10);
-        sb.addTorus({ group: 'Lighting', wallTag: 'ceiling', color: [1, 0.96, 0.88], emissive: emit, rough: 0.2 }, px, 1.862, pz, 0.34, 0.011, 32, 8);
-      } else if (pend === 'double_rings') {
-        const rCol = [0.14, 0.15, 0.17];
-        [[-0.32, -0.10], [0.32, 0.10], [0, -0.22], [0, 0.22]].forEach(([dx, dz]) => {
-          sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: rCol, rough: 0.4 }, px + dx, H - 0.35, pz + dz, 0.004, 0.004, 0.72, 6, 'y');
-        });
-        sb.addTorus({ group: 'Lighting', wallTag: 'ceiling', color: rCol, rough: 0.26, metal: 0.7 }, px, 1.98, pz, 0.38, 0.017, 32, 10, 0.10, -0.06);
-        sb.addTorus({ group: 'Lighting', wallTag: 'ceiling', color: [1, 0.96, 0.88], emissive: emit, rough: 0.2 }, px, 1.964, pz, 0.38, 0.010, 32, 8, 0.10, -0.06);
-        sb.addTorus({ group: 'Lighting', wallTag: 'ceiling', color: [0.76, 0.60, 0.32], rough: 0.24, metal: 0.88 }, px, 1.80, pz, 0.25, 0.016, 28, 10, -0.14, 0.10);
-        sb.addTorus({ group: 'Lighting', wallTag: 'ceiling', color: [1, 0.96, 0.88], emissive: emit, rough: 0.2 }, px, 1.785, pz, 0.25, 0.010, 28, 8, -0.14, 0.10);
-      } else if (pend === 'globes') {
-        sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: [0.09, 0.09, 0.10], rough: 0.3, metal: 0.7 }, px, H - 0.32, pz, 0.009, 0.009, 0.64, 8, 'y');
-        sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: [0.09, 0.09, 0.10], rough: 0.3, metal: 0.7 }, px, 1.94, pz, 0.009, 0.009, 0.78, 8, 'z');
-        [-0.37, 0, 0.37].forEach(dz => sb.addSphere({ group: 'Lighting', wallTag: 'ceiling', color: [1, 0.97, 0.92], emissive: emit, rough: 0.15 }, px, 1.90, pz + dz, 0.092, 0.092, 0.092, 10, 14));
-      } else if (pend === 'molecule') {
-        const brass = [0.78, 0.62, 0.34];
-        sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: brass, metal: 0.88, rough: 0.22 }, px, H - 0.30, pz, 0.010, 0.010, 0.60, 8, 'y');
-        sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: brass, metal: 0.88, rough: 0.22 }, px, 1.98, pz, 0.008, 0.008, 0.88, 8, 'z');
-        sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: brass, metal: 0.88, rough: 0.22 }, px, 1.92, pz, 0.008, 0.008, 0.68, 8, 'x');
-        [[0, 0, -0.44], [0, 0, 0.44], [-0.34, -0.06, 0], [0.34, -0.06, 0], [-0.18, 0.08, -0.22], [0.18, 0.08, 0.22]].forEach(([dx, dy, dz]) => {
-          sb.addSphere({ group: 'Lighting', wallTag: 'ceiling', color: [1, 0.97, 0.92], emissive: emit, rough: 0.14 }, px + dx, 1.96 + dy, pz + dz, 0.072, 0.072, 0.072, 8, 12);
-        });
-      } else if (pend === 'linear') {
-        sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: [0.1, 0.1, 0.12], rough: 0.4 }, px, H - 0.34, pz - 0.36, 0.004, 0.004, 0.68, 6, 'y');
-        sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: [0.1, 0.1, 0.12], rough: 0.4 }, px, H - 0.34, pz + 0.36, 0.004, 0.004, 0.68, 6, 'y');
-        sb.addBox({ group: 'Lighting', wallTag: 'ceiling', color: [0.09, 0.09, 0.11], rough: 0.35, metal: 0.6 }, px - 0.025, 1.88, pz - 0.50, px + 0.025, 1.92, pz + 0.50);
-        sb.addBox({ group: 'Lighting', wallTag: 'ceiling', color: [1, 0.96, 0.88], emissive: emit, rough: 0.2 }, px - 0.018, 1.872, pz - 0.48, px + 0.018, 1.882, pz + 0.48);
-      } else if (pend === 'domes_brass') {
-        [-0.28, 0.28].forEach(dz => {
-          sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: [0.09, 0.09, 0.10], rough: 0.4 }, px, H - 0.36, pz + dz, 0.004, 0.004, 0.72, 6, 'y');
-          sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: [0.11, 0.11, 0.13], rough: 0.32, metal: 0.45 }, px, 1.92, pz + dz, 0.032, 0.19, 0.16, 18, 'y');
-          sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: [0.85, 0.68, 0.36], emissive: emit.map(v => v * 0.45), rough: 0.26, metal: 0.8 }, px, 1.842, pz + dz, 0.175, 0.185, 0.012, 18, 'y');
-        });
-      } else if (pend === 'wave_led') {
-        sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: [0.14, 0.15, 0.17], rough: 0.4 }, px, H - 0.34, pz - 0.34, 0.004, 0.004, 0.68, 6, 'y');
-        sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: [0.14, 0.15, 0.17], rough: 0.4 }, px, H - 0.34, pz + 0.34, 0.004, 0.004, 0.68, 6, 'y');
-        for (let i = 0; i < 14; i++) {
-          const z0 = pz - 0.56 + i * 0.08, y0 = 1.92 + Math.sin(i * 0.65) * 0.075;
-          sb.addBox({ group: 'Lighting', wallTag: 'ceiling', color: [0.14, 0.15, 0.17], rough: 0.3, metal: 0.65 }, px - 0.022, y0, z0, px + 0.022, y0 + 0.026, z0 + 0.088);
-          sb.addBox({ group: 'Lighting', wallTag: 'ceiling', color: [1, 0.96, 0.88], emissive: emit, rough: 0.2 }, px - 0.016, y0 - 0.008, z0, px + 0.016, y0 + 0.002, z0 + 0.088);
-        }
-      } else if (pend === 'track_system') {
-        // Architectural black ceiling track with 4 aiming spot cylinders!
-        sb.addBox({ group: 'Lighting', wallTag: 'ceiling', color: [0.08, 0.08, 0.10], rough: 0.35, metal: 0.6 }, px - 0.03, H - 0.045, pz - 0.95, px + 0.03, H - 0.002, pz + 0.95);
-        [-0.70, -0.24, 0.24, 0.70].forEach((dz, i) => {
-          sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: [0.10, 0.10, 0.12], rough: 0.30, metal: 0.65 }, px + (i % 2 === 0 ? -0.05 : 0.05), H - 0.11, pz + dz, 0.028, 0.030, 0.11, 12, 'y');
-          sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: [1, 0.96, 0.88], emissive: emit, rough: 0.2 }, px + (i % 2 === 0 ? -0.05 : 0.05), H - 0.166, pz + dz, 0.022, 0.022, 0.008, 12, 'y');
-        });
-      } else if (pend === 'rattan') {
-        sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: [0.12, 0.11, 0.10], rough: 0.5 }, px, H - 0.32, pz, 0.006, 0.006, 0.64, 6, 'y');
-        sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', tex: 'rattan', color: [1, 1, 1], rough: 0.78, doubleSided: true }, px, 1.94, pz, 0.24, 0.32, 0.22, 22, 'y');
-        sb.addSphere({ group: 'Lighting', wallTag: 'ceiling', color: [1, 0.94, 0.82], emissive: emit, rough: 0.2 }, px, 1.90, pz, 0.068, 0.068, 0.068, 8, 10);
-      } else if (pend === 'ceiling_flush') {
-        sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: [0.14, 0.14, 0.16], rough: 0.4 }, px, H - 0.045, pz, 0.26, 0.26, 0.055, 24, 'y');
-        sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: [1, 0.97, 0.92], emissive: emit, rough: 0.2 }, px, H - 0.074, pz, 0.23, 0.23, 0.012, 24, 'y');
-      } else {
-        // 'triple'
-        [-0.30, 0, 0.30].forEach((dz, i) => {
-          const y = i === 1 ? 1.84 : 1.94;
-          sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: [0.09, 0.09, 0.1], rough: 0.4 }, px, (H + y) * 0.5, pz + dz, 0.004, 0.004, H - y, 6, 'y');
-          sb.addCylinder({ group: 'Lighting', wallTag: 'ceiling', color: i === 1 ? [0.11, 0.11, 0.13] : [0.95, 0.95, 0.94], rough: 0.30 }, px, y + 0.06, pz + dz, 0.036, 0.115, 0.12, 16, 'y');
-          sb.addSphere({ group: 'Lighting', wallTag: 'ceiling', color: [1, 0.96, 0.88], emissive: emit, rough: 0.2 }, px, y, pz + dz, 0.045, 0.04, 0.045, 8, 10);
-        });
-      }
-    }
+    if (pIt.visible !== false) drawPendant(px, pz, pend);
 
     // Recessed anti-glare ceiling spots
     [[0.98, 0.95], [0.98, 1.85], [0.98, 2.85], [2.10, 1.00], [2.10, 2.95]].forEach(([sx, sz]) => {
@@ -1748,6 +1898,7 @@ window.KITCHEN_3D = (() => {
       mode: 'orbit', // 'orbit' | 'move' | 'open'
       hasCustomWall: false, hasCustomFacade: false,
       room: DEFAULT_ROOM,
+      roomType: 'kitchen',
       layout: window.KITCHEN_CATALOG.cloneDefaultLayout(),
       keepFlags: { fridge: true, table: true, tv: true },
       openTargets: { dw: 0, oven: 0, mw: 0, fridge_top: 0, fridge_bot: 0, upper: 0, mezz: 0, sink_cab: 0, drawers: 0, balcony_door: 0, entry_door: 0 },
@@ -1763,7 +1914,7 @@ window.KITCHEN_3D = (() => {
       upload(buildScene(st.cfg, {
         lighting: st.lighting, decor: st.decor, oldMode: st.oldMode,
         hasCustomWall: st.hasCustomWall, hasCustomFacade: st.hasCustomFacade,
-        room: st.room, layout: st.layout, keepFlags: st.keepFlags
+        room: st.room, roomType: st.roomType, layout: st.layout, keepFlags: st.keepFlags
       }));
     }
 
@@ -1807,6 +1958,7 @@ window.KITCHEN_3D = (() => {
       if (opts.dims !== undefined) st.dims = opts.dims;
       if (opts.oldMode !== undefined) st.oldMode = opts.oldMode;
       if (opts.room !== undefined) st.room = opts.room;
+      if (opts.roomType !== undefined) st.roomType = opts.roomType;
       if (opts.layout !== undefined) st.layout = opts.layout;
       if (opts.keepFlags !== undefined) st.keepFlags = opts.keepFlags;
       if (opts.mode !== undefined) st.mode = opts.mode;
@@ -2157,7 +2309,7 @@ window.KITCHEN_3D = (() => {
       const prevScene = st.scene, prevGpu = st.gpu;
       const prev = {
         cfg: st.cfg, lighting: st.lighting, wallMode: st.wallMode, decor: st.decor, oldMode: st.oldMode,
-        room: st.room, layout: st.layout, keepFlags: st.keepFlags,
+        room: st.room, roomType: st.roomType, layout: st.layout, keepFlags: st.keepFlags,
         yaw: st.yaw, pitch: st.pitch, dist: st.dist, target: [...st.target],
         openCurr: { ...st.openCurr }
       };
@@ -2170,6 +2322,7 @@ window.KITCHEN_3D = (() => {
         hasCustomWall: st.hasCustomWall,
         hasCustomFacade: st.hasCustomFacade,
         room: snapOpts.room || DEFAULT_ROOM,
+        roomType: snapOpts.roomType || 'kitchen',
         layout: snapOpts.layout || window.KITCHEN_CATALOG.cloneDefaultLayout(),
         keepFlags: snapOpts.keepFlags || { fridge: true, table: true, tv: true }
       });
@@ -2200,7 +2353,7 @@ window.KITCHEN_3D = (() => {
       tempGpu.forEach(g => { gl.deleteBuffer(g.vbP); gl.deleteBuffer(g.vbN); gl.deleteBuffer(g.vbU); gl.deleteBuffer(g.ib); });
       st.scene = prevScene; st.gpu = prevGpu;
       st.cfg = prev.cfg; st.lighting = prev.lighting; st.wallMode = prev.wallMode; st.decor = prev.decor; st.oldMode = prev.oldMode;
-      st.room = prev.room; st.layout = prev.layout; st.keepFlags = prev.keepFlags;
+      st.room = prev.room; st.roomType = prev.roomType; st.layout = prev.layout; st.keepFlags = prev.keepFlags;
       st.yaw = prev.yaw; st.pitch = prev.pitch; st.dist = prev.dist; st.target = prev.target;
       st.openCurr = prev.openCurr;
       drawOnce(true);

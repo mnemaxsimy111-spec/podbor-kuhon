@@ -854,6 +854,46 @@ window.TEXTURE_ENGINE = (() => {
       upload('cab_inner', c);
     }
 
+    // 32. Extra wallpapers: architectural concrete, soft waves, warm linen weave
+    {
+      const S = 256, c = makeCanvas(S, S), ctx = c.getContext('2d');
+      const img = ctx.createImageData(S, S), d = img.data;
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        const n = fbm(x / 46, y / 46, 3);
+        const pit = (hash2(x * 1.9, y * 1.9) > 0.985) ? -28 : 0;
+        const seam = (x % 128 < 2 || y % 128 < 2) ? -18 : 0;
+        const v = Math.max(125, Math.min(220, 178 + (n - 0.5) * 38 + pit + seam));
+        const i = (y * S + x) * 4;
+        d[i] = v; d[i + 1] = v + 1; d[i + 2] = v + 3; d[i + 3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+      upload('wp_concrete', c);
+    }
+    {
+      const S = 256, c = makeCanvas(S, S), ctx = c.getContext('2d');
+      ctx.fillStyle = '#f2efe8'; ctx.fillRect(0, 0, S, S);
+      ctx.strokeStyle = 'rgba(120,108,94,0.22)'; ctx.lineWidth = 4;
+      for (let y = 16; y < S; y += 32) {
+        ctx.beginPath();
+        for (let x = 0; x <= S; x += 8) {
+          const wy = y + Math.sin((x / S) * Math.PI * 4) * 10;
+          if (x === 0) ctx.moveTo(x, wy); else ctx.lineTo(x, wy);
+        }
+        ctx.stroke();
+      }
+      upload('wp_waves', c);
+    }
+    {
+      const S = 128, c = makeCanvas(S, S), ctx = c.getContext('2d');
+      ctx.fillStyle = '#eae5dc'; ctx.fillRect(0, 0, S, S);
+      for (let i = 0; i < S; i += 4) {
+        ctx.fillStyle = i % 8 === 0 ? 'rgba(90,78,64,0.06)' : 'rgba(255,255,255,0.25)';
+        ctx.fillRect(0, i, S, 1.5);
+        ctx.fillRect(i, 0, 1.5, S);
+      }
+      upload('wp_linen', c);
+    }
+
     return lib;
   }
 

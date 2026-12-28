@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>ФАСАД — Подбор кухонь в 3D</title>
-  <meta name="description" content="Интерактивный 3D-конструктор кухонь: 7 диванов, 12 светильников, разные шкафы, встраиваемая посудомойка, открывание дверец, перетаскивание мебели, 2D-план и подбор под бюджет." />
+  <title>ФАСАД — 3D-планировщик квартиры, кухни и ремонта</title>
+  <meta name="description" content="Интерактивная 3D-студия ремонта: тур Москва-Сити, освежение или капремонт, уровни СТАРТ/СИТИ/АТЕЛЬЕ/ПЕНТХАУС, 5 комнат + планировка квартиры, 9 диванов, 14 светильников, 16 стилей, 15 обоев и посудомойка с открыванием." />
   <meta name="theme-color" content="#e82c21" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="ФАСАД — Подбор кухонь в 3D" />
-  <meta property="og:description" content="Примерьте 12 стилей, 7 диванов, 12 светильников, встраиваемую посудомойку с открыванием, 2D-планировщик и умный подбор под бюджет!" />
+  <meta property="og:title" content="ФАСАД — 3D-планировщик квартиры, кухни и ремонта" />
+  <meta property="og:description" content="От облаков и Москва-Сити до готового ремонта: 4 уровня отделки, освежение интерьера, 5 комнат в 3D, планировщик всей квартиры, подбор под бюджет и помощник выбора!" />
   <meta property="og:image" content="https://mnemaxsimy111-spec.github.io/podbor-kuhon/assets/avatar.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://mnemaxsimy111-spec.github.io/podbor-kuhon/assets/avatar.jpg" />
@@ -17,7 +17,7 @@
   <link rel="shortcut icon" href="assets/favicon.ico" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="stylesheet" href="styles/main.css?v=20261226c" />
+  <link rel="stylesheet" href="styles/main.css?v=20261228" />
 </head>
 <body>
 
@@ -38,12 +38,13 @@
       <span>ФАСАД</span>
     </a>
     <nav class="nav-links">
-      <a href="#compare">До и после</a>
-      <a href="#catalog">Каталог</a>
+      <a href="#journey">Тур Сити</a>
+      <a href="#modePick">Формат</a>
+      <a href="#roomPicker">Комнаты</a>
+      <a href="#apartmentPlanner">Планировка</a>
       <a href="#studio">3D-подбор</a>
-      <a href="#prices">Бюджет и смета</a>
-      <a href="#upload">Загрузить свою</a>
-      <a href="#faq">FAQ</a>
+      <a href="#advisor">Помощник</a>
+      <a href="#prices">Бюджет</a>
     </nav>
     <div class="nav-right">
       <span id="navProjectMeta" class="nav-meta">10.4 м² · Образец</span>
@@ -58,36 +59,180 @@
 
     <div class="hero-top">
       <div class="hero-pitch">
-        <div class="eyebrow"><span class="eyebrow-dot"></span>3D-студия подбора гарнитура</div>
-        <h1>Кухня, которую хочется собирать</h1>
+        <div class="eyebrow"><span class="eyebrow-dot"></span>3D-студия квартиры и ремонта</div>
+        <h1>Квартира, которую хочется собирать</h1>
         <div class="hero-actions">
-          <a href="#studio" class="pill-btn">Открыть 3D-конструктор</a>
-          <a href="#compare" class="hero-link">Сравнить до / после</a>
+          <a href="#journey" class="pill-btn">Запустить тур Сити →</a>
+          <a href="#studio" class="hero-link">Сразу в 3D-студию</a>
         </div>
       </div>
 
       <p class="hero-note">
-        <strong>7 диванов</strong>, <strong>12 светильников</strong>, разные шкафы, <strong>встраиваемая посудомойка с открыванием</strong>, перетаскивание мебели, 2D-план и подбор под бюджет.
+        <strong>От облаков и Москва-Сити</strong> до готового ремонта: <strong>4 уровня отделки</strong>, освежение без сноса, <strong>5 комнат + планировка квартиры</strong>, <strong>9 диванов</strong>, <strong>14 светильников</strong> и посудомойка с открыванием.
       </p>
     </div>
 
     <div class="hero-wordmark-wrap">
-      <h2 class="hero-wordmark">КУХНИ</h2>
+      <h2 class="hero-wordmark">ИНТЕРЬЕР</h2>
     </div>
 
     <div class="hero-badges" aria-label="Возможности конструктора">
-      <span class="h-badge"><strong>12</strong> стилей</span>
-      <span class="h-badge"><strong>7</strong> моделей диванов</span>
-      <span class="h-badge"><strong>12</strong> светильников</span>
-      <span class="h-badge"><strong>5</strong> посудомоек</span>
-      <span class="h-badge">🚪 живое открывание</span>
-      <span class="h-badge">📐 2D-план</span>
-      <span class="h-badge">💰 подбор бюджета</span>
+      <span class="h-badge">🏙 <strong>Москва-Сити</strong> тур</span>
+      <span class="h-badge"><strong>16</strong> стилей</span>
+      <span class="h-badge"><strong>9</strong> диванов</span>
+      <span class="h-badge"><strong>14</strong> светильников</span>
+      <span class="h-badge"><strong>15</strong> обоев</span>
+      <span class="h-badge"><strong>5</strong> комнат в 3D</span>
+      <span class="h-badge">🧩 планировка квартиры</span>
     </div>
 
     <div class="hero-strip">
-      <span>2.85 × 3.65 × 2.58 м · образец загружен</span>
-      <span>WebGL 3D · без установки · экспорт .OBJ и .PNG</span>
+      <span>Кухня №01 · 2.85 × 3.65 × 2.58 м (образец сохранён)</span>
+      <span>WebGL 3D + Canvas 2D · без установки · экспорт .OBJ / .PNG / .JSON</span>
+    </div>
+  </section>
+
+  <!-- ============================= CINEMATIC CITY → APARTMENT JOURNEY ============================= -->
+  <section id="journey" class="section journey-section">
+    <div class="section-head" style="margin-bottom:18px;">
+      <div>
+        <div class="eyebrow"><span class="eyebrow-dot"></span>Интерактивный пролог · 60 FPS</div>
+        <h2 class="section-title">От облаков до вашего ремонта</h2>
+      </div>
+      <p class="section-sub">
+        Запустите полёт: сначала облака и панорама <strong>Москва-Сити</strong>, затем стройка с краном и рабочими, пустой бетонный холст и мгновенная волна готового ремонта.
+      </p>
+    </div>
+
+    <div class="journey-shell">
+      <div class="journey-stage">
+        <canvas id="cityJourneyCanvas" aria-label="Анимация полёта от облаков через Москва-Сити к готовому ремонту"></canvas>
+      </div>
+
+      <div class="journey-meta">
+        <div class="journey-caption">
+          <div class="journey-cap-top">
+            <span id="journeyChapterBadge" class="hud-pill">01 · В облаках</span>
+            <span id="journeyModeBadge" class="journey-mode-pill">КАПРЕМОНТ · СИТИ</span>
+          </div>
+          <h3 id="journeyTitle">Выше суеты мегаполиса</h3>
+          <p id="journeySub">Парим сквозь мягкие облака к будущему дому мечты.</p>
+        </div>
+        <div class="journey-actions">
+          <button id="btnJourneyPlay" class="pill-btn sm btn-shimmer" type="button">▶ Запустить полёт</button>
+          <a href="#studio" class="pill-btn ghost sm">Пропустить → 3D</a>
+        </div>
+      </div>
+
+      <div class="journey-controls">
+        <div id="journeyChapters" class="journey-chapters" role="tablist" aria-label="Главы тура">
+          <button class="j-tab active" data-chapter="0" type="button">01 В облаках</button>
+          <button class="j-tab" data-chapter="1" type="button">02 Москва-Сити</button>
+          <button class="j-tab" data-chapter="2" type="button">03 Строители</button>
+          <button class="j-tab" data-chapter="3" type="button">04 Без ремонта</button>
+          <button class="j-tab" data-chapter="4" type="button">05 Готовый ремонт</button>
+        </div>
+
+        <div class="journey-time-bar" role="group" aria-label="Время суток">
+          <span class="jt-label">Свет неба:</span>
+          <button class="chip-btn" data-jtime="dawn" type="button">🌅 Рассвет</button>
+          <button class="chip-btn" data-jtime="day" type="button">☀️ День</button>
+          <button class="chip-btn active" data-jtime="sunset" type="button">🌇 Закат</button>
+          <button class="chip-btn" data-jtime="night" type="button">🌃 Ночь</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================= EARLY-STAGE REPAIR MODE ============================= -->
+  <section id="modePick" class="section">
+    <div class="section-head" style="margin-bottom:18px;">
+      <div>
+        <div class="eyebrow"><span class="eyebrow-dot"></span>Шаг 1 · Выберите формат</div>
+        <h2 class="section-title">Освежить интерьер или обновить ремонт?</h2>
+      </div>
+      <p class="section-sub">
+        На раннем этапе определите задачу — смета, подсказки помощника и анимация в прологе сразу подстроятся под выбранный формат.
+      </p>
+    </div>
+
+    <div id="modeGrid" class="mode-grid"></div>
+  </section>
+
+  <!-- ============================= 4 SIGNATURE REPAIR TIERS ============================= -->
+  <section id="tierPick" class="section">
+    <div class="section-head" style="margin-bottom:18px;">
+      <div>
+        <div class="eyebrow"><span class="eyebrow-dot"></span>Шаг 2 · Уровень отделки</div>
+        <h2 class="section-title">Выберите характер будущего интерьера</h2>
+      </div>
+      <p class="section-sub">
+        Нажмите любой уровень — лазерная волна мгновенно пересоберёт комнату в прологе, обновит бюджет квартиры и подготовит материалы в 3D-конструкторе.
+      </p>
+    </div>
+
+    <div id="tierGrid" class="tier-grid"></div>
+  </section>
+
+  <!-- ============================= ROOM TYPE PICKER ============================= -->
+  <section id="roomPicker" class="section">
+    <div class="section-head" style="margin-bottom:18px;">
+      <div>
+        <div class="eyebrow"><span class="eyebrow-dot"></span>Шаг 3 · Какую комнату делаем?</div>
+        <h2 class="section-title">Не только кухни — любая комната или вся квартира</h2>
+      </div>
+      <p class="section-sub">
+        Ваша кухня (<strong>Образец №01 · 10.4 м²</strong>) оставлена по умолчанию. Выберите другую комнату, чтобы открыть её 3D-сцену, или соберите планировку всей квартиры.
+      </p>
+    </div>
+
+    <div id="roomGrid" class="room-grid"></div>
+  </section>
+
+  <!-- ============================= WHOLE-APARTMENT PLANNER ============================= -->
+  <section id="apartmentPlanner" class="section">
+    <div class="section-head" style="margin-bottom:18px;">
+      <div>
+        <div class="eyebrow"><span class="eyebrow-dot"></span>Конструктор квартиры</div>
+        <h2 class="section-title">Своя планировка всей квартиры</h2>
+      </div>
+      <p class="section-sub">
+        Перетаскивайте комнаты и тяните за нижний правый угол, чтобы менять размеры. Кликните по любой комнате и нажмите <strong>«Открыть в 3D»</strong>.
+      </p>
+    </div>
+
+    <div class="apt-shell">
+      <div class="apt-canvas-card">
+        <div class="apt-toolbar">
+          <div id="aptTemplates" class="apt-templates"></div>
+        </div>
+        <div class="apt-canvas-wrap">
+          <canvas id="aptPlanCanvas" aria-label="Интерактивный план всей квартиры"></canvas>
+        </div>
+        <div class="apt-add-row">
+          <span class="jt-label">Добавить:</span>
+          <button class="chip-btn" data-apt-add="kitchen" type="button">+ Кухня</button>
+          <button class="chip-btn" data-apt-add="living" type="button">+ Гостиная</button>
+          <button class="chip-btn" data-apt-add="bedroom" type="button">+ Спальня</button>
+          <button class="chip-btn" data-apt-add="bathroom" type="button">+ Ванная</button>
+          <button class="chip-btn" data-apt-add="hallway" type="button">+ Прихожая</button>
+          <button id="btnAptDel" class="chip-btn" type="button">🗑 Удалить</button>
+        </div>
+      </div>
+
+      <div class="apt-summary">
+        <div class="cat-meta">ИТОГО ПО КВАРТИРЕ</div>
+        <div id="aptAreaTotal" class="apt-stat">58.0 м²</div>
+        <div id="aptBudgetTotal" class="apt-budget">≈ 0 ₽</div>
+        <div id="aptBudgetNote" class="apt-note"></div>
+
+        <div class="apt-sel-box">
+          <div class="cat-meta">ВЫБРАННАЯ КОМНАТА</div>
+          <h4 id="aptSelName">Кухня</h4>
+          <div id="aptSelDims" class="cat-meta">2.85 × 3.65 м · 10.4 м²</div>
+          <button id="btnAptOpen3D" class="pill-btn sm" type="button" style="width:100%;margin-top:10px;">Открыть эту комнату в 3D →</button>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -294,6 +439,7 @@
 
           <!-- TAB 2: CABINETS, DISHWASHER & LAYOUT CONFIG -->
           <div id="pane-cabinets" class="ins-pane hidden">
+            <div id="nonKitchenNotice" class="ins-tip hidden">Вы сейчас смотрите комнату <strong id="nonKitchenRoomLbl">Гостиная</strong>. Шкафы гарнитура и посудомойка относятся к кухне — а цвета, обои, пол, диваны и светильники работают здесь сразу! <button id="btnBackToKitchen" class="chip-btn wish" type="button" style="margin-top:6px;">← Вернуться к кухне №01</button></div>
             <div class="ins-tip">Выберите <strong>посудомойку</strong> — она сразу встроится рядом с мойкой и плавно откроется в 3D!</div>
             <div class="ctrl-group">
               <div class="ctrl-head"><span class="ctrl-label">Встраиваемая посудомойка</span></div>
@@ -415,9 +561,9 @@
 
           <!-- TAB 4: SOFAS, CHAIRS, TABLES & LIGHT FIXTURES -->
           <div id="pane-furniture" class="ins-pane hidden">
-            <div class="ins-tip">Примерьте <strong>7 разных диванов</strong>, обивку, <strong>12 светильников</strong>, стулья и стол — цена пересчитается сама.</div>
+            <div class="ins-tip">Примерьте <strong>9 разных диванов</strong>, обивку, <strong>14 светильников</strong>, стулья и стол — цена пересчитается сама.</div>
             <div class="ctrl-group">
-              <div class="ctrl-head"><span class="ctrl-label">Модель дивана (7 видов)</span></div>
+              <div class="ctrl-head"><span class="ctrl-label">Модель дивана (9 видов)</span></div>
               <div id="optSofaModel" class="opt-grid"></div>
             </div>
 
@@ -438,7 +584,7 @@
             </div>
 
             <div class="ctrl-group">
-              <div class="ctrl-head"><span class="ctrl-label">Светильник / люстра (12 видов)</span></div>
+              <div class="ctrl-head"><span class="ctrl-label">Светильник / люстра (14 видов)</span></div>
               <div id="optPendant" class="opt-grid"></div>
             </div>
 
@@ -535,6 +681,64 @@
         <button class="chip-btn open-toggle" data-open="balcony_door" type="button">Балкон</button>
         <button class="chip-btn open-toggle" data-open="entry_door" type="button">Входная дверь</button>
       </div>
+    </div>
+  </section>
+
+  <!-- ============================= ADVISOR: RECOMMENDATIONS & QUIZ ============================= -->
+  <section id="advisor" class="section">
+    <div class="section-head" style="margin-bottom:18px;">
+      <div>
+        <div class="eyebrow"><span class="eyebrow-dot"></span>Помощь с выбором</div>
+        <h2 class="section-title">Умные рекомендации и мини-тест</h2>
+      </div>
+      <p class="section-sub">
+        Не знаете, с чего начать? Ответьте на 3 быстрых вопроса — подберём уровень ремонта, стиль, диван, светильник и посудомойку с применением в 1 клик.
+      </p>
+    </div>
+
+    <div class="advisor-grid">
+      <div class="quiz-card">
+        <h3>Мини-тест: 3 вопроса</h3>
+
+        <div class="quiz-q">
+          <div class="ctrl-label">1. Что для вас главное?</div>
+          <div id="quizPriority" class="chip-row">
+            <button class="chip-btn" data-q="priority" data-v="budget" type="button">💰 Экономия</button>
+            <button class="chip-btn wish active" data-q="priority" data-v="balance" type="button">⚖ Баланс</button>
+            <button class="chip-btn" data-q="priority" data-v="cozy" type="button">☕ Уют</button>
+            <button class="chip-btn" data-q="priority" data-v="wow" type="button">✨ Вау-эффект</button>
+          </div>
+        </div>
+
+        <div class="quiz-q">
+          <div class="ctrl-label">2. Какое настроение ближе?</div>
+          <div id="quizMood" class="chip-row">
+            <button class="chip-btn wish active" data-q="mood" data-v="light" type="button">Светлое</button>
+            <button class="chip-btn" data-q="mood" data-v="bw" type="button">Ч/Б Сити</button>
+            <button class="chip-btn" data-q="mood" data-v="warm" type="button">Тёплое</button>
+            <button class="chip-btn" data-q="mood" data-v="dark" type="button">Тёмное</button>
+            <button class="chip-btn" data-q="mood" data-v="accent" type="button">Акцент</button>
+          </div>
+        </div>
+
+        <div class="quiz-q">
+          <div class="ctrl-label">3. Кто будет пользоваться?</div>
+          <div id="quizPeople" class="chip-row">
+            <button class="chip-btn" data-q="people" data-v="couple" type="button">1–2 человека</button>
+            <button class="chip-btn wish active" data-q="people" data-v="family" type="button">Семья</button>
+            <button class="chip-btn" data-q="people" data-v="guests" type="button">Любим гостей</button>
+          </div>
+        </div>
+
+        <div class="quiz-result">
+          <div class="cat-meta">ВАША ПЕРСОНАЛЬНАЯ СБОРКА</div>
+          <h4 id="quizResTitle">СИТИ · «Тихая Роскошь»</h4>
+          <p id="quizResDesc">Подберём оптимальную пару материалов и мебели прямо в 3D.</p>
+          <button id="btnApplyQuiz" class="pill-btn sm btn-shimmer" type="button">Применить сборку в 3D →</button>
+        </div>
+      </div>
+
+      <div id="recList" class="rec-list"></div>
     </div>
   </section>
 
@@ -688,7 +892,7 @@
         </button>
         <button class="step-item active" data-step="2">
           <span class="step-num">02</span>
-          <div><h4>Настройте каждую деталь</h4><p>7 диванов, 12 светильников, 6 видов шкафов, посудомойка, фасады, обои и цвета с живым 3D-открыванием.</p></div>
+          <div><h4>Настройте каждую деталь</h4><p>9 диванов, 14 светильников, 15 обоев, 6 видов шкафов, посудомойка, фасады и цвета с живым 3D-открыванием.</p></div>
         </button>
         <button class="step-item" data-step="3">
           <span class="step-num">03</span>
@@ -758,17 +962,19 @@
   </section>
 
   <footer class="footer">
-    <span style="display:flex;align-items:center;gap:8px;"><img src="assets/icon-192.png" alt="" class="brand-avatar sm" /> ФАСАД · Подбор кухонь в 3D</span>
-    <span>Проект №01 (10.4 м²) · Полностью автономный WebGL</span>
+    <span style="display:flex;align-items:center;gap:8px;"><img src="assets/icon-192.png" alt="" class="brand-avatar sm" /> ФАСАД · 3D-планировщик квартиры и кухонь</span>
+    <span>Проект №01 (10.4 м²) · Полностью автономный WebGL + Canvas 2D</span>
   </footer>
 
   <div id="toast" class="toast"></div>
 
-  <script src="js/catalog.js?v=20261226c"></script>
-  <script src="js/textures.js?v=20261226c"></script>
-  <script src="js/scene3d.js?v=20261226c"></script>
-  <script src="js/plan2d.js?v=20261226c"></script>
-  <script src="js/hero3d.js?v=20261226c"></script>
-  <script src="js/app.js?v=20261226c"></script>
+  <script src="js/catalog.js?v=20261228"></script>
+  <script src="js/textures.js?v=20261228"></script>
+  <script src="js/scene3d.js?v=20261228"></script>
+  <script src="js/plan2d.js?v=20261228"></script>
+  <script src="js/cityJourney.js?v=20261228"></script>
+  <script src="js/floorPlanner.js?v=20261228"></script>
+  <script src="js/hero3d.js?v=20261228"></script>
+  <script src="js/app.js?v=20261228"></script>
 </body>
 </html>

@@ -39,7 +39,97 @@ window.KITCHEN_CATALOG = (() => {
     { id: 'graphite',   name: 'Графит',             hex: '#3b3e44', rough: 0.48 },
     { id: 'anthracite', name: 'Антрацит',           hex: '#27292e', rough: 0.48 },
     { id: 'matte_blk',  name: 'Матовый чёрный',     hex: '#181a1d', rough: 0.50 },
-    { id: 'walnut',     name: 'Тёмный орех (шпон)', hex: '#5b3f2b', rough: 0.52, tex: 'wood_walnut' }
+    { id: 'walnut',     name: 'Тёмный орех (шпон)', hex: '#5b3f2b', rough: 0.52, tex: 'wood_walnut' },
+    { id: 'warm_milk',  name: 'Топлёное молоко',    hex: '#efe8da', rough: 0.38 },
+    { id: 'dust_mint',  name: 'Пыльная мята',       hex: '#9bb3a8', rough: 0.44 },
+    { id: 'asphalt',    name: 'Мокрый асфальт',     hex: '#4f545c', rough: 0.48 },
+    { id: 'wine_red',   name: 'Винный',             hex: '#6d2430', rough: 0.42 },
+    { id: 'dark_choc',  name: 'Горький шоколад',    hex: '#3b2a22', rough: 0.50 }
+  ];
+
+  // Early-stage Renovation Mode options!
+  const REPAIR_MODES = [
+    {
+      id: 'refresh',
+      icon: '✨',
+      name: 'Освежение интерьера',
+      tag: 'Без грязи и сноса',
+      desc: 'Новые обои/краска, шторы, диван, светильник, декор и обновление фасадов без капитальной стройки.',
+      workMult: 0.38,
+      perM2Bonus: 0.35
+    },
+    {
+      id: 'full',
+      icon: '🔨',
+      name: 'Обновление ремонта',
+      tag: 'Под ключ с нуля',
+      desc: 'Демонтаж, выравнивание стен, электрика, пол, потолок, новая техника и полная меблировка.',
+      workMult: 1.0,
+      perM2Bonus: 1.0
+    },
+    {
+      id: 'plan',
+      icon: '🧩',
+      name: 'Свободная планировка',
+      tag: 'Разработать проект',
+      desc: 'Создайте схему всей квартиры: комнаты, размеры, бюджет по каждой зоне и переход в 3D.',
+      workMult: 1.15,
+      perM2Bonus: 1.1
+    }
+  ];
+
+  // 4 signature Renovation Tiers (refined custom names!)
+  const REPAIR_TIERS = [
+    {
+      id: 'start',
+      name: 'СТАРТ',
+      hint: 'рациональный',
+      desc: 'Светлая практичная отделка, гладкие фасады, удобная база без переплат.',
+      rateM2: 18000,
+      color: '#6b7280',
+      badge: 'Базовый комфорт',
+      preset: { facadeStyle: 'flat', upperLayout: 'standard', handle: 'bar_black', counter: 'oak_warm', backsplash: 'subway_white', floor: 'oak_grey', sink: 'black_quartz', hood: 'integrated', dishwasher: 'compact_45', pendant: 'ceiling_flush', sofaModel: 'bench', sofaFabric: 'velour', chairModel: 'minimal_slim', wallpaper: 'paint', upperHex: '#f5f5f3', lowerHex: '#dcd7cd', sofaHex: '#6e737b' }
+    },
+    {
+      id: 'city',
+      name: 'СИТИ',
+      hint: 'современный городской',
+      desc: 'Баланс стиля и цены: Gola-профиль, керамогранит, LED-подсветка, встроенная ПММ.',
+      rateM2: 34000,
+      color: '#e82c21',
+      badge: 'Хит выбора',
+      preset: { facadeStyle: 'flat', upperLayout: 'full_mezz', handle: 'gola_black', counter: 'calacatta', backsplash: 'calacatta', floor: 'oak_grey', sink: 'black_quartz', hood: 'angled_black', dishwasher: 'integrated_60', pendant: 'ring_black', sofaModel: 'straight', sofaFabric: 'velour', chairModel: 'classic', wallpaper: 'wp_stripes', upperHex: '#f5f5f3', lowerHex: '#1f2125', sofaHex: '#25272c' }
+    },
+    {
+      id: 'atelier',
+      name: 'АТЕЛЬЕ',
+      hint: 'авторский премиум',
+      desc: 'Шпон ореха, 3D-рейки, травертин, латунная фурнитура, диван букле и молекула.',
+      rateM2: 58000,
+      color: '#b89452',
+      badge: 'Дизайн-студия',
+      preset: { facadeStyle: 'fluted', upperLayout: 'deep_mezz', handle: 'gola_brass', counter: 'travertine', backsplash: 'travertine', floor: 'oak_warm', sink: 'brass_black', hood: 'integrated', dishwasher: 'integrated_60', pendant: 'molecule', sofaModel: 'boucle_curve', sofaFabric: 'boucle', chairModel: 'armchair', wallpaper: 'wp_waves', upperHex: '#cfc6ba', lowerHex: '#5b3f2b', sofaHex: '#ece9e2' }
+    },
+    {
+      id: 'penthouse',
+      name: 'ПЕНТХАУС',
+      hint: 'коллекционный абсолют',
+      desc: 'Эстетика Москва-Сити: камень Nero Marquina, витрины в рамке, кожа и двойной LED.',
+      rateM2: 95000,
+      color: '#111113',
+      badge: 'Абсолют роскоши',
+      preset: { facadeStyle: 'frame_glass', upperLayout: 'vitrines_all', handle: 'gola_brass', counter: 'nero', backsplash: 'nero', floor: 'wood_walnut', sink: 'brass_black', hood: 'chimney', dishwasher: 'integrated_60', pendant: 'double_rings', sofaModel: 'chester', sofaFabric: 'leather', chairModel: 'armchair', wallpaper: 'wp_concrete', upperHex: '#27292e', lowerHex: '#181a1d', sofaHex: '#1f4e45' }
+    }
+  ];
+
+  // 6 Room Types (not just kitchen!)
+  const ROOM_TYPES = [
+    { id: 'kitchen',     icon: '🍳', name: 'Кухня',         badge: 'ОБРАЗЕЦ №01', desc: 'Полный гарнитур, мойка, плита, Bosch, ПММ с открыванием и обеденная зона.', defRoom: { W: 2.85, L: 3.65, H: 2.58 } },
+    { id: 'living',      icon: '🛋', name: 'Гостиная',      badge: '3D-СЦЕНА',    desc: 'Диваны (9 моделей), ТВ-зона, журнальный столик, ковёр, стеллаж и свет.', defRoom: { W: 3.80, L: 5.00, H: 2.75 } },
+    { id: 'bedroom',     icon: '🛏', name: 'Спальня',       badge: '3D-СЦЕНА',    desc: 'Мягкая кровать, шкаф до потолка (открывается!), тумбы, комод, шторы и свет.', defRoom: { W: 3.40, L: 4.20, H: 2.70 } },
+    { id: 'bathroom',    icon: '🚿', name: 'Ванная',        badge: '3D-СЦЕНА',    desc: 'Ванна, душевое стекло, тумба с раковиной, зеркало с LED и плитка.', defRoom: { W: 2.20, L: 2.40, H: 2.65 } },
+    { id: 'hallway',     icon: '🚪', name: 'Прихожая',      badge: '3D-СЦЕНА',    desc: 'Шкаф во всю стену, банкетка, консоль, ростовое зеркало и трековый свет.', defRoom: { W: 1.90, L: 3.40, H: 2.65 } },
+    { id: 'custom_plan', icon: '🧩', name: 'Своя планировка',badge: 'КВАРТИРА',    desc: 'Соберите всю квартиру целиком из комнат, меняйте размеры и бюджет.', defRoom: { W: 3.20, L: 4.00, H: 2.70 } }
   ];
 
   // 16 rich sofa/chair upholstery colors
@@ -70,7 +160,9 @@ window.KITCHEN_CATALOG = (() => {
     chester:      { id: 'chester',      name: 'Честерфилд',         short: 'Пышные валики и каретная стёжка', price: 64000, w: 0.74, l: 1.64 },
     boucle_curve: { id: 'boucle_curve', name: 'Округлый букле',     short: 'Трендовый обтекаемый силуэт',     price: 58000, w: 0.72, l: 1.60 },
     loft_low:     { id: 'loft_low',     name: 'Лофт низкий',        short: 'Широкие модули, глубокая посадка',price: 54000, w: 0.76, l: 1.68 },
-    scandi_wood:  { id: 'scandi_wood',  name: 'Сканди (дуб-каркас)',short: 'Открытые подлокотники из дерева', price: 48000, w: 0.68, l: 1.60 }
+    scandi_wood:  { id: 'scandi_wood',  name: 'Сканди (дуб-каркас)',short: 'Открытые подлокотники из дерева', price: 48000, w: 0.68, l: 1.60 },
+    modular_island:{id: 'modular_island',name:'Модульный остров',   short: 'Пышные секции как в шоу-руме',    price: 76000, w: 0.86, l: 1.78 },
+    daybed:       { id: 'daybed',       name: 'Кушетка-софа',       short: 'Лёгкая лаунж-софа с валиком',     price: 38000, w: 0.64, l: 1.64 }
   };
 
   const SOFA_FABRICS = {
@@ -126,7 +218,10 @@ window.KITCHEN_CATALOG = (() => {
     wp_arches:     { id: 'wp_arches',     name: 'Сканди-арки',        tex: 'wp_arches',      scale: 0.75,swatch: '#ebe6dc', priceDelta: 17000 },
     wp_terrazzo:   { id: 'wp_terrazzo',   name: 'Терраццо обои',      tex: 'wp_terrazzo',    scale: 1.00,swatch: '#e6e2da', priceDelta: 16000 },
     wp_slats_wood: { id: 'wp_slats_wood', name: 'Деревянные рейки',   tex: 'wp_slats_wood',  scale: 1.35,swatch: '#a98562', priceDelta: 32000 },
-    wp_slats_dark: { id: 'wp_slats_dark', name: 'Чёрные 3D-рейки',    tex: 'slats',          scale: 1.45,swatch: '#2a2c31', priceDelta: 34000 }
+    wp_slats_dark: { id: 'wp_slats_dark', name: 'Чёрные 3D-рейки',    tex: 'slats',          scale: 1.45,swatch: '#2a2c31', priceDelta: 34000 },
+    wp_concrete:   { id: 'wp_concrete',   name: 'Бетон Сити-лофт',    tex: 'wp_concrete',    scale: 0.85,swatch: '#aeb2b8', priceDelta: 21000 },
+    wp_waves:      { id: 'wp_waves',      name: 'Мягкие волны',       tex: 'wp_waves',       scale: 0.90,swatch: '#e8e2d8', priceDelta: 19000 },
+    wp_linen:      { id: 'wp_linen',      name: 'Тёплый лён / рогож.',tex: 'wp_linen',       scale: 1.10,swatch: '#e6dfd4', priceDelta: 15000 }
   };
 
   const PHOTO_TAGS = ['Оставить', 'Заменить', 'Убрать', 'Холодильник', 'Стол', 'ТВ', 'Раковина', 'Плита', 'Посудомойка', 'Окно', 'Дверь', 'Обои'];
@@ -251,7 +346,9 @@ window.KITCHEN_CATALOG = (() => {
     wave_led:      { id: 'wave_led',      name: 'LED-волна',          price: 29000, swatch: '#4a4e56' },
     track_system:  { id: 'track_system',  name: 'Трековая система',   price: 28000, swatch: '#121316' },
     rattan:        { id: 'rattan',        name: 'Плетёный джапанди',  price: 17000, swatch: '#c59c6d' },
-    ceiling_flush: { id: 'ceiling_flush', name: 'Таблетка потолок',   price: 9500,  swatch: '#ecebe7' }
+    ceiling_flush: { id: 'ceiling_flush', name: 'Таблетка потолок',   price: 9500,  swatch: '#ecebe7' },
+    crystal_cascade:{id:'crystal_cascade',name: 'Каскад кристаллов',  price: 46000, swatch: '#e8eef5' },
+    arch_led:      { id: 'arch_led',      name: 'Парящая арка LED',   price: 38000, swatch: '#c9a662' }
   };
 
   const LIGHT_MODES = [
@@ -556,6 +653,62 @@ window.KITCHEN_CATALOG = (() => {
       sofaHex: '#282a2f', cushionHex: '#b89468', chairHex: '#27292d',
       curtainHex: '#2f3238', wallHex: '#e2e0db', wallpaper: 'wp_plaster', wallAccent: 'clean', tvZone: 'empty',
       ledBack: true
+    },
+    {
+      id: 'moscow_city',
+      group: 'Тёмные',
+      name: 'Москва-Сити Стекло',
+      short: 'Архитектурный бетон, графит со стеклом, двойные LED-кольца и кожа.',
+      upperHex: '#30343c', lowerHex: '#181a20', mezzHex: '#30343c',
+      facadeStyle: 'frame_glass', upperLayout: 'vitrines_all', handle: 'gola_black',
+      counter: 'nero', backsplash: 'nero', floor: 'porcelain_grey',
+      sink: 'gunmetal', stove: 'dual_towers', hood: 'chimney', dishwasher: 'integrated_60',
+      pendant: 'double_rings', sofaModel: 'modular_island', sofaFabric: 'leather', chairModel: 'armchair', tableModel: 'oval_calacatta',
+      sofaHex: '#23262e', cushionHex: '#b88d3e', chairHex: '#2b2e36',
+      curtainHex: '#1c1f26', wallHex: '#cfd2d8', wallpaper: 'wp_concrete', wallAccent: 'clean', tvZone: 'slats',
+      ledBack: true
+    },
+    {
+      id: 'quiet_luxury',
+      group: 'Тёплые',
+      name: 'Тихая Роскошь',
+      short: 'Топлёное молоко, тёплый лён, травертин, парящая арка LED и букле.',
+      upperHex: '#efe8da', lowerHex: '#cfc6ba', mezzHex: '#efe8da',
+      facadeStyle: 'j_pull', upperLayout: 'deep_mezz', handle: 'gola_brass',
+      counter: 'travertine', backsplash: 'travertine', floor: 'oak_warm',
+      sink: 'brass_black', stove: 'tower', hood: 'integrated', dishwasher: 'integrated_60',
+      pendant: 'arch_led', sofaModel: 'boucle_curve', sofaFabric: 'boucle', chairModel: 'scandi_arc', tableModel: 'oval_calacatta',
+      sofaHex: '#ece9e2', cushionHex: '#9d8772', chairHex: '#d5c7b2',
+      curtainHex: '#c8beae', wallHex: '#eae4d8', wallpaper: 'wp_linen', wallAccent: 'boiserie', tvZone: 'empty',
+      ledBack: true
+    },
+    {
+      id: 'scandi_light',
+      group: 'Природа',
+      name: 'Сканди Лайт',
+      short: 'Максимум воздуха: пыльная мята, светлый ясень, кушетка и волны на стенах.',
+      upperHex: '#f5f5f3', lowerHex: '#9bb3a8', mezzHex: '#f5f5f3',
+      facadeStyle: 'flat', upperLayout: 'open_shelves', handle: 'bar_black',
+      counter: 'oak_warm', backsplash: 'subway_white', floor: 'oak_white',
+      sink: 'white_ceramic', stove: 'under', hood: 'angled_white', dishwasher: 'integrated_45',
+      pendant: 'rattan', sofaModel: 'daybed', sofaFabric: 'velour', chairModel: 'minimal_slim', tableModel: 'round_wood',
+      sofaHex: '#d5c7b2', cushionHex: '#6d8270', chairHex: '#ece9e2',
+      curtainHex: '#eceae3', wallHex: '#f1eee8', wallpaper: 'wp_waves', wallAccent: 'clean', tvZone: 'empty',
+      ledBack: true
+    },
+    {
+      id: 'neo_emerald',
+      group: 'Акцент',
+      name: 'Нео-Изумруд Люкс',
+      short: 'Винный и изумрудный контраст, каскад кристаллов и мрамор Calacatta.',
+      upperHex: '#f4f0e8', lowerHex: '#6d2430', mezzHex: '#f4f0e8',
+      facadeStyle: 'vitrine', upperLayout: 'vitrines_all', handle: 'bar_brass',
+      counter: 'calacatta', backsplash: 'calacatta', floor: 'wood_walnut',
+      sink: 'brass_black', stove: 'tower', hood: 'integrated', dishwasher: 'integrated_60',
+      pendant: 'crystal_cascade', sofaModel: 'chester', sofaFabric: 'velour', chairModel: 'armchair', tableModel: 'oval_calacatta',
+      sofaHex: '#1d4c43', cushionHex: '#b88d3e', chairHex: '#1d4c43',
+      curtainHex: '#244d45', wallHex: '#efeae0', wallpaper: 'wp_stripes', wallAccent: 'boiserie', tvZone: 'console',
+      ledBack: true
     }
   ];
 
@@ -588,25 +741,73 @@ window.KITCHEN_CATALOG = (() => {
       install: !!opts.install,
       chairCount: opts.chairCount !== undefined ? opts.chairCount : 3
     };
+    const roomType = opts.roomType || 'kitchen';
+    const repairMode = opts.repairMode || 'full';
+    const tierObj = REPAIR_TIERS.find(t => t.id === (opts.tier || 'city')) || REPAIR_TIERS[1];
+    const modeObj = REPAIR_MODES.find(m => m.id === repairMode) || REPAIR_MODES[1];
+    const area = room ? Math.max(4, (room.W || 2.85) * (room.L || 3.65)) : 10.4;
     const scale = room ? Math.max(0.7, Math.min(1.8, (room.L || 3.65) / 3.65)) : 1;
-    const baseCab = Math.round(180000 * scale);
-    const fStyle = FACADE_STYLES[cfg.facadeStyle] || FACADE_STYLES.flat;
-    const uLay   = UPPER_LAYOUTS[cfg.upperLayout] || UPPER_LAYOUTS.full_mezz;
-    const bLay   = BASE_LAYOUTS[cfg.stove] || BASE_LAYOUTS.under;
-    const hndl   = HANDLES[cfg.handle] || HANDLES.gola_black;
-    const cnt    = COUNTERS[cfg.counter] || COUNTERS.calacatta;
-    const bs     = BACKSPLASHES[cfg.backsplash] || BACKSPLASHES.calacatta;
+
     const fl     = FLOORS[cfg.floor] || FLOORS.oak_grey;
-    const sk     = SINKS[cfg.sink] || SINKS.black_quartz;
-    const hd     = HOODS[cfg.hood] || HOODS.angled_black;
-    const dw     = DISHWASHERS[cfg.dishwasher] || DISHWASHERS.none;
     const pn     = PENDANTS[cfg.pendant] || PENDANTS.ring_black;
-    const tvz    = TV_ZONES[cfg.tvZone] || TV_ZONES.empty;
     const wp     = WALLPAPERS[cfg.wallpaper] || WALLPAPERS.paint;
     const sm     = SOFA_MODELS[cfg.sofaModel] || SOFA_MODELS.straight;
     const sf     = SOFA_FABRICS[cfg.sofaFabric] || SOFA_FABRICS.velour;
     const cm     = CHAIR_MODELS[cfg.chairModel] || CHAIR_MODELS.classic;
     const tm     = TABLE_MODELS[cfg.tableModel] || TABLE_MODELS.kept;
+    const sk     = SINKS[cfg.sink] || SINKS.black_quartz;
+    const cnt    = COUNTERS[cfg.counter] || COUNTERS.calacatta;
+
+    // Non-kitchen room estimates (living, bedroom, bathroom, hallway)
+    if (roomType !== 'kitchen' && roomType !== 'custom_plan') {
+      const rInfo = ROOM_TYPES.find(r => r.id === roomType) || ROOM_TYPES[1];
+      const workCost = Math.round((area * tierObj.rateM2 * modeObj.workMult) / 1000) * 1000;
+      const lines = [
+        {
+          key: 'room_work',
+          name: `${rInfo.name} · «${tierObj.name}» (${area.toFixed(1)} м²)`,
+          desc: `${modeObj.name} · ${modeObj.tag}`,
+          price: workCost,
+          highlight: true
+        }
+      ];
+      if (roomType === 'living') {
+        lines.push({ key: 'sofa', name: `Диван «${sm.name}»`, desc: `${sf.name} · + ковёр и журнальный столик`, price: sm.price + sf.priceDelta + 34000 });
+        lines.push({ key: 'media', name: 'ТВ-зона, рейки и стеллаж', desc: `Столешница консоли: ${cnt.name}`, price: Math.round(52000 * scale) });
+      } else if (roomType === 'bedroom') {
+        lines.push({ key: 'bed', name: 'Кровать, матрас и тумбы', desc: `Текстиль: ${sf.name}`, price: Math.round(88000 + sf.priceDelta) });
+        lines.push({ key: 'wardrobe', name: 'Шкаф до потолка', desc: 'С плавным открыванием в 3D', price: Math.round(68000 * scale) });
+      } else if (roomType === 'bathroom') {
+        lines.push({ key: 'plumbing', name: `Ванна, душ и тумба (${sk.name})`, desc: `Столешница ${cnt.name} + зеркало LED`, price: Math.round(92000 + sk.price) });
+      } else {
+        lines.push({ key: 'hall_set', name: 'Шкаф-купе, банкетка и зеркало', desc: 'С 3D-рейками и тёплой подсветкой', price: Math.round(74000 * scale) });
+      }
+      if (inc.finish) {
+        lines.push({
+          key: 'finish',
+          name: 'Отделка, пол, обои и свет',
+          desc: `${wp.name} · ${fl.name} · ${pn.name}`,
+          price: Math.round(fl.price * scale * 0.85) + pn.price + wp.priceDelta + 16000
+        });
+      }
+      let total = lines.reduce((s, r) => s + r.price, 0);
+      if (inc.install) {
+        const inst = Math.round(total * 0.10 / 1000) * 1000;
+        lines.push({ key: 'install', name: 'Доставка, занос и сборка (10%)', desc: 'Монтаж мебели, техники и света', price: inst });
+        total += inst;
+      }
+      return { lines, total };
+    }
+
+    const baseCab = Math.round(180000 * scale);
+    const fStyle = FACADE_STYLES[cfg.facadeStyle] || FACADE_STYLES.flat;
+    const uLay   = UPPER_LAYOUTS[cfg.upperLayout] || UPPER_LAYOUTS.full_mezz;
+    const bLay   = BASE_LAYOUTS[cfg.stove] || BASE_LAYOUTS.under;
+    const hndl   = HANDLES[cfg.handle] || HANDLES.gola_black;
+    const bs     = BACKSPLASHES[cfg.backsplash] || BACKSPLASHES.calacatta;
+    const hd     = HOODS[cfg.hood] || HOODS.angled_black;
+    const dw     = DISHWASHERS[cfg.dishwasher] || DISHWASHERS.none;
+    const tvz    = TV_ZONES[cfg.tvZone] || TV_ZONES.empty;
     const lenLabel = ((room && room.L ? room.L : 3.65) - 0.1).toFixed(2);
     const cabPrice = Math.max(95000, baseCab + fStyle.priceDelta + uLay.priceDelta + bLay.priceDelta + hndl.priceDelta);
 
@@ -680,6 +881,16 @@ window.KITCHEN_CATALOG = (() => {
         name: `Зона под ТВ (${tvz.name})`,
         desc: 'Дополнительный модуль (опция)',
         price: tvz.price
+      });
+    }
+
+    if (repairMode === 'refresh') {
+      const saving = -Math.round((cabPrice * 0.45 + Math.round(fl.price * scale) * 0.55) / 1000) * 1000;
+      lines.push({
+        key: 'refresh_save',
+        name: 'Экономия «Освежение интерьера»',
+        desc: 'Без демонтажа, стяжки и полной замены корпусов',
+        price: saving
       });
     }
 
@@ -771,8 +982,114 @@ window.KITCHEN_CATALOG = (() => {
     return { cfg: best, total: bestCost, styleId: baseStyle.id };
   }
 
+  // Live recommendation helper & 3-question quiz solver!
+  function buildRecommendations({ roomType = 'kitchen', repairMode = 'full', tier = 'city', budgetMax = 0, aisleCm = 76 }) {
+    const recs = [];
+    if (repairMode === 'refresh') {
+      recs.push({
+        icon: '✨',
+        title: 'Освежение без грязи: фасады + обои + свет',
+        desc: 'Экономия до 40% — не трогая стены и пол, замените свет (кольцо или молекулу), диван и шторы.',
+        actionLabel: 'Применить «Тихая Роскошь»',
+        styleId: 'quiet_luxury'
+      });
+    } else if (tier === 'penthouse') {
+      recs.push({
+        icon: '🏙',
+        title: 'Уровень Москва-Сити',
+        desc: 'Бетонные акценты, стеклянные витрины в алюминиевой рамке, кожаный диван и двойные кольца LED.',
+        actionLabel: 'Применить «Москва-Сити»',
+        styleId: 'moscow_city'
+      });
+    } else {
+      recs.push({
+        icon: '🎨',
+        title: 'Оптимальный старт под ваш вкус',
+        desc: 'Светлые стены визуально расширяют комнату на ~20%, а матовый низ скрывает отпечатки.',
+        actionLabel: 'Применить «Сканди-Монохром»',
+        styleId: 'scandi_bw'
+      });
+    }
+
+    if (roomType === 'kitchen' && aisleCm < 65) {
+      recs.push({
+        icon: '📏',
+        title: `Тесноватый проход (~${aisleCm} см)`,
+        desc: 'Поставьте узкую банкетку вместо глубокого дивана — проход сразу станет удобнее на 14 см!',
+        actionLabel: 'Поставить банкетку',
+        patch: { sofaModel: 'bench' }
+      });
+    } else if (roomType === 'bedroom') {
+      recs.push({
+        icon: '🛏',
+        title: 'Уютная спальня с тёплым светом',
+        desc: 'Мягкие обои «Лён» + свет 2700K + шкаф до потолка создают спокойную атмосферу.',
+        actionLabel: 'Включить уют 2700K + Лён',
+        patch: { wallpaper: 'wp_linen', pendant: 'rattan', lighting: 'cozy' }
+      });
+    } else if (roomType === 'bathroom') {
+      recs.push({
+        icon: '🚿',
+        title: 'Светлая ванная как в отеле',
+        desc: 'Травертин или терраццо + латунные акценты и тёплая LED-подсветка зеркала.',
+        actionLabel: 'Применить травертин',
+        patch: { backsplash: 'travertine', floor: 'terrazzo', sink: 'brass_black' }
+      });
+    } else {
+      recs.push({
+        icon: '🍽',
+        title: 'Встраиваемая посудомойка 60 см',
+        desc: 'Экономит до 6 часов в неделю и скрывается за единым фасадом рядом с мойкой.',
+        actionLabel: 'Встроить ПММ 60 см',
+        patch: { dishwasher: 'integrated_60', openDw: true }
+      });
+    }
+
+    recs.push({
+      icon: '💡',
+      title: budgetMax > 0 && budgetMax <= 340000 ? 'Рациональный бюджет' : 'Эффектный свет меняет всё',
+      desc: budgetMax > 0 && budgetMax <= 340000
+        ? 'Отделка «СТАРТ» + открытые полки + потолочная таблетка красиво уложатся в бюджет.'
+        : 'Замените обычный плафон на «Молекулу» или «LED-волну» — интерьер сразу выглядит дороже!',
+      actionLabel: budgetMax > 0 && budgetMax <= 340000 ? 'Режим «СТАРТ»' : 'Люстра «Молекула»',
+      patch: budgetMax > 0 && budgetMax <= 340000
+        ? { facadeStyle: 'flat', upperLayout: 'open_shelves', pendant: 'ceiling_flush' }
+        : { pendant: 'molecule' }
+    });
+
+    return recs;
+  }
+
+  function solveQuiz({ priority = 'balance', mood = 'light', people = 'family' }) {
+    let tier = 'city', styleId = 'scandi_bw', sofaModel = 'straight', dishwasher = 'integrated_60', pendant = 'ring_black';
+    if (priority === 'budget') { tier = 'start'; pendant = 'rattan'; dishwasher = 'compact_45'; }
+    if (priority === 'cozy')   { tier = 'atelier'; pendant = 'arch_led'; sofaModel = 'boucle_curve'; }
+    if (priority === 'wow')    { tier = 'penthouse'; pendant = 'double_rings'; sofaModel = 'modular_island'; }
+
+    if (mood === 'light')   styleId = priority === 'budget' ? 'scandi_light' : 'quiet_luxury';
+    if (mood === 'bw')      styleId = priority === 'wow' ? 'moscow_city' : 'scandi_bw';
+    if (mood === 'warm')    styleId = priority === 'cozy' ? 'cashmere_walnut' : 'powder_quartz';
+    if (mood === 'dark')    styleId = priority === 'wow' ? 'moscow_city' : 'japandi_dark';
+    if (mood === 'accent')  styleId = priority === 'wow' ? 'neo_emerald' : 'indigo_marine';
+
+    if (people === 'couple' && priority === 'budget') sofaModel = 'daybed';
+    if (people === 'family' && priority !== 'budget') sofaModel = 'corner_l';
+    if (people === 'guests') { sofaModel = 'modular_island'; dishwasher = 'integrated_60'; }
+
+    const st = STYLES.find(s => s.id === styleId) || STYLES[0];
+    const tObj = REPAIR_TIERS.find(t => t.id === tier) || REPAIR_TIERS[1];
+    return {
+      tier,
+      styleId,
+      title: `${tObj.name} · «${st.name}»`,
+      desc: `Диван: ${SOFA_MODELS[sofaModel].name} · Свет: ${PENDANTS[pendant].name} · ПММ: ${DISHWASHERS[dishwasher].name}`,
+      cfg: { ...st, sofaModel, pendant, dishwasher, useCustomFacade: false }
+    };
+  }
+
   return {
-    PROJECTS, FACADE_COLORS, SOFA_COLORS, SOFA_MODELS, SOFA_FABRICS, CHAIR_MODELS, TABLE_MODELS,
+    PROJECTS, REPAIR_MODES, REPAIR_TIERS, ROOM_TYPES,
+    FACADE_COLORS, SOFA_COLORS, SOFA_MODELS, SOFA_FABRICS, CHAIR_MODELS, TABLE_MODELS,
     CURTAIN_COLORS, WALL_COLORS, WALLPAPERS,
     PHOTO_TAGS, KEEP_OPTIONS, CHANGE_OPTIONS, WISH_OPTIONS,
     FACADE_STYLES, UPPER_LAYOUTS, BASE_LAYOUTS, STOVES, DISHWASHERS, MODULE_ORDERS,
@@ -780,6 +1097,7 @@ window.KITCHEN_CATALOG = (() => {
     HOODS, PENDANTS, LIGHT_MODES, TV_ZONES, BUDGET_PRESETS,
     LAYOUT_PRESETS, cloneDefaultLayout,
     STYLES,
-    hexToRGB, formatRub, formatShortRub, computeEstimate, autoPickForBudget
+    hexToRGB, formatRub, formatShortRub, computeEstimate, autoPickForBudget,
+    buildRecommendations, solveQuiz
   };
 })();

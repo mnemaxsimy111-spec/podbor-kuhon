@@ -280,10 +280,10 @@ button, input, select {
 
 .hero-wordmark {
   margin: 0;
-  font-size: clamp(92px, 24.5vw, 355px);
-  line-height: 0.78;
+  font-size: clamp(50px, 15.8vw, 232px);
+  line-height: 0.84;
   font-weight: 900;
-  letter-spacing: -0.055em;
+  letter-spacing: -0.05em;
   color: var(--ink);
   text-transform: uppercase;
   white-space: nowrap;
@@ -2228,6 +2228,7 @@ button, input, select {
   padding: 9px 11px;
 }
 .ins-tip strong { color: var(--ink); }
+.ins-tip.hidden { display: none; }
 
 /* Floating mode hint pill inside 3D viewport */
 .mode-hint {
@@ -2518,5 +2519,611 @@ button, input, select {
     left: 10px;
     justify-content: center;
     flex-wrap: wrap;
+  }
+}
+
+/* =========================== CITY JOURNEY CINEMA =========================== */
+.journey-shell {
+  background: var(--bg-elev);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-lg);
+}
+
+.journey-stage {
+  position: relative;
+  width: 100%;
+  height: clamp(280px, 44vw, 500px);
+  background: #0d1426;
+  overflow: hidden;
+}
+
+#cityJourneyCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.journey-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+.journey-caption {
+  min-width: 0;
+  flex: 1;
+}
+
+.journey-cap-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.journey-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  background: var(--ink);
+  color: #fff;
+}
+
+.journey-caption h3 {
+  margin: 0 0 4px;
+  font-size: clamp(19px, 2.2vw, 24px);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.journey-caption p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-muted);
+  line-height: 1.4;
+}
+
+.journey-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.journey-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  background: var(--bg);
+  flex-wrap: wrap;
+}
+
+.journey-chapters {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.j-tab {
+  border: 1px solid var(--line-strong);
+  background: var(--bg-elev);
+  color: var(--ink-muted);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 7px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.16s ease;
+}
+
+.j-tab:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.j-tab.active {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(232, 44, 33, 0.28);
+}
+
+.journey-time-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.jt-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+/* =========================== MODE, TIER & ROOM CARDS =========================== */
+.mode-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.mode-card {
+  position: relative;
+  text-align: left;
+  background: var(--bg-elev);
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  padding: 22px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.mode-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+}
+
+.mode-card.active {
+  border-color: var(--red);
+  background: linear-gradient(180deg, #fff, #fff8f7);
+  box-shadow: 0 10px 28px rgba(232, 44, 33, 0.14);
+}
+
+.mode-icon {
+  font-size: 28px;
+  line-height: 1;
+}
+
+.mode-tag {
+  align-self: flex-start;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--ink-muted);
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.mode-card.active .mode-tag {
+  color: var(--red);
+  background: var(--red-soft);
+  border-color: rgba(232, 44, 33, 0.28);
+}
+
+.mode-card h3 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.mode-card p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
+
+.tier-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.tier-card {
+  position: relative;
+  text-align: left;
+  background: var(--bg-elev);
+  border: 1.5px solid var(--line-strong);
+  border-top: 5px solid var(--tier-col, var(--ink));
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.tier-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-md);
+}
+
+.tier-card.active {
+  border-color: var(--tier-col, var(--red));
+  box-shadow: 0 14px 32px rgba(17, 17, 19, 0.14);
+}
+
+.tier-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tier-badge {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--ink-muted);
+  border: 1px solid var(--line);
+}
+
+.tier-card h3 {
+  margin: 2px 0 0;
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.tier-hint {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.tier-rate {
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--tier-col, var(--ink));
+}
+
+.tier-card p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  line-height: 1.4;
+  flex: 1;
+}
+
+.tier-sw {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.tier-sw span {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1px solid rgba(17, 17, 19, 0.18);
+}
+
+.room-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.room-card {
+  text-align: left;
+  background: var(--bg-elev);
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.room-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+}
+
+.room-card.active {
+  border-color: var(--red);
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--red), 0 12px 26px rgba(232, 44, 33, 0.12);
+}
+
+.room-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.room-icon {
+  font-size: 26px;
+}
+
+.room-card h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 900;
+}
+
+.room-card p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  line-height: 1.4;
+}
+
+.room-dims {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-soft);
+  margin-top: auto;
+}
+
+/* =========================== WHOLE-APARTMENT PLANNER =========================== */
+.apt-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  gap: 20px;
+  align-items: start;
+}
+
+.apt-canvas-card {
+  background: var(--bg-elev);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.apt-toolbar {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.apt-templates {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.apt-canvas-wrap {
+  width: 100%;
+  height: 410px;
+  background: #faf9f5;
+}
+
+#aptPlanCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.apt-add-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.apt-summary {
+  background: var(--bg-elev);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  padding: 22px;
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.apt-stat {
+  font-family: var(--mono);
+  font-size: 32px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+}
+
+.apt-budget {
+  font-family: var(--mono);
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--red);
+}
+
+.apt-note {
+  font-size: 12px;
+  color: var(--ink-muted);
+  line-height: 1.4;
+}
+
+.apt-sel-box {
+  margin-top: 8px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
+}
+
+.apt-sel-box h4 {
+  margin: 4px 0 2px;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+/* =========================== ADVISOR: QUIZ & RECOMMENDATIONS =========================== */
+.advisor-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.quiz-card {
+  background: var(--bg-elev);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  padding: 22px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.quiz-card h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 900;
+}
+
+.quiz-q {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.quiz-result {
+  margin-top: 4px;
+  padding: 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(232, 44, 33, 0.28);
+  background: linear-gradient(135deg, #fffdf9, #fff5f4);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.quiz-result h4 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 900;
+}
+
+.quiz-result p {
+  margin: 0 0 6px;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+.rec-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rec-card {
+  background: var(--bg-elev);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+
+.rec-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--ink);
+}
+
+.rec-icon {
+  font-size: 24px;
+  line-height: 1;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.rec-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.rec-body h4 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.rec-body p {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  line-height: 1.42;
+}
+
+.mode-card:active, .tier-card:active, .room-card:active, .j-tab:active {
+  transform: scale(0.97);
+}
+
+/* =========================== NEW SECTIONS RESPONSIVE =========================== */
+@media (max-width: 1080px) {
+  .tier-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .apt-shell, .advisor-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 780px) {
+  .mode-grid, .tier-grid, .room-grid {
+    grid-template-columns: 1fr;
+  }
+  .journey-stage {
+    height: 255px;
+  }
+  .journey-meta {
+    padding: 14px 16px;
+    gap: 12px;
+  }
+  .journey-actions {
+    width: 100%;
+  }
+  .journey-actions .pill-btn {
+    flex: 1;
+    justify-content: center;
+  }
+  .journey-controls {
+    padding: 12px 14px;
+  }
+  .journey-chapters {
+    width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+  .journey-chapters::-webkit-scrollbar {
+    display: none;
+  }
+  .apt-canvas-wrap {
+    height: 310px;
+  }
+  .hero-wordmark {
+    font-size: clamp(50px, 14.5vw, 96px);
   }
 }
