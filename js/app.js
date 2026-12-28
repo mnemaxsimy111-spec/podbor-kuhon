@@ -81,9 +81,10 @@
 
   let engine = null;
   let plan = null;
-  let journey = null;
+  let tour = null;
   let aptPlan = null;
   let beforeRendered = false;
+  let dollhouseRendered = false;
 
   const $ = sel => document.querySelector(sel);
   const $$ = sel => Array.from(document.querySelectorAll(sel));
@@ -171,11 +172,29 @@
   function getActiveModeObj() { return CAT.REPAIR_MODES.find(m => m.id === state.repairMode) || CAT.REPAIR_MODES[1]; }
   function getActiveRoomObj() { return CAT.ROOM_TYPES.find(r => r.id === state.roomType) || CAT.ROOM_TYPES[0]; }
 
+  const FLOOR_TIERS = {
+    start:     { num: '12', name: 'СТАРТ' },
+    city:      { num: '18', name: 'СИТИ' },
+    atelier:   { num: '28', name: 'АТЕЛЬЕ' },
+    penthouse: { num: '42', name: 'ПЕНТХАУС' }
+  };
+
+  function syncHeroFloorCard() {
+    const f = FLOOR_TIERS[state.tier] || FLOOR_TIERS.city;
+    const tObj = getActiveTierObj();
+    if ($('#heroFloorNum')) $('#heroFloorNum').textContent = f.num;
+    if ($('#heroFloorBadge')) $('#heroFloorBadge').textContent = f.name;
+    if ($('#heroFloorRate')) $('#heroFloorRate').textContent = `от ${CAT.formatRub(Math.round(tObj.rateM2 * getActiveModeObj().perM2Bonus))}/м²`;
+    $$('#heroFloorTicks [data-hfloor]').forEach(b => b.classList.toggle('active', b.dataset.hfloor === state.tier));
+    $$('[data-hmode]').forEach(b => b.classList.toggle('active', b.dataset.hmode === state.repairMode));
+  }
+
   function updateJourneyBadge() {
-    const el = $('#journeyModeBadge');
-    if (!el) return;
-    const mShort = state.repairMode === 'refresh' ? 'ОСВЕЖЕНИЕ' : (state.repairMode === 'plan' ? 'ПЛАНИРОВКА' : 'КАПРЕМОНТ');
-    el.textContent = `${mShort} · ${getActiveTierObj().name}`;
+    syncHeroFloorCard();
+    if (tour) {
+      tour.setTier(state.tier);
+      tour.setRepairMode(state.repairMode);
+    }
   }
 
   function switchRoomType(rt, customDims = null, scrollToStudio = true) {
@@ -214,7 +233,6 @@
       </button>`).join('');
     el.querySelectorAll('[data-rmode]').forEach(btn => btn.addEventListener('click', () => {
       state.repairMode = btn.dataset.rmode;
-      if (journey) journey.setRepairMode(state.repairMode);
       updateJourneyBadge();
       renderModeGrid();
       renderAptSummary();
@@ -249,19 +267,26 @@
         </button>`;
     }).join('');
     el.querySelectorAll('[data-tier]').forEach(btn => btn.addEventListener('click', () => {
-      const id = btn.dataset.tier;
-      const tObj = CAT.REPAIR_TIERS.find(t => t.id === id);
-      if (!tObj) return;
-      pushHistory();
-      state.tier = id;
-      state.cfg = { ...state.cfg, ...tObj.preset, useCustomFacade: false };
-      if (journey) { journey.setChapter(4); journey.setTier(id); }
-      updateJourneyBadge();
-      renderTierGrid();
-      renderAptSummary();
-      syncAll();
-      toast(`Уровень отделки: ${tObj.name}`);
+      applyTierPreset(btn.dataset.tier, false);
     }));
+  }
+
+  function applyTierPreset(id, jumpFacade = false) {
+    const tObj = CAT.REPAIR_TIERS.find(t => t.id === id);
+    if (!tObj) return;
+    pushHistory();
+    state.tier = id;
+    state.cfg = { ...state.cfg, ...tObj.preset, useCustomFacade: false };
+    updateJourneyBadge();
+    renderTierGrid();
+    renderAptSummary();
+    dollhouseRendered = false;
+    syncAll();
+    if (tour && jumpFacade) {
+      tour.go(2, false);
+      $('#tour')?.scrollIntoView({ behavior: 'smooth' });
+    }
+    toast(`Этаж ${(FLOOR_TIERS[id] || FLOOR_TIERS.city).num} · Уровень: ${tObj.name}`);
   }
 
   function renderRoomGrid() {
@@ -306,37 +331,64 @@
     }
   }
 
-  function initCityJourney() {
-    const cv = $('#cityJourneyCanvas');
-    if (!cv || !window.CITY_JOURNEY) return;
-    const playBtn = $('#btnJourneyPlay');
-    journey = window.CITY_JOURNEY.create(cv, {
-      onChapter: ch => {
-        if ($('#journeyChapterBadge')) $('#journeyChapterBadge').textContent = ch.label;
-        if ($('#journeyTitle')) $('#journeyTitle').textContent = ch.title;
-        if ($('#journeySub')) $('#journeySub').textContent = ch.sub;
-        $$('.j-tab').forEach(b => b.classList.toggle('active', +b.dataset.chapter === ch.id));
-      },
-      onAutoEnd: () => {
-        if (playBtn) playBtn.textContent = '↺ Повторить полёт';
-      }
+  function refreshDollhouseSnapshots() {
+    if (!engine || !engine.renderSnapshot2D || !tour) return;
+    const { clay, lit } = tour.getDollhouseCanvases();
+    if (!clay || !lit) return;
+    const isoCam = { target: [3.7, 0.55, 2.75], yaw: -0.62, pitch: 0.66, dist: 10.6 };
+    try {
+      engine.renderSnapshot2D(clay, state.cfg, {
+        roomType: 'dollhouse', clayMode: true, lighting: 'day', wallMode: 'closed',
+        clearColor: [0.91, 0.91, 0.90], cam: isoCam, width: 960, height: 540
+      });
+      engine.renderSnapshot2D(lit, state.cfg, {
+        roomType: 'dollhouse', clayMode: false, lighting: 'evening', wallMode: 'closed',
+        clearColor: [0.11, 0.13, 0.18], cam: isoCam, width: 960, height: 540
+      });
+      dollhouseRendered = true;
+    } catch (e) {
+      console.warn('Dollhouse snapshot skipped:', e);
+    }
+  }
+
+  function startAutoTour() {
+    const tEl = $('#tour');
+    if (tEl) tEl.scrollIntoView({ behavior: 'smooth' });
+    setTimeout(() => { if (tour) tour.play(); }, 450);
+  }
+
+  function initCinemaTour() {
+    const root = $('#cinemaTourRoot');
+    if (!root || !window.CINEMA_TOUR) return;
+    tour = window.CINEMA_TOUR.create(root, {
+      onTierPick: id => applyTierPreset(id, false),
+      onOpenRoom: rt => switchRoomType(rt, null, true)
     });
     updateJourneyBadge();
-    $$('.j-tab').forEach(btn => btn.addEventListener('click', () => {
-      if (!journey) return;
-      journey.setChapter(+btn.dataset.chapter);
-      if (playBtn) playBtn.textContent = '▶ Запустить полёт';
-    }));
-    playBtn?.addEventListener('click', () => {
-      if (!journey) return;
-      journey.play();
-      playBtn.textContent = '✈ Полёт запущен…';
+    $('#btnHeroAutoTour')?.addEventListener('click', startAutoTour);
+    $('#btnNavAutoTour')?.addEventListener('click', startAutoTour);
+    $$('#heroFloorTicks [data-hfloor]').forEach(btn => {
+      btn.addEventListener('click', () => applyTierPreset(btn.dataset.hfloor, false));
     });
-    $$('[data-jtime]').forEach(btn => btn.addEventListener('click', () => {
-      if (!journey) return;
-      journey.setTime(btn.dataset.jtime);
-      $$('[data-jtime]').forEach(b => b.classList.toggle('active', b === btn));
-    }));
+    $$('[data-hmode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.repairMode = btn.dataset.hmode;
+        updateJourneyBadge();
+        renderModeGrid();
+        renderAptSummary();
+        renderEstimate();
+        renderBudgetBar();
+        toast(`Формат: ${getActiveModeObj().name}`);
+      });
+    });
+    const nav = $('#siteNav');
+    const hero = $('#top');
+    const syncNav = () => {
+      if (!nav || !hero) return;
+      nav.classList.toggle('scrolled', window.scrollY > (hero.offsetHeight - 90));
+    };
+    window.addEventListener('scroll', syncNav, { passive: true });
+    syncNav();
   }
 
   function initAptPlanner() {
@@ -439,10 +491,11 @@
       state.tier = qr.tier;
       state.styleId = qr.styleId;
       state.cfg = { ...state.cfg, ...qr.cfg };
-      if (journey) { journey.setChapter(4); journey.setTier(qr.tier); }
+      if (tour) tour.setTier(qr.tier);
       updateJourneyBadge();
       renderTierGrid();
       renderAptSummary();
+      dollhouseRendered = false;
       persistActiveCfg();
       syncAll();
       $('#studio')?.scrollIntoView({ behavior: 'smooth' });
@@ -1174,6 +1227,7 @@
     }
     renderAdvisor();
     if (!isCustom || beforeRendered) refreshScanImages(false);
+    if (!dollhouseRendered && engine) setTimeout(refreshDollhouseSnapshots, 220);
   }
 
   // -------------------- 7. UPLOAD FORM --------------------
@@ -1343,12 +1397,11 @@
   // -------------------- 9. BOOTSTRAP --------------------
   function init() {
     loadShareHash();
-    window.HERO_3D.init($('#heroCanvas'));
+    initCinemaTour();
     initLaserScanner();
     initSteps();
     initFAQ();
     initUploadForm();
-    initCityJourney();
     initAptPlanner();
     initAdvisor();
     renderModeGrid();

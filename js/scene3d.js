@@ -705,6 +705,7 @@ window.KITCHEN_3D = (() => {
     const showDecor = opts.decor !== false;
     const room = opts.room || DEFAULT_ROOM;
     const roomType = isOld ? 'kitchen' : (opts.roomType || 'kitchen');
+    const clayMode = !!opts.clayMode;
     const W = room.W, H = room.H, L = room.L;
     const layout = opts.layout || CAT.cloneDefaultLayout();
     const items = layout.items || CAT.cloneDefaultLayout().items;
@@ -754,6 +755,116 @@ window.KITCHEN_3D = (() => {
       woodLower: !isOld && (cfg.lowerHex || '').toLowerCase() === '#5b3f2b',
       customFacade: !isOld && !!opts.hasCustomFacade && !!cfg.useCustomFacade
     };
+
+    // ------------------- A0. ISOMETRIC 5-ROOM APARTMENT DOLLHOUSE (CLAY -> LIT COLOR!) -------------------
+    if (roomType === 'dollhouse') {
+      const AW = 7.4, AL = 5.4, AH = 2.05, WT = 0.14;
+      const cPlaster = [0.94, 0.94, 0.93];
+      const cWallCut = [0.86, 0.86, 0.84];
+      const cFurnA   = [0.89, 0.89, 0.87];
+      const cFurnB   = [0.78, 0.78, 0.76];
+      const cAccent  = [0.72, 0.72, 0.70];
+      const pick = (mat, clayCol, extra = {}) => clayMode
+        ? { ...extra, color: clayCol, rough: 0.88, metal: 0, emissive: [0, 0, 0] }
+        : { ...extra, ...mat };
+
+      // Architectural base plinth
+      sb.addBox(pick({ color: [0.22, 0.22, 0.24], rough: 0.7 }, [0.76, 0.76, 0.74]), -0.18, -0.26, -0.18, AW + 0.18, 0, AL + 0.18);
+      // Floors per room zone
+      sb.addPlaneY(pick({ tex: floor.tex, color: [1, 1, 1], rough: floor.rough, uvScale: 0.8 }, [0.91, 0.91, 0.90]), 0, 0, 3.6, AL, 0.005, true);
+      sb.addPlaneY(pick({ tex: floor.tex, color: [0.95, 0.93, 0.90], rough: floor.rough, uvScale: 0.8 }, [0.89, 0.89, 0.87]), 3.6, 2.3, AW, AL, 0.005, true);
+      sb.addPlaneY(pick({ tex: 'oak_warm', color: [1, 1, 1], rough: 0.55, uvScale: 0.9 }, [0.90, 0.90, 0.88]), 3.0, 0, 4.7, 2.35, 0.005, true);
+      sb.addPlaneY(pick({ tex: 'porcelain_grey', color: [1, 1, 1], rough: 0.32, uvScale: 1.0 }, [0.87, 0.87, 0.85]), 4.7, 0, AW, 2.35, 0.005, true);
+
+      // Exterior back (Z=0) & left (X=0) & right (X=AW) cutaway walls + low front sill
+      const wMat = pick({ color: wallRGB, rough: 0.86 }, cPlaster);
+      const cutMat = pick({ color: [0.16, 0.16, 0.18], rough: 0.7 }, cWallCut);
+      sb.addBox(wMat, -WT, 0, -WT, AW + WT, AH, 0);
+      sb.addBox(cutMat, -WT, AH, -WT, AW + WT, AH + 0.025, 0.01);
+      sb.addBox(wMat, -WT, 0, 0, 0, AH, AL);
+      sb.addBox(cutMat, -WT, AH, 0, 0.01, AH + 0.025, AL);
+      sb.addBox(wMat, AW, 0, 0, AW + WT, AH * 0.72, AL);
+      // Low front border reveal
+      sb.addBox(wMat, -WT, 0, AL, AW + WT, 0.22, AL + WT);
+      // Interior clean cutaway partitions with open doorways
+      sb.addBox(wMat, 0, 0, 2.28, 1.45, AH * 0.82, 2.40);
+      sb.addBox(wMat, 2.45, 0, 2.28, 3.05, AH * 0.82, 2.40);
+      sb.addBox(wMat, 3.00, 0, 0, 3.12, AH * 0.86, 1.45);
+      sb.addBox(wMat, 4.65, 0, 0, 4.77, AH * 0.86, 1.65);
+      sb.addBox(wMat, 5.55, 0, 2.28, AW, AH * 0.78, 2.40);
+      // Recessed warm strip accent along back wall (visible only in lit color mode!)
+      if (!clayMode) {
+        sb.addBox({ color: [1, 0.90, 0.70], emissive: [0.95, 0.76, 0.45], rough: 0.2 }, 0.2, AH - 0.14, 0.02, AW - 0.2, AH - 0.09, 0.06);
+      }
+
+      // 1) MASTER BEDROOM (X 0.1..2.9, Z 0.1..2.2)
+      const bedCol = hex(cfg.sofaHex || '#2b2e36');
+      const cushCol = hex(cfg.cushionHex || '#eae6de');
+      sb.addBox(pick({ tex: 'oak_warm', color: [1, 1, 1], rough: 0.55 }, cFurnB), 0.55, 0.02, 0.04, 2.55, 1.38, 0.11);
+      sb.addBox(pick({ color: bedCol, rough: 0.88, tex: 'fabric' }, cFurnA), 0.72, 0.06, 0.12, 2.38, 0.34, 1.98);
+      sb.addBox(pick({ color: [0.96, 0.96, 0.95], rough: 0.88, tex: 'fabric' }, cPlaster), 0.76, 0.34, 0.18, 2.34, 0.54, 1.92);
+      sb.addBox(pick({ color: cushCol, rough: 0.92, tex: 'fabric' }, cFurnB), 0.75, 0.36, 1.12, 2.35, 0.57, 1.94);
+      [1.16, 1.94].forEach(px => sb.addBox(pick({ color: [0.98, 0.98, 0.97], rough: 0.9 }, cPlaster), px - 0.28, 0.54, 0.22, px + 0.28, 0.70, 0.58));
+      [0.36, 2.74].forEach(nx => {
+        sb.addBox(pick({ color: lowerRGB, rough: 0.45 }, cFurnB), nx - 0.22, 0.12, 0.16, nx + 0.22, 0.46, 0.56);
+        sb.addCylinder(pick({ color: [1, 0.94, 0.80], emissive: [0.95, 0.78, 0.48], rough: 0.25 }, cPlaster), nx, 0.58, 0.36, 0.09, 0.09, 0.16, 10, 'y');
+      });
+
+      // 2) HALLWAY GALLERY (X 3.15..4.60, Z 0.1..2.3)
+      sb.addBox(pick({ color: [0.12, 0.12, 0.14], rough: 0.4 }, cFurnB), 3.45, 0.78, 0.03, 4.30, 1.56, 0.08);
+      sb.addBox(pick({ tex: 'art_0', color: [1, 1, 1], rough: 0.6, fitUV: true, faces: '+z' }, cFurnA), 3.49, 0.82, 0.08, 4.26, 1.52, 0.09);
+
+      // 3) SPA BATHROOM (X 4.8..7.3, Z 0.1..2.2)
+      sb.addBox(pick({ color: [0.96, 0.96, 0.96], rough: 0.18 }, cPlaster), 5.05, 0.01, 0.20, 6.45, 0.56, 0.92);
+      sb.addBox(pick({ color: [0.76, 0.90, 0.96], opacity: clayMode ? 1 : 0.75, rough: 0.1 }, cFurnB), 5.15, 0.46, 0.30, 6.35, 0.57, 0.82);
+      sb.addBox(pick({ tex: 'travertine', color: [1, 1, 1], rough: 0.3 }, cFurnA), 6.55, 0.36, 0.45, 7.28, 0.82, 1.75);
+      sb.addCylinder(pick({ color: [0.97, 0.97, 0.96], rough: 0.18 }, cPlaster), 6.92, 0.87, 1.10, 0.22, 0.18, 0.10, 16, 'y');
+      if (!clayMode) sb.addBox({ color: [1, 0.95, 0.84], emissive: [0.95, 0.86, 0.66], rough: 0.2 }, 7.26, 1.05, 0.55, 7.31, 1.72, 1.65);
+      sb.addBox(pick({ color: [0.84, 0.92, 0.98], opacity: clayMode ? 1 : 0.26, rough: 0.08, noDepthWrite: !clayMode }, cAccent), 5.10, 0.01, 1.38, 6.00, 1.80, 1.43);
+
+      // 4) LIVING ROOM (X 0.2..3.5, Z 2.5..5.2)
+      sb.addBox(pick({ color: [0.90, 0.87, 0.82], rough: 0.96, tex: 'fabric' }, cFurnA), 0.75, 0.012, 2.95, 3.10, 0.025, 4.75);
+      // Curved / L-shaped sofa
+      sb.addBox(pick({ color: bedCol, rough: 0.9, tex: 'boucle' }, cFurnB), 0.78, 0.05, 3.45, 1.62, 0.44, 4.95);
+      sb.addBox(pick({ color: bedCol, rough: 0.9, tex: 'boucle' }, cFurnB), 0.78, 0.05, 4.25, 2.65, 0.44, 4.98);
+      sb.addBox(pick({ color: bedCol, rough: 0.9, tex: 'boucle' }, cFurnA), 0.68, 0.05, 3.42, 0.94, 0.82, 4.98);
+      sb.addBox(pick({ color: bedCol, rough: 0.9, tex: 'boucle' }, cFurnA), 0.68, 0.05, 4.78, 2.66, 0.82, 5.04);
+      // Round marble coffee table
+      sb.addCylinder(pick({ tex: counter.tex, color: [1, 1, 1], rough: 0.24 }, cPlaster), 2.02, 0.36, 3.92, 0.46, 0.46, 0.04, 22, 'y');
+      sb.addCylinder(pick({ color: [0.14, 0.14, 0.16], rough: 0.4 }, cAccent), 2.02, 0.18, 3.92, 0.12, 0.18, 0.34, 14, 'y');
+      // Wood slats + TV console on left wall
+      sb.addBox(pick({ tex: 'wp_slats_wood', color: [1, 1, 1], rough: 0.55, uvScale: 1.2 }, cFurnB), 0.02, 0.08, 2.65, 0.08, AH - 0.15, 3.95);
+      sb.addBox(pick({ color: lowerRGB, rough: 0.44 }, cFurnB), 0.04, 0.20, 2.60, 0.46, 0.52, 4.10);
+      sb.addBox(pick({ color: [0.09, 0.09, 0.11], rough: 0.2 }, cAccent), 0.08, 0.78, 2.85, 0.12, 1.48, 3.85);
+      // Lush indoor plant
+      if (!clayMode) sb.addPlant(3.25, 0.01, 2.85, 1.45, [0.16, 0.16, 0.18]);
+      else sb.addCylinder({ color: cFurnB, rough: 0.9 }, 3.25, 0.36, 2.85, 0.16, 0.10, 0.72, 10, 'y');
+
+      // 5) KITCHEN & DINING (X 3.8..7.3, Z 2.5..5.2)
+      // Back cabinet wall run along right X=6.7..7.3
+      sb.addBox(pick({ color: lowerRGB, rough: 0.42 }, cFurnB), 6.72, 0.01, 2.60, 7.36, 0.88, 5.05);
+      sb.addBox(pick({ tex: counter.tex, color: [1, 1, 1], rough: 0.22 }, cPlaster), 6.68, 0.88, 2.58, 7.36, 0.92, 5.07);
+      sb.addBox(pick({ color: upperRGB, rough: 0.38 }, cFurnA), 6.95, 1.42, 2.60, 7.36, 2.02, 5.05);
+      // Sculptural waterfall Calacatta island!
+      sb.addBox(pick({ color: lowerRGB, rough: 0.42 }, cFurnB), 5.25, 0.01, 2.95, 6.08, 0.88, 4.72);
+      sb.addBox(pick({ tex: 'calacatta', color: [1, 1, 1], rough: 0.22 }, cPlaster), 5.20, 0.88, 2.90, 6.14, 0.93, 4.77);
+      // Dining table + 4 chairs near front-center right
+      sb.addBox(pick({ tex: 'oak_warm', color: [1, 1, 1], rough: 0.46 }, cPlaster), 3.72, 0.72, 3.25, 4.72, 0.76, 4.65);
+      [[3.80, 3.32], [4.64, 3.32], [3.80, 4.58], [4.64, 4.58]].forEach(([lx, lz]) => {
+        sb.addCylinder(pick({ color: [0.14, 0.14, 0.16], rough: 0.4 }, cAccent), lx, 0.36, lz, 0.025, 0.025, 0.72, 8, 'y');
+      });
+      [[3.48, 3.65], [3.48, 4.25], [4.95, 3.65], [4.95, 4.25]].forEach(([cx, cz]) => {
+        sb.addBox(pick({ color: cushCol, rough: 0.85 }, cFurnA), cx - 0.18, 0.42, cz - 0.18, cx + 0.18, 0.47, cz + 0.18);
+      });
+      // Glowing halo pendant above island
+      if (!clayMode) {
+        sb.addTorus({ color: [0.82, 0.66, 0.36], metal: 0.85, rough: 0.22 }, 5.66, 1.82, 3.84, 0.42, 0.022, 28, 8);
+        sb.addTorus({ color: [1, 0.96, 0.86], emissive: [1.0, 0.86, 0.56], rough: 0.2 }, 5.66, 1.80, 3.84, 0.40, 0.014, 28, 6);
+      }
+
+      sb.pins = []; sb.dims = [];
+      return sb;
+    }
 
     // ------------------- A. ROOM SHELL -------------------
     sb.addPlaneY({ group: 'Room_Shell', tex: floor.tex, color: [1, 1, 1], rough: floor.rough, uvScale: floor.scale }, 0, 0, W, L, 0, true);
@@ -2021,7 +2132,8 @@ window.KITCHEN_3D = (() => {
       const rh = Math.max(1, Math.floor(ch * dpr * scaleCap));
       if (canvas.width !== rw || canvas.height !== rh) { canvas.width = rw; canvas.height = rh; }
       gl.viewport(0, 0, rw, rh);
-      gl.clearColor(0.91, 0.905, 0.89, 1);
+      const cc = st.clearColor || [0.91, 0.905, 0.89];
+      gl.clearColor(cc[0], cc[1], cc[2], 1);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
       const cp = [
@@ -2311,7 +2423,7 @@ window.KITCHEN_3D = (() => {
         cfg: st.cfg, lighting: st.lighting, wallMode: st.wallMode, decor: st.decor, oldMode: st.oldMode,
         room: st.room, roomType: st.roomType, layout: st.layout, keepFlags: st.keepFlags,
         yaw: st.yaw, pitch: st.pitch, dist: st.dist, target: [...st.target],
-        openCurr: { ...st.openCurr }
+        openCurr: { ...st.openCurr }, clearColor: st.clearColor
       };
       // Build temp scene cleanly without deleting prevGpu yet
       st.gpu = [];
@@ -2319,6 +2431,7 @@ window.KITCHEN_3D = (() => {
         lighting: snapOpts.lighting || 'evening',
         decor: snapOpts.decor !== false,
         oldMode: !!snapOpts.oldMode,
+        clayMode: !!snapOpts.clayMode,
         hasCustomWall: st.hasCustomWall,
         hasCustomFacade: st.hasCustomFacade,
         room: snapOpts.room || DEFAULT_ROOM,
@@ -2338,13 +2451,14 @@ window.KITCHEN_3D = (() => {
       });
       st.scene = sb; st.gpu = tempGpu;
       st.lighting = snapOpts.lighting || 'evening';
-      st.wallMode = 'auto'; st.oldMode = !!snapOpts.oldMode;
+      st.wallMode = snapOpts.wallMode || 'auto'; st.oldMode = !!snapOpts.oldMode;
+      st.clearColor = snapOpts.clearColor || null;
       st.room = snapOpts.room || DEFAULT_ROOM;
       st.layout = snapOpts.layout || window.KITCHEN_CATALOG.cloneDefaultLayout();
       Object.keys(st.openCurr).forEach(k => st.openCurr[k] = 0);
-      const hc = CAMS.hero;
+      const hc = snapOpts.cam || CAMS.hero;
       st.yaw = hc.yaw; st.pitch = hc.pitch; st.dist = hc.dist; st.target = [...hc.target];
-      const tw = isMobile ? 640 : 960, th = isMobile ? 360 : 540;
+      const tw = snapOpts.width || (isMobile ? 640 : 960), th = snapOpts.height || (isMobile ? 360 : 540);
       if (targetCanvas.width !== tw || targetCanvas.height !== th) { targetCanvas.width = tw; targetCanvas.height = th; }
       drawOnce(true, [tw, th]);
       ctx2.clearRect(0, 0, tw, th);
@@ -2355,7 +2469,7 @@ window.KITCHEN_3D = (() => {
       st.cfg = prev.cfg; st.lighting = prev.lighting; st.wallMode = prev.wallMode; st.decor = prev.decor; st.oldMode = prev.oldMode;
       st.room = prev.room; st.roomType = prev.roomType; st.layout = prev.layout; st.keepFlags = prev.keepFlags;
       st.yaw = prev.yaw; st.pitch = prev.pitch; st.dist = prev.dist; st.target = prev.target;
-      st.openCurr = prev.openCurr;
+      st.openCurr = prev.openCurr; st.clearColor = prev.clearColor;
       drawOnce(true);
     }
 
