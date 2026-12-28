@@ -81,10 +81,9 @@
 
   let engine = null;
   let plan = null;
-  let tour = null;
+  let ft = null;
   let aptPlan = null;
   let beforeRendered = false;
-  let dollhouseRendered = false;
 
   const $ = sel => document.querySelector(sel);
   const $$ = sel => Array.from(document.querySelectorAll(sel));
@@ -184,16 +183,19 @@
     const tObj = getActiveTierObj();
     if ($('#heroFloorNum')) $('#heroFloorNum').textContent = f.num;
     if ($('#heroFloorBadge')) $('#heroFloorBadge').textContent = f.name;
+    if ($('#tourLevelNum')) $('#tourLevelNum').textContent = f.num;
+    if ($('#tourLevelName')) $('#tourLevelName').textContent = f.name;
     if ($('#heroFloorRate')) $('#heroFloorRate').textContent = `от ${CAT.formatRub(Math.round(tObj.rateM2 * getActiveModeObj().perM2Bonus))}/м²`;
     $$('#heroFloorTicks [data-hfloor]').forEach(b => b.classList.toggle('active', b.dataset.hfloor === state.tier));
+    $$('#tourFloorBtns [data-tfloor]').forEach(b => b.classList.toggle('active', b.dataset.tfloor === state.tier));
     $$('[data-hmode]').forEach(b => b.classList.toggle('active', b.dataset.hmode === state.repairMode));
   }
 
   function updateJourneyBadge() {
     syncHeroFloorCard();
-    if (tour) {
-      tour.setTier(state.tier);
-      tour.setRepairMode(state.repairMode);
+    if (ft) {
+      ft.setTier(state.tier);
+      ft.setRepairMode(state.repairMode);
     }
   }
 
@@ -280,11 +282,10 @@
     updateJourneyBadge();
     renderTierGrid();
     renderAptSummary();
-    dollhouseRendered = false;
     syncAll();
-    if (tour && jumpFacade) {
-      tour.go(2, false);
-      $('#tour')?.scrollIntoView({ behavior: 'smooth' });
+    if (ft && jumpFacade) {
+      ft.goChapter(1);
+      $('#top')?.scrollIntoView({ behavior: 'smooth' });
     }
     toast(`Этаж ${(FLOOR_TIERS[id] || FLOOR_TIERS.city).num} · Уровень: ${tObj.name}`);
   }
@@ -331,64 +332,126 @@
     }
   }
 
-  function refreshDollhouseSnapshots() {
-    if (!engine || !engine.renderSnapshot2D || !tour) return;
-    const { clay, lit } = tour.getDollhouseCanvases();
-    if (!clay || !lit) return;
-    const isoCam = { target: [3.7, 0.55, 2.75], yaw: -0.62, pitch: 0.66, dist: 10.6 };
-    try {
-      engine.renderSnapshot2D(clay, state.cfg, {
-        roomType: 'dollhouse', clayMode: true, lighting: 'day', wallMode: 'closed',
-        clearColor: [0.91, 0.91, 0.90], cam: isoCam, width: 960, height: 540
-      });
-      engine.renderSnapshot2D(lit, state.cfg, {
-        roomType: 'dollhouse', clayMode: false, lighting: 'evening', wallMode: 'closed',
-        clearColor: [0.11, 0.13, 0.18], cam: isoCam, width: 960, height: 540
-      });
-      dollhouseRendered = true;
-    } catch (e) {
-      console.warn('Dollhouse snapshot skipped:', e);
-    }
-  }
-
-  function startAutoTour() {
-    const tEl = $('#tour');
-    if (tEl) tEl.scrollIntoView({ behavior: 'smooth' });
-    setTimeout(() => { if (tour) tour.play(); }, 450);
-  }
-
-  function initCinemaTour() {
-    const root = $('#cinemaTourRoot');
-    if (!root || !window.CINEMA_TOUR) return;
-    tour = window.CINEMA_TOUR.create(root, {
-      onTierPick: id => applyTierPreset(id, false),
-      onOpenRoom: rt => switchRoomType(rt, null, true)
-    });
-    updateJourneyBadge();
-    $('#btnHeroAutoTour')?.addEventListener('click', startAutoTour);
-    $('#btnNavAutoTour')?.addEventListener('click', startAutoTour);
-    $$('#heroFloorTicks [data-hfloor]').forEach(btn => {
-      btn.addEventListener('click', () => applyTierPreset(btn.dataset.hfloor, false));
-    });
-    $$('[data-hmode]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.repairMode = btn.dataset.hmode;
-        updateJourneyBadge();
-        renderModeGrid();
-        renderAptSummary();
-        renderEstimate();
-        renderBudgetBar();
-        toast(`Формат: ${getActiveModeObj().name}`);
-      });
-    });
+  function initFlythrough() {
+    const cv = $('#flythroughCanvas');
+    const heroOv = $('#ftHeroOverlay');
+    const levelHud = $('#ftLevelHud');
+    const capEl = $('#ftCaption');
+    const floorPills = $('#tourFloorBtns');
+    const dotsEl = $('#tourDots');
+    const playBtn = $('#btnTourPlay');
+    const progFill = $('#tourProgressFill');
+    const track = $('#top');
     const nav = $('#siteNav');
-    const hero = $('#top');
-    const syncNav = () => {
-      if (!nav || !hero) return;
-      nav.classList.toggle('scrolled', window.scrollY > (hero.offsetHeight - 90));
+    if (!cv || !window.FLYTHROUGH_3D) return;
+
+    let curChap = 0;
+    const chList = window.FLYTHROUGH_3D.CHAPTERS;
+
+    ft = window.FLYTHROUGH_3D.create(cv, {
+      onChapter: (idx, ch) => {
+        curChap = idx;
+        if (dotsEl) dotsEl.querySelectorAll('.tour-dot').forEach((d, i) => d.classList.toggle('active', i === idx));
+        if ($('#tourTag')) $('#tourTag').textContent = ch.tag;
+        if ($('#tourTitle')) $('#tourTitle').textContent = (idx === 2 && state.repairMode === 'refresh') ? 'Освежение без сноса и пыли' : ch.title;
+        if ($('#tourDesc')) $('#tourDesc').textContent = (idx === 2 && state.repairMode === 'refresh') ? 'Меняем свет, фасады, обои и мебель — экономия до 40% и никаких черновых работ.' : ch.desc;
+        const btn = $('#tourRoomBtn');
+        if (btn) {
+          if (ch.roomLink) {
+            btn.classList.remove('hidden');
+            btn.textContent = ch.roomLink === '__tiers' ? 'Выбрать уровень ниже ↓' : (ch.roomLink === 'custom_plan' ? 'Открыть планировку →' : (ch.roomLink === 'kitchen' ? 'Открыть кухню №01 в 3D →' : 'Открыть комнату в 3D →'));
+            btn.dataset.openRoom = ch.roomLink;
+          } else btn.classList.add('hidden');
+        }
+        if (capEl) { capEl.classList.remove('cap-in'); void capEl.offsetWidth; capEl.classList.add('cap-in'); }
+      },
+      onProgress: p => {
+        if (progFill) progFill.style.width = (Math.max(0.02, p) * 100).toFixed(1) + '%';
+        if (heroOv) heroOv.classList.toggle('is-hidden', p > 0.08);
+        if (capEl) capEl.classList.toggle('is-visible', p > 0.08);
+        if (floorPills) floorPills.classList.toggle('is-visible', p > 0.08 && p < 0.45);
+        if (levelHud) levelHud.classList.toggle('is-visible', p > 0.14 && p < 0.28);
+      },
+      onAutoEnd: () => {
+        if (playBtn) playBtn.textContent = '↺ Повторить';
+      }
+    });
+
+    if (!ft) {
+      $('#ftFallback')?.classList.remove('hidden');
+      return;
+    }
+
+    if (dotsEl) {
+      dotsEl.innerHTML = chList.map((c, i) => `<button type="button" class="tour-dot ${i === 0 ? 'active' : ''}" data-ftgo="${i}" title="${c.tag}">${c.tag.split(' · ')[0]}</button>`).join('');
+      dotsEl.querySelectorAll('[data-ftgo]').forEach(btn => btn.addEventListener('click', () => {
+        ft.goChapter(+btn.dataset.ftgo);
+        if (playBtn) playBtn.textContent = '▶ Авто-тур';
+      }));
+    }
+
+    const syncFloorLabels = () => {
+      const f = FLOOR_TIERS[state.tier] || FLOOR_TIERS.city;
+      if ($('#tourLevelNum')) $('#tourLevelNum').textContent = f.num;
+      if ($('#tourLevelName')) $('#tourLevelName').textContent = f.name;
+      $$('#tourFloorBtns [data-tfloor]').forEach(b => b.classList.toggle('active', b.dataset.tfloor === state.tier));
     };
-    window.addEventListener('scroll', syncNav, { passive: true });
-    syncNav();
+    syncFloorLabels();
+
+    const startAuto = () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      ft.play();
+      if (playBtn) playBtn.textContent = '⏸ Пауза';
+    };
+
+    $('#btnHeroAutoTour')?.addEventListener('click', startAuto);
+    $('#btnNavAutoTour')?.addEventListener('click', startAuto);
+    playBtn?.addEventListener('click', () => {
+      if (ft.isPlaying()) { ft.pause(); playBtn.textContent = '▶ Авто-тур'; }
+      else { ft.play(); playBtn.textContent = '⏸ Пауза'; }
+    });
+    $('#btnTourPrev')?.addEventListener('click', () => { ft.goChapter(curChap - 1); if (playBtn) playBtn.textContent = '▶ Авто-тур'; });
+    $('#btnTourNext')?.addEventListener('click', () => { ft.goChapter(curChap + 1); if (playBtn) playBtn.textContent = '▶ Авто-тур'; });
+    $('#tourRoomBtn')?.addEventListener('click', () => {
+      const tgt = $('#tourRoomBtn').dataset.openRoom;
+      if (tgt === '__tiers') $('#tierPick')?.scrollIntoView({ behavior: 'smooth' });
+      else if (tgt) switchRoomType(tgt, null, true);
+    });
+
+    $$('#heroFloorTicks [data-hfloor]').forEach(btn => btn.addEventListener('click', () => {
+      applyTierPreset(btn.dataset.hfloor, false);
+      syncFloorLabels();
+    }));
+    $$('#tourFloorBtns [data-tfloor]').forEach(btn => btn.addEventListener('click', () => {
+      applyTierPreset(btn.dataset.tfloor, false);
+      syncFloorLabels();
+      ft.goChapter(1);
+    }));
+    $$('[data-hmode]').forEach(btn => btn.addEventListener('click', () => {
+      state.repairMode = btn.dataset.hmode;
+      updateJourneyBadge();
+      renderModeGrid();
+      renderAptSummary();
+      renderEstimate();
+      renderBudgetBar();
+      toast(`Формат: ${getActiveModeObj().name}`);
+    }));
+
+    // Natural scroll-driven scrub across the unified 3D flythrough track!
+    let sTick = false;
+    window.addEventListener('scroll', () => {
+      if (sTick || !track) return;
+      sTick = true;
+      requestAnimationFrame(() => {
+        const total = Math.max(1, track.offsetHeight - window.innerHeight);
+        if (window.scrollY <= total && !ft.isPlaying()) {
+          ft.setProgress(Math.max(0, Math.min(1, window.scrollY / total)));
+        }
+        if (nav) nav.classList.toggle('scrolled', window.scrollY > (total + 20));
+        sTick = false;
+      });
+    }, { passive: true });
+    updateJourneyBadge();
   }
 
   function initAptPlanner() {
@@ -491,11 +554,10 @@
       state.tier = qr.tier;
       state.styleId = qr.styleId;
       state.cfg = { ...state.cfg, ...qr.cfg };
-      if (tour) tour.setTier(qr.tier);
+      if (ft) ft.setTier(qr.tier);
       updateJourneyBadge();
       renderTierGrid();
       renderAptSummary();
-      dollhouseRendered = false;
       persistActiveCfg();
       syncAll();
       $('#studio')?.scrollIntoView({ behavior: 'smooth' });
@@ -1227,7 +1289,6 @@
     }
     renderAdvisor();
     if (!isCustom || beforeRendered) refreshScanImages(false);
-    if (!dollhouseRendered && engine) setTimeout(refreshDollhouseSnapshots, 220);
   }
 
   // -------------------- 7. UPLOAD FORM --------------------
@@ -1397,7 +1458,7 @@
   // -------------------- 9. BOOTSTRAP --------------------
   function init() {
     loadShareHash();
-    initCinemaTour();
+    initFlythrough();
     initLaserScanner();
     initSteps();
     initFAQ();

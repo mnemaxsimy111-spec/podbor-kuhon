@@ -9,15 +9,15 @@
   <meta property="og:type" content="website" />
   <meta property="og:title" content="ФАСАД — 3D-планировщик квартиры, кухни и ремонта" />
   <meta property="og:description" content="От облаков и Москва-Сити до готового ремонта: 4 уровня отделки, освежение интерьера, 5 комнат в 3D, планировщик всей квартиры, подбор под бюджет и помощник выбора!" />
-  <meta property="og:image" content="https://mnemaxsimy111-spec.github.io/podbor-kuhon/assets/tour/03_mercury_dusk.jpg" />
+  <meta property="og:image" content="https://mnemaxsimy111-spec.github.io/podbor-kuhon/assets/avatar.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:image" content="https://mnemaxsimy111-spec.github.io/podbor-kuhon/assets/tour/03_mercury_dusk.jpg" />
+  <meta name="twitter:image" content="https://mnemaxsimy111-spec.github.io/podbor-kuhon/assets/avatar.jpg" />
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png" />
   <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png" />
   <link rel="shortcut icon" href="assets/favicon.ico" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="stylesheet" href="styles/main.css?v=20261229" />
+  <link rel="stylesheet" href="styles/main.css?v=20261230" />
 </head>
 <body>
 
@@ -53,89 +53,92 @@
     <div id="scrollProgress" class="scroll-progress" aria-hidden="true"></div>
   </header>
 
-  <!-- ============================= TWILIGHT SKYSCRAPER HERO (RISE ABOVE THE PARK STYLE) ============================= -->
-  <section id="top" class="sky-hero">
-    <img src="assets/tour/03_mercury_dusk.jpg" alt="Москва-Сити на закате" class="sky-hero-bg" />
-    <div class="sky-hero-mist" aria-hidden="true"></div>
-    <div class="sky-hero-vignette" aria-hidden="true"></div>
+  <!-- ============================= UNIFIED REAL-TIME 3D FLYTHROUGH (HERO + SCROLL + AUTO-TOUR!) ============================= -->
+  <section id="top" class="ft-track" aria-label="Интерактивный 3D-полёт над Москва-Сити внутрь квартиры">
+    <div id="ftSticky" class="ft-sticky">
+      <canvas id="flythroughCanvas" class="ft-canvas"></canvas>
+      <div class="ft-fallback hidden" id="ftFallback"></div>
+      <div class="ft-vignette" aria-hidden="true"></div>
+      <div class="tour-progress-top"><div id="tourProgressFill" class="tour-progress-fill"></div></div>
 
-    <div class="sky-hero-inner">
-      <div class="sky-hero-left">
-        <div class="sky-eyebrow"><span class="eyebrow-dot"></span>МОСКВА-СИТИ · ИНТЕРАКТИВНЫЙ РЕМОНТ</div>
-        <h1 class="sky-title">ВЫШЕ<br />ОБЛАКОВ</h1>
-        <p class="sky-sub">
-          Реальная панорама Москва-Сити, выбор этажа и формата ремонта, <strong>3D-макет квартиры</strong> и живой конструктор каждой комнаты — с вашим образцом кухни №01.
-        </p>
-        <div class="sky-actions">
-          <button id="btnHeroAutoTour" class="pill-btn sky-btn-light btn-shimmer" type="button">▶ Запустить авто-тур</button>
-          <a href="#studio" class="pill-btn sky-btn-ghost">Открыть 3D-студию</a>
+      <!-- HERO OVERLAY (fades smoothly away as camera dives toward the skyscraper floor!) -->
+      <div id="ftHeroOverlay" class="sky-hero-overlay">
+        <div class="sky-hero-inner">
+          <div class="sky-hero-left">
+            <div class="sky-eyebrow"><span class="eyebrow-dot"></span>REAL-TIME 3D · МОСКВА-СИТИ</div>
+            <h1 class="sky-title">ВЫШЕ<br />ОБЛАКОВ</h1>
+            <p class="sky-sub">
+              Живой 3D-полёт сквозь облака над <strong>Москва-Сити</strong>: выбирайте этаж, формат ремонта, смотрите <strong>превращение 3D-макета</strong> и залетайте внутрь каждой комнаты.
+            </p>
+            <div class="sky-actions">
+              <button id="btnHeroAutoTour" class="pill-btn sky-btn-light btn-shimmer" type="button">▶ Запустить 3D-тур</button>
+              <a href="#studio" class="pill-btn sky-btn-ghost">Открыть конструктор</a>
+            </div>
+          </div>
+
+          <aside class="floor-glass-card" aria-label="Быстрый выбор этажа и формата ремонта">
+            <div class="fgc-head">
+              <span class="fgc-eyebrow">УРОВЕНЬ</span>
+              <span id="heroFloorBadge" class="fgc-badge">СИТИ</span>
+            </div>
+            <div class="fgc-main">
+              <strong id="heroFloorNum">18</strong>
+              <div class="fgc-ticks" id="heroFloorTicks">
+                <button type="button" data-hfloor="penthouse" title="42 этаж · ПЕНТХАУС">42</button>
+                <button type="button" data-hfloor="atelier" title="28 этаж · АТЕЛЬЕ">28</button>
+                <button type="button" data-hfloor="city" class="active" title="18 этаж · СИТИ">18</button>
+                <button type="button" data-hfloor="start" title="12 этаж · СТАРТ">12</button>
+              </div>
+            </div>
+            <div id="heroFloorRate" class="fgc-rate">от 34 000 ₽/м²</div>
+            <div class="fgc-modes" role="group" aria-label="Формат обновления">
+              <button type="button" class="fgc-mode" data-hmode="refresh">Освежение</button>
+              <button type="button" class="fgc-mode active" data-hmode="full">Капремонт</button>
+            </div>
+          </aside>
+        </div>
+
+        <div class="sky-stats-bar">
+          <span><strong>42</strong> этажа 3D</span>
+          <span><strong>5</strong> комнат внутри</span>
+          <span><strong>16</strong> стилей</span>
+          <span><strong>9</strong> диванов</span>
+          <span><strong>14</strong> светильников</span>
+          <span>↓ крутите вниз</span>
         </div>
       </div>
 
-      <!-- Floating Glass Floor & Mode Card (matches reference video's `16` panel!) -->
-      <aside class="floor-glass-card" aria-label="Быстрый выбор этажа и формата ремонта">
-        <div class="fgc-head">
-          <span class="fgc-eyebrow">УРОВЕНЬ</span>
-          <span id="heroFloorBadge" class="fgc-badge">СИТИ</span>
-        </div>
-        <div class="fgc-main">
-          <strong id="heroFloorNum">18</strong>
-          <div class="fgc-ticks" id="heroFloorTicks">
-            <button type="button" data-hfloor="penthouse" title="42 этаж · ПЕНТХАУС">42</button>
-            <button type="button" data-hfloor="atelier" title="28 этаж · АТЕЛЬЕ">28</button>
-            <button type="button" data-hfloor="city" class="active" title="18 этаж · СИТИ">18</button>
-            <button type="button" data-hfloor="start" title="12 этаж · СТАРТ">12</button>
-          </div>
-        </div>
-        <div id="heroFloorRate" class="fgc-rate">от 34 000 ₽/м²</div>
-        <div class="fgc-modes" role="group" aria-label="Формат обновления">
-          <button type="button" class="fgc-mode" data-hmode="refresh">Освежение</button>
-          <button type="button" class="fgc-mode active" data-hmode="full">Капремонт</button>
-        </div>
-      </aside>
-    </div>
+      <!-- LEVEL WATERMARK (fades in when camera dives straight at the selected skyscraper floor!) -->
+      <div id="ftLevelHud" class="ft-level-hud" aria-hidden="true">
+        <span class="fl-lbl">LEVEL</span>
+        <strong id="tourLevelNum">18</strong>
+        <small id="tourLevelName">СИТИ</small>
+      </div>
 
-    <div class="sky-stats-bar">
-      <span><strong>42</strong> этажа</span>
-      <span><strong>5</strong> комнат в 3D</span>
-      <span><strong>16</strong> стилей</span>
-      <span><strong>9</strong> диванов</span>
-      <span><strong>14</strong> светильников</span>
-      <span><strong>15</strong> обоев</span>
-    </div>
-  </section>
-
-  <!-- ============================= FULL-BLEED AUTOMATED & SCROLL-DRIVEN CINEMA TOUR ============================= -->
-  <section id="tour" class="tour-track" aria-label="Кинематографический тур от облаков к ремонту">
-    <div id="cinemaTourRoot" class="tour-sticky">
-      <div class="tour-progress-top"><div id="tourProgressFill" class="tour-progress-fill"></div></div>
-
-      <div class="tour-slides"></div>
-
-      <!-- Subtle floating floor selector bar (lights up LEVEL 12/18/28/42 on glass facade!) -->
-      <div id="tourFloorBtns" class="tour-floor-pills" aria-label="Выбрать этаж">
+      <!-- Floating floor selector bar (live 3D floor switcher!) -->
+      <div id="tourFloorBtns" class="tour-floor-pills ft-hud-late" aria-label="Выбрать этаж в 3D">
         <button type="button" data-tfloor="start">12 · СТАРТ</button>
         <button type="button" data-tfloor="city" class="active">18 · СИТИ</button>
         <button type="button" data-tfloor="atelier">28 · АТЕЛЬЕ</button>
         <button type="button" data-tfloor="penthouse">42 · ПЕНТХАУС</button>
       </div>
 
-      <!-- Frosted glass floating caption card (just like reference video!) -->
-      <div class="tour-caption cap-in">
-        <span id="tourTag" class="tour-cap-tag">01 · ВЫШЕ ГОРОДА</span>
-        <h2 id="tourTitle">Начинаем выше облаков</h2>
-        <p id="tourDesc">Полёт сквозь мягкие облака на закате — от тишины неба к вашему будущему дому.</p>
+      <!-- Frosted glass floating caption card (visible during chapters 1..9!) -->
+      <div id="ftCaption" class="tour-caption ft-hud-late">
+        <span id="tourTag" class="tour-cap-tag">01 · ВЫШЕ ОБЛАКОВ</span>
+        <h2 id="tourTitle">Полёт над вечерним Москва-Сити</h2>
+        <p id="tourDesc">Реальная 3D-сцена: объёмные облака, закрученная башня Эволюция, Федерация, Меркурий и Око.</p>
         <button id="tourRoomBtn" class="pill-btn sm hidden" type="button">Открыть комнату в 3D →</button>
       </div>
 
-      <!-- Sleek floating playback dock -->
-      <div class="tour-dock">
+      <!-- Sleek floating 3D playback dock -->
+      <div id="tour" class="tour-dock">
         <div class="tour-dock-left">
           <button id="btnTourPrev" class="tour-icon-btn" type="button" aria-label="Назад">‹</button>
           <button id="btnTourPlay" class="pill-btn sm sky-btn-light" type="button">▶ Авто-тур</button>
           <button id="btnTourNext" class="tour-icon-btn" type="button" aria-label="Вперёд">›</button>
         </div>
-        <div id="tourDots" class="tour-dots" aria-label="Сцены тура"></div>
+        <div id="tourDots" class="tour-dots" aria-label="Главы 3D-полёта"></div>
         <a href="#studio" class="tour-skip">В 3D-студию →</a>
       </div>
     </div>
@@ -965,12 +968,12 @@
 
   <div id="toast" class="toast"></div>
 
-  <script src="js/catalog.js?v=20261229"></script>
-  <script src="js/textures.js?v=20261229"></script>
-  <script src="js/scene3d.js?v=20261229"></script>
-  <script src="js/plan2d.js?v=20261229"></script>
-  <script src="js/cinemaTour.js?v=20261229"></script>
-  <script src="js/floorPlanner.js?v=20261229"></script>
-  <script src="js/app.js?v=20261229"></script>
+  <script src="js/catalog.js?v=20261230"></script>
+  <script src="js/textures.js?v=20261230"></script>
+  <script src="js/scene3d.js?v=20261230"></script>
+  <script src="js/plan2d.js?v=20261230"></script>
+  <script src="js/flythrough3d.js?v=20261230"></script>
+  <script src="js/floorPlanner.js?v=20261230"></script>
+  <script src="js/app.js?v=20261230"></script>
 </body>
 </html>
