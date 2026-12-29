@@ -341,6 +341,7 @@
     const capEl = $('#ftCaption');
     const finaleEl = $('#h3Finale');
     const hsEl = $('#h3Hotspots');
+    const towerListEl = $('#h3TowerList');
     const buildListEl = $('#h3BuildList');
     const floorPills = $('#tourFloorBtns');
     const dotsEl = $('#tourDots');
@@ -352,13 +353,22 @@
 
     let curStage = 0;
     const stageCopy = [
-      { tag: '01 · ОБЛАКА И ЗАКАТ',   title: 'ФАСАД',              desc: 'Стилизованный 3D-мир над закатными облаками.' },
-      { tag: '02 · МЕРКУРИЙ СИТИ',    title: 'Высота вашей жизни', desc: 'Плавный спуск сквозь облака к тёплой медно-терракотовой башне в стиле «Москва-Сити».' },
-      { tag: '03 · ВЫБОР ЭТАЖА',      title: 'Выберите свой этаж', desc: 'Нажмите на этаж в панели справа или прямо на 3D-башне — зажжётся тёплый свет и камера плавно приблизится.' },
-      { tag: '04 · ПОЭТАПНЫЙ РЕМОНТ', title: 'Что сначала, что потом', desc: 'Следите справа за порядком работ: бетон → пол → стены и рейки → кухня → остров и ванная → мебель → свет и декор.' },
-      { tag: '05 · ПРОГУЛКА ВНУТРИ',  title: 'Свет, дуб и мрамор', desc: 'Пролёт вдоль кухни и гостиной с карточками материалов.' },
-      { tag: '06 · ВАШ ПРОЕКТ',       title: 'Создай свою кухню',  desc: 'Переходите к каталогу и 3D-конструктору с вашим выбранным этажом и стилем.' }
+      { tag: '01 · НЕБО И ОБЛАКА',    title: 'ФАСАД',                    desc: 'Рассветные облака над Москва-Сити и Москвой-рекой.' },
+      { tag: '02 · СТРОЙКА БАШНИ',    title: 'Как строят небоскрёб',     desc: 'Ядро, перекрытия, синяя опалубка и 3 жёлтых башенных крана монтируют медный фасад «Меркурий Сити».' },
+      { tag: '03 · МОСКВА-СИТИ',      title: 'Выберите свой этаж',       desc: 'Федерация, Эволюция (90°), ОКО, Империя, мост Багратион и река. Кликните этаж на панели или прямо на башне.' },
+      { tag: '04 · ВХОД В КВАРТИРУ',  title: 'Погружение прямо внутрь',  desc: 'Камера проходит сквозь панорамное окно выбранного этажа внутрь квартиры.' },
+      { tag: '05 · СЕРАЯ КОРОБКА',    title: 'Сначала голый бетон',      desc: 'Полностью серая черновая коробка, бригада строителей, чертёжный стол и красная линия лазерного уровня.' },
+      { tag: '06 · Ч/Б РЕМОНТ',       title: 'Потом чёрно-белый ремонт', desc: '7 шагов сборки: светлый ясень, белый мрамор Statuario, матовые белые и чёрные фасады, свет 4000K.' },
+      { tag: '07 · ПРОГУЛКА Ч/Б',     title: 'Чёрно-белый монохром',     desc: 'Кухня, остров, гостиная и панорама построенного Москва-Сити за стеклом.' },
+      { tag: '08 · ВАШ ПРОЕКТ',       title: 'Создай свою кухню',        desc: 'Переходите к каталогу и 3D-конструктору с готовым образцом №01 (Сканди-Монохром Ч/Б).' }
     ];
+
+    if (towerListEl && window.HERO_THREE.TOWER_STEPS) {
+      towerListEl.innerHTML = `<div class="h3-bl-head">СТРОЙКА ДОМА</div>` +
+        window.HERO_THREE.TOWER_STEPS.map((st, i) =>
+          `<div class="h3-bl-item" data-tstep="${i}"><span class="h3-bl-num">${i + 1}</span><span>${esc(st.label)}</span></div>`
+        ).join('');
+    }
 
     // Prepare animated 7-step renovation checklist («что сначала, что потом»!)
     if (buildListEl && window.HERO_THREE.BUILD_STEPS) {
@@ -410,6 +420,16 @@
           }
         });
       },
+      onTowerStep: stepIdx => {
+        if (!towerListEl) return;
+        towerListEl.querySelectorAll('[data-tstep]').forEach(el => {
+          const i = +el.dataset.tstep;
+          el.classList.toggle('is-done', i < stepIdx);
+          el.classList.toggle('is-active', i === stepIdx);
+          const badge = el.querySelector('.h3-bl-num');
+          if (badge) badge.textContent = i < stepIdx ? '✓' : String(i + 1);
+        });
+      },
       onBuildStep: stepIdx => {
         if (!buildListEl) return;
         buildListEl.querySelectorAll('[data-bstep]').forEach(el => {
@@ -425,11 +445,11 @@
         const c = stageCopy[idx] || stageCopy[0];
         if (dotsEl) dotsEl.querySelectorAll('.tour-dot').forEach((d, i) => d.classList.toggle('active', i === idx));
         if ($('#tourTag')) $('#tourTag').textContent = c.tag;
-        if ($('#tourTitle')) $('#tourTitle').textContent = (idx === 3 && state.repairMode === 'refresh') ? 'Освежение без сноса и пыли' : c.title;
-        if ($('#tourDesc')) $('#tourDesc').textContent = (idx === 3 && state.repairMode === 'refresh') ? 'Обновляем фасады, столешницу, свет и мебель без черновых работ.' : c.desc;
+        if ($('#tourTitle')) $('#tourTitle').textContent = (idx === 4 && state.repairMode === 'refresh') ? 'Освежение без сноса и пыли' : c.title;
+        if ($('#tourDesc')) $('#tourDesc').textContent = (idx === 4 && state.repairMode === 'refresh') ? 'Обновляем фасады, столешницу, свет и мебель без черновых работ.' : c.desc;
         const btn = $('#tourRoomBtn');
         if (btn) {
-          if (idx === 4) {
+          if (idx === 6) {
             btn.classList.remove('hidden');
             btn.textContent = 'Перейти к каталогу кухонь →';
             btn.dataset.openRoom = '__catalog';
@@ -441,13 +461,14 @@
       },
       onProgress: p => {
         if (progFill) progFill.style.width = (Math.max(0.015, p) * 100).toFixed(1) + '%';
-        if (heroOv) heroOv.classList.toggle('is-hidden', p > 0.14);
-        if (floorCard) floorCard.classList.toggle('is-visible', p >= 0.28 && p < 0.50);
-        if (floorPills) floorPills.classList.toggle('is-visible', p >= 0.28 && p < 0.50);
-        if (levelHud) levelHud.classList.toggle('is-visible', p >= 0.30 && p < 0.49);
-        if (buildListEl) buildListEl.classList.toggle('is-visible', p >= 0.51 && p < 0.77);
-        if (capEl) capEl.classList.toggle('is-visible', p >= 0.16 && p < 0.91);
-        if (finaleEl) finaleEl.classList.toggle('is-visible', p >= 0.935);
+        if (heroOv) heroOv.classList.toggle('is-hidden', p > 0.10);
+        if (towerListEl) towerListEl.classList.toggle('is-visible', p >= 0.11 && p < 0.31);
+        if (floorCard) floorCard.classList.toggle('is-visible', p >= 0.32 && p < 0.47);
+        if (floorPills) floorPills.classList.toggle('is-visible', p >= 0.32 && p < 0.47);
+        if (levelHud) levelHud.classList.toggle('is-visible', p >= 0.33 && p < 0.46);
+        if (buildListEl) buildListEl.classList.toggle('is-visible', p >= 0.56 && p < 0.84);
+        if (capEl) capEl.classList.toggle('is-visible', p >= 0.11 && p < 0.92);
+        if (finaleEl) finaleEl.classList.toggle('is-visible', p >= 0.94);
       },
       onAutoEnd: () => {
         if (playBtn) playBtn.textContent = '↺ Повторить';

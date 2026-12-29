@@ -4144,8 +4144,8 @@ button, input, select {
 /* =========================== STYLIZED THREE.JS + GSAP HERO =========================== */
 .h3-track {
   position: relative;
-  height: 1250vh;
-  background: #121928;
+  height: 1400vh;
+  background: #101626;
   z-index: 1;
 }
 
@@ -4507,7 +4507,7 @@ button, input, select {
 
 @media (max-width: 780px) {
   .h3-track {
-    height: 980vh;
+    height: 1100vh;
   }
   .h3-intro {
     padding: 72px 16px 116px;
