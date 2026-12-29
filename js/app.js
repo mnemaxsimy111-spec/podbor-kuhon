@@ -468,9 +468,10 @@
         if (floorPills) floorPills.classList.toggle('is-visible', p >= 0.38 && p < 0.55);
         if (levelHud) levelHud.classList.toggle('is-visible', p >= 0.40 && p < 0.54);
         if (buildListEl) buildListEl.classList.toggle('is-visible', p >= 0.57 && p < 0.75);
-        if (capEl) capEl.classList.toggle('is-visible', p >= 0.18 && p < 0.948);
-        if (finaleEl) finaleEl.classList.toggle('is-visible', p >= 0.955);
-        const inWin = p >= 0.905 && p < 0.948;
+        if (capEl) capEl.classList.toggle('is-visible', p >= 0.18 && p < 0.946);
+        if (finaleEl) finaleEl.classList.toggle('is-visible', p >= 0.960);
+        const inWin = p >= 0.902 && p < 0.944;
+        if ($('#btnWindowView')) $('#btnWindowView').classList.toggle('hidden', !(p >= 0.56 && p < 0.902));
         if (curStage === 4 && $('#tourTag') && $('#tourTitle') && $('#tourDesc')) {
           if (inWin) {
             $('#tourTag').textContent = '05 · ВИД ИЗ ОКНА';

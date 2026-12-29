@@ -79,11 +79,12 @@ window.HERO_THREE = (() => {
     { t: 0.84, pos: [0.65,   1.74, 2.90], tgt: [2.25, 1.32,  0.8], fov: 55 },
     { t: 0.88, pos: [-0.35,  1.66, 2.45], tgt: [-3.3, 1.15, -0.8], fov: 54 },
     // Walk right up to the panoramic corner window -> WNW Moscow-City canyon (Imperia, Federation, Ostankino, birds, airliner!)
-    { t: 0.914, pos: [-4.55, 1.64, 1.65], tgt: [-28.0, 2.2, -12.0], fov: 58 },
-    // Pan across south corner glass -> breathtaking SW vista over Moskva River, Bagration Bridge, cruise boat, parks & horizon!
-    { t: 0.942, pos: [-3.95, 1.68, 2.85], tgt: [-12.0, -14.5, 32.0], fov: 62 },
-    // Finale overview atop Mercury Tower against bright blue sky & misty Moscow horizon
-    { t: 1.00, pos: [10.8,   8.4, 13.0],  tgt: [0.0,  0.25, -0.4], fov: 44 }
+    { t: 0.912, pos: [-4.55, 1.66, 1.65], tgt: [-28.0, 2.4, -12.0], fov: 58 },
+    // Pan across south corner glass -> breathtaking SW vista: blue sky above, skyline + shimmering Moskva River & Bagration below (rail sits low at bottom!)
+    { t: 0.934, pos: [-3.85, 1.82, 2.85], tgt: [-12.0, -2.6, 34.0], fov: 58 },
+    // Crisp pullback to finale apartment cutaway by 0.965 (holds steady cleanly at 0.97–1.00!)
+    { t: 0.965, pos: [10.8,   8.4, 13.0], tgt: [0.0,  0.25, -0.4], fov: 44 },
+    { t: 1.00,  pos: [10.8,   8.4, 13.0], tgt: [0.0,  0.25, -0.4], fov: 44 }
   ];
 
   function clamp(v, a = 0, b = 1) { return Math.max(a, Math.min(b, v)); }
@@ -1707,7 +1708,7 @@ window.HERO_THREE = (() => {
       city.groundPlane.position.y = -24 + curCityDrop;
 
       const openCutaway = smooth(clamp((p - 0.57) / 0.035, 0, 1)) * (1.0 - smooth(clamp((p - 0.75) / 0.035, 0, 1)));
-      const openFinale  = smooth(clamp((p - 0.950) / 0.032, 0, 1));
+      const openFinale  = smooth(clamp((p - 0.938) / 0.025, 0, 1));
       const ceilOpen = Math.max(openCutaway, openFinale);
       apt.ceilGroup.visible = ceilOpen < 0.98;
       apt.ceilGroup.position.y = ceilOpen * 3.8;
