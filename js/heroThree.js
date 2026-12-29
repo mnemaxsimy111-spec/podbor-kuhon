@@ -63,30 +63,32 @@ window.HERO_THREE = (() => {
     { id: 'hs_living',  title: 'Гостиная Ч/Б',    desc: 'Белое букле, чёрные рейки ТВ и панорама Сити',   pos: [-2.85, 1.12, 0.55], t0: 0.88, t1: 0.94 }
   ];
 
-  // Continuous cinema-crane trajectory: clouds -> construction site -> finished Moscow-City -> DEEP FLY-IN through floor window -> grey box -> B&W build -> walkthrough -> finale!
+  // Continuous cinema-crane trajectory: wide aerial Moscow-City panorama (river, bridge, green parks, Afimall, Evolution, Federation, Mercury!) -> floor zoom -> deep fly-in -> grey box -> B&W build -> walkthrough -> finale!
   const CAM_KEYS = [
-    { t: 0.00, pos: [-14.0, 48.0, 30.0],  tgt: [0.0, 36.0, -32.0], fov: 48 },
-    { t: 0.11, pos: [26.0,  34.0, 12.0],  tgt: [0.0, 14.0, -32.0], fov: 46 },
-    { t: 0.22, pos: [28.0,  26.0,  4.0],  tgt: [0.0, 16.0, -32.0], fov: 45 },
-    { t: 0.32, pos: [22.0,  23.0, 16.0],  tgt: [0.0, 16.0, -32.0], fov: 46 },
-    { t: 0.40, pos: [14.5,  17.0,  6.5],  tgt: [0.0, 14.0, -32.0], fov: 44, trackFloor: 1 },
+    { t: 0.00, pos: [-18.0, 52.0, 38.0],  tgt: [0.0, 32.0, -30.0], fov: 50 },
+    { t: 0.11, pos: [34.0,  34.0, 30.0],  tgt: [0.0,  8.0, -32.0], fov: 50 },
+    { t: 0.22, pos: [32.0,  26.0, 26.0],  tgt: [0.0,  8.0, -30.0], fov: 49 },
+    // Wide breathtaking Moscow-City hero panorama revealing Moskva River bend, Bagration Bridge, green parks, 180+ trees, traffic, Afimall dome & ALL towers + crowns!
+    { t: 0.33, pos: [-18.0, 30.0, 44.0],  tgt: [2.0,  1.0, -24.0], fov: 52 },
+    { t: 0.39, pos: [-6.0,  24.0, 34.0],  tgt: [0.0,  4.0, -28.0], fov: 50 },
+    { t: 0.43, pos: [14.0,  16.8,  8.0],  tgt: [0.0, 14.0, -32.0], fov: 45, trackFloor: 1 },
     // Deep dive STRAIGHT toward and through the selected glowing window glass on Mercury City Tower!
-    { t: 0.47, pos: [5.2,   14.8, -11.5], tgt: [0.0, 14.0, -32.0], fov: 43, trackFloor: 1 },
+    { t: 0.48, pos: [5.0,   14.8, -12.0], tgt: [0.0, 14.0, -32.0], fov: 44, trackFloor: 1 },
     { t: 0.525,pos: [0.8,   14.2, -24.5], tgt: [0.0, 14.0, -32.0], fov: 56, trackFloor: 1 },
-    // Burst inside the attached apartment floor (still looking through raw dark mullions!)
+    // Burst inside the attached apartment floor (ceiling CLOSED overhead!)
     { t: 0.56, pos: [-1.4,   1.85, 3.6],  tgt: [0.5,  1.25, -2.0], fov: 58 },
-    // Rise gently into cutaway overview showing pure GREY concrete box + crew + red laser!
-    { t: 0.62, pos: [-10.2, 10.4, 11.8],  tgt: [-0.2, 0.20, 0.3],  fov: 41 },
-    { t: 0.69, pos: [-9.0,   9.8, 11.0],  tgt: [0.0,  0.35, 0.2],  fov: 41 },
-    // Orbit around the apartment as the 7-step B&W designer renovation builds!
+    // Cutaway overview (ceiling smoothly lifts OPEN!) showing grey box + tower shaft + greener city below!
+    { t: 0.62, pos: [-10.4, 11.2, 12.6],  tgt: [-0.2, -0.4, 0.2],  fov: 43 },
+    { t: 0.69, pos: [-9.2,  10.2, 11.4],  tgt: [0.0,  0.20, 0.2],  fov: 42 },
+    // Orbit as 7-step B&W designer renovation builds!
     { t: 0.78, pos: [8.8,    8.8, 11.2],  tgt: [-0.1, 0.55, 0.0],  fov: 41 },
-    // Smooth walkthrough inside finished B&W kitchen, island & living room!
+    // Smooth walkthrough inside finished B&W kitchen, island & living room (ceiling CLOSED overhead!)
     { t: 0.84, pos: [4.65,   1.88, 3.65], tgt: [1.75, 1.28, -0.5], fov: 55 },
     { t: 0.89, pos: [0.65,   1.74, 2.90], tgt: [2.25, 1.32,  0.8], fov: 55 },
     { t: 0.92, pos: [-0.35,  1.66, 2.45], tgt: [-3.3, 1.15, -0.8], fov: 54 },
     { t: 0.95, pos: [-2.10,  1.62, 1.75], tgt: [0.2,  1.22, -2.5], fov: 52 },
     // Grand pullback showing B&W penthouse seated atop Mercury Tower over Moscow-City & river!
-    { t: 1.00, pos: [10.6,   8.0, 12.6],  tgt: [0.0,  0.35, -0.4], fov: 43 }
+    { t: 1.00, pos: [10.8,   8.4, 13.0],  tgt: [0.0,  0.25, -0.4], fov: 44 }
   ];
 
   function clamp(v, a = 0, b = 1) { return Math.max(a, Math.min(b, v)); }
@@ -674,7 +676,8 @@ window.HERO_THREE = (() => {
     for (let i = 0; i < 28; i++) treeCoords.push([42 + hash(i * 7.7) * 26, -54 + hash(i * 31.1) * 40, 0.9 + hash(i * 9.3) * 1.2]);
     const crownGeo = new THREE.IcosahedronGeometry(1.45, 1);
     const trunkGeo = new THREE.CylinderGeometry(0.18, 0.28, 2.2, 6);
-    const treeCrownMat = new THREE.MeshStandardMaterial({ color: 0x3b593c, roughness: 0.86, metalness: 0.0 });
+    // Make distant greenery, parks & river visible clearly even from elevated aerial shots!
+    const treeCrownMat = new THREE.MeshStandardMaterial({ color: 0x427045, emissive: 0x0f2212, emissiveIntensity: 0.25, roughness: 0.86, metalness: 0.0 });
     const treeTrunkMat = new THREE.MeshStandardMaterial({ color: 0x3c2e24, roughness: 0.94 });
     const crownInst = new THREE.InstancedMesh(crownGeo, treeCrownMat, treeCoords.length);
     const trunkInst = new THREE.InstancedMesh(trunkGeo, treeTrunkMat, treeCoords.length);
@@ -1497,12 +1500,13 @@ window.HERO_THREE = (() => {
           if (p >= h.t0 && p <= h.t1) {
             projV.set(h.pos[0], h.pos[1], h.pos[2]).project(camera);
             if (projV.z < 1 && projV.x >= -0.92 && projV.x <= 0.92 && projV.y >= -0.74 && projV.y <= 0.80) {
-              sx = (projV.x * 0.5 + 0.5) * vw; sy = (-projV.y * 0.5 + 0.5) * vh;
+              sx = Math.max(40, Math.min(vw - 26, (projV.x * 0.5 + 0.5) * vw));
+              sy = Math.max(88, Math.min(vh - 115, (-projV.y * 0.5 + 0.5) * vh));
               if (sx < 390 && sy > vh - 275) sy = vh - 285;
               onScreen = true;
             }
           }
-          return { id: h.id, title: h.title, desc: h.desc, x: sx, y: sy, flipLeft: sx > vw - 255, visible: onScreen };
+          return { id: h.id, title: h.title, desc: h.desc, x: sx, y: sy, flipLeft: sx > vw - 295, visible: onScreen };
         });
         const vis = list.filter(i => i.visible).sort((a, b) => a.y - b.y);
         for (let i = 1; i < vis.length; i++) if (Math.abs(vis[i].x - vis[i - 1].x) < 235 && vis[i].y - vis[i - 1].y < 86) vis[i].y = Math.min(vh - 115, vis[i - 1].y + 86);
