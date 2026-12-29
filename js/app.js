@@ -446,8 +446,8 @@
         if (floorPills) floorPills.classList.toggle('is-visible', p >= 0.28 && p < 0.50);
         if (levelHud) levelHud.classList.toggle('is-visible', p >= 0.30 && p < 0.49);
         if (buildListEl) buildListEl.classList.toggle('is-visible', p >= 0.51 && p < 0.77);
-        if (capEl) capEl.classList.toggle('is-visible', p >= 0.16 && p < 0.92);
-        if (finaleEl) finaleEl.classList.toggle('is-visible', p >= 0.94);
+        if (capEl) capEl.classList.toggle('is-visible', p >= 0.16 && p < 0.91);
+        if (finaleEl) finaleEl.classList.toggle('is-visible', p >= 0.935);
       },
       onAutoEnd: () => {
         if (playBtn) playBtn.textContent = '↺ Повторить';

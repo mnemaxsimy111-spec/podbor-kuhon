@@ -3938,10 +3938,10 @@ button, input, select {
   margin-top: 6px;
 }
 
-.ft-hud-late {
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.35s ease, transform 0.35s ease;
+.ft-hud-late:not(.is-visible) {
+  animation: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
 }
 .ft-hud-late.is-visible {
   opacity: 1;

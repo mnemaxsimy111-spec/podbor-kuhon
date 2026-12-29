@@ -1379,7 +1379,7 @@ window.HERO_THREE = (() => {
 
       if (opts.onHotspots) {
         const vw = window.innerWidth, vh = window.innerHeight;
-        opts.onHotspots(HOTSPOTS.map(h => {
+        const list = HOTSPOTS.map(h => {
           let sx = 0, sy = 0, onScreen = false;
           if (p >= h.t0 && p <= h.t1) {
             projV.set(h.pos[0], h.pos[1], h.pos[2]).project(camera);
@@ -1390,7 +1390,16 @@ window.HERO_THREE = (() => {
             }
           }
           return { id: h.id, title: h.title, desc: h.desc, x: sx, y: sy, flipLeft: sx > vw - 255, visible: onScreen };
-        }));
+        });
+        // Prevent any vertical overlap between simultaneously visible Stage 5 callout cards
+        const vis = list.filter(i => i.visible).sort((a, b) => a.y - b.y);
+        const minGap = 86;
+        for (let i = 1; i < vis.length; i++) {
+          if (Math.abs(vis[i].x - vis[i - 1].x) < 235 && vis[i].y - vis[i - 1].y < minGap) {
+            vis[i].y = Math.min(vh - 115, vis[i - 1].y + minGap);
+          }
+        }
+        opts.onHotspots(list);
       }
 
       let sIdx = 0;
