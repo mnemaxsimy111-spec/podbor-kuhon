@@ -446,6 +446,8 @@
         if ($('#tourTitle')) $('#tourTitle').textContent = (idx === 3 && state.repairMode === 'refresh') ? 'Освежение без сноса и пыли' : c.title;
         if ($('#tourDesc')) $('#tourDesc').textContent = (idx === 3 && state.repairMode === 'refresh') ? 'Обновляем фасады, столешницу, свет и мебель без черновых работ.' : c.desc;
         const btn = $('#tourRoomBtn');
+        const winBtn = $('#btnWindowView');
+        if (winBtn) winBtn.classList.toggle('hidden', !(idx === 4 || idx === 3));
         if (btn) {
           if (idx === 4) {
             btn.classList.remove('hidden');
@@ -466,8 +468,20 @@
         if (floorPills) floorPills.classList.toggle('is-visible', p >= 0.38 && p < 0.55);
         if (levelHud) levelHud.classList.toggle('is-visible', p >= 0.40 && p < 0.54);
         if (buildListEl) buildListEl.classList.toggle('is-visible', p >= 0.57 && p < 0.75);
-        if (capEl) capEl.classList.toggle('is-visible', p >= 0.18 && p < 0.92);
-        if (finaleEl) finaleEl.classList.toggle('is-visible', p >= 0.94);
+        if (capEl) capEl.classList.toggle('is-visible', p >= 0.18 && p < 0.948);
+        if (finaleEl) finaleEl.classList.toggle('is-visible', p >= 0.955);
+        const inWin = p >= 0.905 && p < 0.948;
+        if (curStage === 4 && $('#tourTag') && $('#tourTitle') && $('#tourDesc')) {
+          if (inWin) {
+            $('#tourTag').textContent = '05 · ВИД ИЗ ОКНА';
+            $('#tourTitle').textContent = 'Вид как из Москва-Сити';
+            $('#tourDesc').textContent = 'Прямо от панорамного стекла: «Федерация», «Империя», Москва-река, лифты и живое небо.';
+          } else {
+            $('#tourTag').textContent = stageCopy[4].tag;
+            $('#tourTitle').textContent = stageCopy[4].title;
+            $('#tourDesc').textContent = stageCopy[4].desc;
+          }
+        }
       },
       onAutoEnd: () => {
         if (playBtn) playBtn.textContent = '↺ Повторить';
@@ -516,6 +530,15 @@
     $('#btnTourNext')?.addEventListener('click', () => jumpStageAndScroll(curStage + 1));
     $('#tourRoomBtn')?.addEventListener('click', () => {
       $('#catalog')?.scrollIntoView({ behavior: 'smooth' });
+    });
+    $('#btnWindowView')?.addEventListener('click', () => {
+      if (ft.goProgress) ft.goProgress(0.916);
+      else ft.setProgress(0.916);
+      if (playBtn) playBtn.textContent = '▶ Авто-тур';
+      if (track) {
+        const total = Math.max(1, track.offsetHeight - window.innerHeight);
+        window.scrollTo({ top: Math.round(0.916 * total), behavior: 'smooth' });
+      }
     });
 
     // Click-ONLY floor selection (no hover auto-switching, no scroll auto-switching!)

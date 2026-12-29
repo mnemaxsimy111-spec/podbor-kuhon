@@ -76,9 +76,12 @@ window.HERO_THREE = (() => {
     { t: 0.74, pos: [8.6,    8.8, 11.2],  tgt: [-0.1, 0.55, 0.0],  fov: 41 },
     // Smooth walkthrough inside finished B&W kitchen & living room (ceiling CLOSED!)
     { t: 0.79, pos: [4.65,   1.88, 3.65], tgt: [1.75, 1.28, -0.5], fov: 55 },
-    { t: 0.85, pos: [0.65,   1.74, 2.90], tgt: [2.25, 1.32,  0.8], fov: 55 },
-    { t: 0.90, pos: [-0.35,  1.66, 2.45], tgt: [-3.3, 1.15, -0.8], fov: 54 },
-    { t: 0.94, pos: [-2.10,  1.62, 1.75], tgt: [0.2,  1.22, -2.5], fov: 52 },
+    { t: 0.84, pos: [0.65,   1.74, 2.90], tgt: [2.25, 1.32,  0.8], fov: 55 },
+    { t: 0.88, pos: [-0.35,  1.66, 2.45], tgt: [-3.3, 1.15, -0.8], fov: 54 },
+    // Walk right up to the panoramic corner window -> WNW Moscow-City canyon (Imperia, Federation, Ostankino, birds, airliner!)
+    { t: 0.914, pos: [-4.55, 1.64, 1.65], tgt: [-28.0, 2.2, -12.0], fov: 58 },
+    // Pan across south corner glass -> breathtaking SW vista over Moskva River, Bagration Bridge, cruise boat, parks & horizon!
+    { t: 0.942, pos: [-3.95, 1.68, 2.85], tgt: [-12.0, -14.5, 32.0], fov: 62 },
     // Finale overview atop Mercury Tower against bright blue sky & misty Moscow horizon
     { t: 1.00, pos: [10.8,   8.4, 13.0],  tgt: [0.0,  0.25, -0.4], fov: 44 }
   ];
@@ -830,6 +833,17 @@ window.HERO_THREE = (() => {
       sibGroup.add(g);
     });
 
+    // Subtle inhabited warm office horizon glow bands on Imperia & Federation facing the apartment canyon
+    const officeBandMat = new THREE.MeshBasicMaterial({ color: 0xffe4be, transparent: true, opacity: 0.48 });
+    [-8, 0, 8, 16].forEach(oy => {
+      const ib = new THREE.Mesh(new THREE.CylinderGeometry(5.68, 5.68, 0.36, 32), officeBandMat);
+      ib.position.set(-22.5, oy, -30); ib.scale.set(1.35, 1, 0.65); sibGroup.add(ib);
+    });
+    [-4, 10, 24, 38].forEach(oy => {
+      const fb = new THREE.Mesh(new THREE.CylinderGeometry(5.52, 5.52, 0.42, 32), officeBandMat);
+      fb.position.set(-19.5, oy, -40); fb.scale.set(1.0, 1, 0.72); sibGroup.add(fb);
+    });
+
     // Iconic distant Ostankino TV Tower silhouette on northern horizon (same clean moire-free 3D style!)
     const ost = new THREE.Group(); ost.position.set(-48, -24, -145);
     addMesh(ost, new THREE.CylinderGeometry(0.95, 3.8, 62, 16), stoneTrimMat, 0, 31, 0, false, false);
@@ -942,6 +956,9 @@ window.HERO_THREE = (() => {
     shaftGroup.add(addMesh(shaftGroup, new THREE.BoxGeometry(W + 0.9, 0.94, 0.03), railGlassMat, 0, 0.48, D * 0.5 + 0.56, false, false));
     addMesh(shaftGroup, new THREE.BoxGeometry(0.06, 0.06, D + 1.0), towerMats.bronzeMetalMat, W * 0.5 + 0.56, 0.96, 0, false, false);
     shaftGroup.add(addMesh(shaftGroup, new THREE.BoxGeometry(0.03, 0.94, D + 0.9), railGlassMat, W * 0.5 + 0.56, 0.48, 0, false, false));
+    // West-side glass terrace railing outside panoramic living-room window (finishes real skyscraper balcony!)
+    addMesh(shaftGroup, new THREE.BoxGeometry(0.06, 0.06, D + 1.0), towerMats.bronzeMetalMat, -W * 0.5 - 0.56, 0.96, 0, false, false);
+    shaftGroup.add(addMesh(shaftGroup, new THREE.BoxGeometry(0.03, 0.94, D + 0.9), railGlassMat, -W * 0.5 - 0.56, 0.48, 0, false, false));
     apt.add(shaftGroup);
 
     // ===== TRUE HIGH-CONTRAST BLACK & WHITE (Ч/Б) PBR MATERIALS (#111111–#1c1c1c blacks, #d8d8d8–#e5e5e5 whites!) =====
@@ -1690,7 +1707,7 @@ window.HERO_THREE = (() => {
       city.groundPlane.position.y = -24 + curCityDrop;
 
       const openCutaway = smooth(clamp((p - 0.57) / 0.035, 0, 1)) * (1.0 - smooth(clamp((p - 0.75) / 0.035, 0, 1)));
-      const openFinale  = smooth(clamp((p - 0.945) / 0.035, 0, 1));
+      const openFinale  = smooth(clamp((p - 0.950) / 0.032, 0, 1));
       const ceilOpen = Math.max(openCutaway, openFinale);
       apt.ceilGroup.visible = ceilOpen < 0.98;
       apt.ceilGroup.position.y = ceilOpen * 3.8;
@@ -1852,6 +1869,7 @@ window.HERO_THREE = (() => {
     return {
       FLOOR_TIERS, STAGES, TOWER_STEPS, BUILD_STEPS, HOTSPOTS,
       setProgress(p) { targetProgress = clamp(p, 0, 1); },
+      goProgress(p) { playing = false; targetProgress = clamp(p, 0, 1); },
       getProgress() { return targetProgress; },
       goStage(idx) {
         const i = Math.max(0, Math.min(STAGES.length - 1, idx));
