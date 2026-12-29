@@ -284,7 +284,7 @@
     renderAptSummary();
     syncAll();
     if (ft && jumpFacade) {
-      ft.goChapter(1);
+      if (ft.goStage) ft.goStage(2);
       $('#top')?.scrollIntoView({ behavior: 'smooth' });
     }
     toast(`Этаж ${(FLOOR_TIERS[id] || FLOOR_TIERS.city).num} · Уровень: ${tObj.name}`);
@@ -334,67 +334,85 @@
 
   function initFlythrough() {
     const cv = $('#flythroughCanvas');
+    const stageEl = $('#h3Stage');
     const heroOv = $('#ftHeroOverlay');
     const floorCard = $('#ftFloorCard');
     const levelHud = $('#ftLevelHud');
     const capEl = $('#ftCaption');
+    const finaleEl = $('#h3Finale');
+    const hsEl = $('#h3Hotspots');
     const floorPills = $('#tourFloorBtns');
     const dotsEl = $('#tourDots');
     const playBtn = $('#btnTourPlay');
     const progFill = $('#tourProgressFill');
-    const loadFill = $('#seqLoadFill');
-    const sticky = $('#ftSticky');
     const track = $('#top');
     const nav = $('#siteNav');
-    if (!cv || !window.SEQ_HERO) return;
+    if (!cv || !window.HERO_THREE) return;
 
-    let curChap = 0;
-    let chList = window.SEQ_HERO.DEFAULT_CHAPTERS;
+    let curStage = 0;
+    const stageCopy = [
+      { tag: '01 · ОБЛАКА И ЗАКАТ',   title: 'ФАСАД',              desc: 'Стилизованный 3D-мир над закатными облаками.' },
+      { tag: '02 · МЕРКУРИЙ СИТИ',    title: 'Высота вашей жизни', desc: 'Плавный спуск сквозь облака к тёплой медно-терракотовой башне в стиле «Москва-Сити».' },
+      { tag: '03 · ВЫБОР ЭТАЖА',      title: 'Подсветка уровня',   desc: 'Наведите или нажмите на этаж — на самом небоскрёбе зажжётся тёплый свет и камера подлетит ближе.' },
+      { tag: '04 · ТРАНСФОРМАЦИЯ',    title: 'От бетона — к уюту', desc: 'Голый бетон и строители с лазерным уровнем сменяются готовой кухней, островом и тёплой подсветкой.' },
+      { tag: '05 · ПРОГУЛКА ВНУТРИ',  title: 'Свет, дуб и мрамор', desc: 'Пролёт вдоль кухни и гостиной с карточками материалов.' },
+      { tag: '06 · ВАШ ПРОЕКТ',       title: 'Создай свою кухню',  desc: 'Переходите к каталогу и 3D-конструктору с вашим выбранным этажом и стилем.' }
+    ];
 
-    const renderDots = list => {
-      if (!dotsEl) return;
-      dotsEl.innerHTML = list.map((c, i) => `<button type="button" class="tour-dot ${i === curChap ? 'active' : ''}" data-ftgo="${i}" title="${esc(c.tag)}">${esc(c.tag.split(' · ')[0])}</button>`).join('');
-      dotsEl.querySelectorAll('[data-ftgo]').forEach(btn => btn.addEventListener('click', () => {
-        const idx = +btn.dataset.ftgo;
-        ft.goChapter(idx);
-        if (playBtn) playBtn.textContent = '▶ Авто-тур';
-        if (track) {
-          const total = Math.max(1, track.offsetHeight - window.innerHeight);
-          const tgtP = ft.getProgress();
-          window.scrollTo({ top: Math.round(tgtP * total), behavior: 'smooth' });
-        }
-      }));
+    // Pooled hotspot DOM nodes (updated cleanly with translate3d!)
+    const hsMap = {};
+    if (hsEl) {
+      hsEl.innerHTML = window.HERO_THREE.HOTSPOTS.map(h =>
+        `<div class="h3-hs" id="${h.id}"><span class="h3-hs-dot"></span><div class="h3-hs-body"><strong>${esc(h.title)}</strong><span>${esc(h.desc)}</span></div></div>`
+      ).join('');
+      window.HERO_THREE.HOTSPOTS.forEach(h => { hsMap[h.id] = document.getElementById(h.id); });
+    }
+
+    const syncFloorLabels = () => {
+      const f = FLOOR_TIERS[state.tier] || FLOOR_TIERS.city;
+      if ($('#tourLevelNum')) $('#tourLevelNum').textContent = f.num;
+      if ($('#tourLevelName')) $('#tourLevelName').textContent = f.name;
+      $$('#tourFloorBtns [data-tfloor]').forEach(b => b.classList.toggle('active', b.dataset.tfloor === state.tier));
     };
 
-    ft = window.SEQ_HERO.create(cv, {
-      manifestUrl: 'assets/seq/manifest.json?v=20261230b',
-      onManifest: list => {
-        chList = list;
-        renderDots(chList);
-      },
-      onLoad: (done, total) => {
-        if (loadFill) {
-          const pct = Math.min(100, Math.round((done / Math.max(1, total)) * 100));
-          loadFill.style.width = pct + '%';
-          if (done >= total) loadFill.parentElement?.classList.add('is-done');
+    ft = window.HERO_THREE.create(cv, {
+      initialTier: state.tier,
+      initialMode: state.repairMode,
+      onFloorHover: hid => {
+        if (!hid) { syncFloorLabels(); return; }
+        const f = FLOOR_TIERS[hid];
+        if (f && $('#tourLevelNum')) {
+          $('#tourLevelNum').textContent = f.num;
+          if ($('#tourLevelName')) $('#tourLevelName').textContent = f.name;
         }
       },
-      onChapter: (idx, ch) => {
-        curChap = idx;
+      onFloorSelect: tid => {
+        applyTierPreset(tid, false);
+        syncFloorLabels();
+      },
+      onHotspots: list => {
+        list.forEach(item => {
+          const el = hsMap[item.id];
+          if (!el) return;
+          el.classList.toggle('is-visible', item.visible);
+          if (item.visible) {
+            el.style.transform = `translate3d(${Math.round(item.x)}px, ${Math.round(item.y)}px, 0)`;
+          }
+        });
+      },
+      onStage: idx => {
+        curStage = idx;
+        const c = stageCopy[idx] || stageCopy[0];
         if (dotsEl) dotsEl.querySelectorAll('.tour-dot').forEach((d, i) => d.classList.toggle('active', i === idx));
-        if ($('#tourTag')) $('#tourTag').textContent = ch.tag;
-        if ($('#tourTitle')) $('#tourTitle').textContent = (idx === 2 && state.repairMode === 'refresh') ? 'Освежение без сноса и пыли' : ch.title;
-        if ($('#tourDesc')) $('#tourDesc').textContent = (idx === 2 && state.repairMode === 'refresh') ? 'Меняем свет, фасады, обои и мебель — экономия до 40% и никаких черновых работ.' : ch.desc;
+        if ($('#tourTag')) $('#tourTag').textContent = c.tag;
+        if ($('#tourTitle')) $('#tourTitle').textContent = (idx === 3 && state.repairMode === 'refresh') ? 'Освежение без сноса и пыли' : c.title;
+        if ($('#tourDesc')) $('#tourDesc').textContent = (idx === 3 && state.repairMode === 'refresh') ? 'Обновляем фасады, столешницу, свет и мебель без черновых работ.' : c.desc;
         const btn = $('#tourRoomBtn');
         if (btn) {
-          if (ch.cta === 'catalog') {
+          if (idx === 4) {
             btn.classList.remove('hidden');
             btn.textContent = 'Перейти к каталогу кухонь →';
             btn.dataset.openRoom = '__catalog';
-          } else if (ch.cta === '__tiers') {
-            btn.classList.remove('hidden');
-            btn.textContent = 'Сравнить уровни ниже ↓';
-            btn.dataset.openRoom = '__tiers';
           } else {
             btn.classList.add('hidden');
           }
@@ -403,13 +421,12 @@
       },
       onProgress: p => {
         if (progFill) progFill.style.width = (Math.max(0.015, p) * 100).toFixed(1) + '%';
-        const c1End = (chList[1] && chList[1].t0) || 0.16;
-        const c2End = (chList[2] && chList[2].t0) || 0.34;
-        if (heroOv) heroOv.classList.toggle('is-hidden', p > Math.max(0.11, c1End - 0.02));
-        if (floorCard) floorCard.classList.toggle('is-visible', p >= c1End - 0.025 && p < c2End + 0.01);
-        if (floorPills) floorPills.classList.toggle('is-visible', p >= c1End - 0.02 && p < c2End + 0.01);
-        if (levelHud) levelHud.classList.toggle('is-visible', p >= c1End + 0.015 && p < c2End - 0.01);
-        if (capEl) capEl.classList.toggle('is-visible', p >= c1End);
+        if (heroOv) heroOv.classList.toggle('is-hidden', p > 0.16);
+        if (floorCard) floorCard.classList.toggle('is-visible', p >= 0.36 && p < 0.56);
+        if (floorPills) floorPills.classList.toggle('is-visible', p >= 0.36 && p < 0.56);
+        if (levelHud) levelHud.classList.toggle('is-visible', p >= 0.38 && p < 0.55);
+        if (capEl) capEl.classList.toggle('is-visible', p >= 0.20 && p < 0.94);
+        if (finaleEl) finaleEl.classList.toggle('is-visible', p >= 0.945);
       },
       onAutoEnd: () => {
         if (playBtn) playBtn.textContent = '↺ Повторить';
@@ -421,14 +438,24 @@
       return;
     }
 
-    renderDots(chList);
-
-    const syncFloorLabels = () => {
-      const f = FLOOR_TIERS[state.tier] || FLOOR_TIERS.city;
-      if ($('#tourLevelNum')) $('#tourLevelNum').textContent = f.num;
-      if ($('#tourLevelName')) $('#tourLevelName').textContent = f.name;
-      $$('#tourFloorBtns [data-tfloor]').forEach(b => b.classList.toggle('active', b.dataset.tfloor === state.tier));
+    const jumpStageAndScroll = idx => {
+      ft.goStage(idx);
+      if (playBtn) playBtn.textContent = '▶ Авто-тур';
+      if (track) {
+        const total = Math.max(1, track.offsetHeight - window.innerHeight);
+        window.scrollTo({ top: Math.round(ft.getProgress() * total), behavior: 'smooth' });
+      }
     };
+
+    if (dotsEl) {
+      dotsEl.innerHTML = window.HERO_THREE.STAGES.map((s, i) =>
+        `<button type="button" class="tour-dot ${i === 0 ? 'active' : ''}" data-ftgo="${i}" title="${esc(s.tag)}">0${i + 1}</button>`
+      ).join('');
+      dotsEl.querySelectorAll('[data-ftgo]').forEach(btn => btn.addEventListener('click', () => {
+        jumpStageAndScroll(+btn.dataset.ftgo);
+      }));
+    }
+
     syncFloorLabels();
 
     const startAuto = () => {
@@ -443,31 +470,29 @@
       if (ft.isPlaying()) { ft.pause(); playBtn.textContent = '▶ Авто-тур'; }
       else { ft.play(); playBtn.textContent = '⏸ Пауза'; }
     });
-    const jumpChapterAndScroll = idx => {
-      ft.goChapter(idx);
-      if (playBtn) playBtn.textContent = '▶ Авто-тур';
-      if (track) {
-        const total = Math.max(1, track.offsetHeight - window.innerHeight);
-        window.scrollTo({ top: Math.round(ft.getProgress() * total), behavior: 'smooth' });
-      }
-    };
-    $('#btnTourPrev')?.addEventListener('click', () => jumpChapterAndScroll(curChap - 1));
-    $('#btnTourNext')?.addEventListener('click', () => jumpChapterAndScroll(curChap + 1));
+    $('#btnTourPrev')?.addEventListener('click', () => jumpStageAndScroll(curStage - 1));
+    $('#btnTourNext')?.addEventListener('click', () => jumpStageAndScroll(curStage + 1));
     $('#tourRoomBtn')?.addEventListener('click', () => {
-      const tgt = $('#tourRoomBtn').dataset.openRoom;
-      if (tgt === '__catalog') $('#catalog')?.scrollIntoView({ behavior: 'smooth' });
-      else if (tgt === '__tiers') $('#tierPick')?.scrollIntoView({ behavior: 'smooth' });
-      else if (tgt) switchRoomType(tgt, null, true);
+      $('#catalog')?.scrollIntoView({ behavior: 'smooth' });
     });
 
-    $$('#heroFloorTicks [data-hfloor]').forEach(btn => btn.addEventListener('click', () => {
-      applyTierPreset(btn.dataset.hfloor, false);
-      syncFloorLabels();
-    }));
-    $$('#tourFloorBtns [data-tfloor]').forEach(btn => btn.addEventListener('click', () => {
-      applyTierPreset(btn.dataset.tfloor, false);
-      syncFloorLabels();
-    }));
+    // Hover & click floor buttons -> live glow on the 3D Mercury Tower!
+    $$('#heroFloorTicks [data-hfloor]').forEach(btn => {
+      btn.addEventListener('mouseenter', () => { ft.setTier(btn.dataset.hfloor); });
+      btn.addEventListener('mouseleave', () => { ft.setTier(state.tier); });
+      btn.addEventListener('click', () => {
+        applyTierPreset(btn.dataset.hfloor, false);
+        syncFloorLabels();
+      });
+    });
+    $$('#tourFloorBtns [data-tfloor]').forEach(btn => {
+      btn.addEventListener('mouseenter', () => { ft.setTier(btn.dataset.tfloor); });
+      btn.addEventListener('mouseleave', () => { ft.setTier(state.tier); });
+      btn.addEventListener('click', () => {
+        applyTierPreset(btn.dataset.tfloor, false);
+        syncFloorLabels();
+      });
+    });
     $$('[data-hmode]').forEach(btn => btn.addEventListener('click', () => {
       state.repairMode = btn.dataset.hmode;
       updateJourneyBadge();
@@ -478,28 +503,55 @@
       toast(`Формат: ${getActiveModeObj().name}`);
     }));
 
-    // Real user wheel pauses hands-free auto-tour so manual scrubbing feels instant
-    sticky?.addEventListener('wheel', () => {
+    // Real user wheel pauses hands-free auto-tour so manual scrubbing responds immediately
+    stageEl?.addEventListener('wheel', () => {
       if (ft && ft.isPlaying()) {
         ft.pause();
         if (playBtn) playBtn.textContent = '▶ Авто-тур';
       }
     }, { passive: true });
 
-    // Natural scroll-driven scrub across the scrollytelling image sequence track!
-    let sTick = false;
-    window.addEventListener('scroll', () => {
-      if (sTick || !track) return;
-      sTick = true;
-      requestAnimationFrame(() => {
-        const total = Math.max(1, track.offsetHeight - window.innerHeight);
-        if (window.scrollY <= total + 80 && !ft.isPlaying()) {
-          ft.setProgress(Math.max(0, Math.min(1, window.scrollY / total)));
+    const syncStageVisibility = () => {
+      if (!track || !stageEl) return;
+      const total = Math.max(1, track.offsetHeight - window.innerHeight);
+      const y = window.scrollY;
+      const past = y > total + 240;
+      stageEl.classList.toggle('is-past', y > total + 40);
+      ft.setActive(!past);
+      if (nav) nav.classList.toggle('scrolled', y >= total + 60);
+    };
+
+    // GSAP ScrollTrigger scrub (with graceful native scroll fallback!)
+    if (window.gsap && window.ScrollTrigger && track) {
+      window.gsap.registerPlugin(window.ScrollTrigger);
+      window.ScrollTrigger.create({
+        trigger: track,
+        start: 'top top',
+        end: 'bottom bottom',
+        scrub: 0.65,
+        onUpdate: self => {
+          if (!ft.isPlaying()) ft.setProgress(self.progress);
+          syncStageVisibility();
         }
-        if (nav) nav.classList.toggle('scrolled', window.scrollY >= (total + 60));
-        sTick = false;
       });
-    }, { passive: true });
+      window.addEventListener('scroll', syncStageVisibility, { passive: true });
+    } else if (track) {
+      let sTick = false;
+      window.addEventListener('scroll', () => {
+        if (sTick) return;
+        sTick = true;
+        requestAnimationFrame(() => {
+          const total = Math.max(1, track.offsetHeight - window.innerHeight);
+          if (window.scrollY <= total + 80 && !ft.isPlaying()) {
+            ft.setProgress(Math.max(0, Math.min(1, window.scrollY / total)));
+          }
+          syncStageVisibility();
+          sTick = false;
+        });
+      }, { passive: true });
+    }
+
+    syncStageVisibility();
     updateJourneyBadge();
   }
 

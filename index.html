@@ -17,7 +17,7 @@
   <link rel="shortcut icon" href="assets/favicon.ico" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="stylesheet" href="styles/main.css?v=20261230c" />
+  <link rel="stylesheet" href="styles/main.css?v=20261230d" />
 </head>
 <body>
 
@@ -53,33 +53,33 @@
     <div id="scrollProgress" class="scroll-progress" aria-hidden="true"></div>
   </header>
 
-  <!-- ============================= PHOTOREALISTIC UE5/V-RAY SCROLLYTELLING SEQUENCE (ZERO WEBGL IN HERO) ============================= -->
-  <section id="top" class="ft-track" aria-label="Фотореалистичный скролл-пролёт: от облаков к готовому интерьеру">
-    <div id="ftSticky" class="ft-sticky">
-      <img src="assets/seq/f_0001.webp" alt="" class="seq-poster" aria-hidden="true" decoding="sync" fetchpriority="high" />
-      <canvas id="flythroughCanvas" class="ft-canvas"></canvas>
+  <!-- ============================= STYLIZED 3D HERO (THREE.JS + GSAP SCROLLTRIGGER) ============================= -->
+  <section id="top" class="h3-track" aria-label="Интерактивная 3D-сцена ФАСАД: от облаков и небоскрёба Меркурий к готовой кухне">
+    <div id="h3Stage" class="h3-fixed">
+      <canvas id="flythroughCanvas" class="h3-canvas"></canvas>
       <div class="ft-fallback hidden" id="ftFallback"></div>
-      <div class="ft-vignette seq-vignette" aria-hidden="true"></div>
+      <div class="h3-vignette" aria-hidden="true"></div>
       <div class="tour-progress-top"><div id="tourProgressFill" class="tour-progress-fill"></div></div>
-      <div class="seq-load-bar" aria-hidden="true"><div id="seqLoadFill" class="seq-load-fill"></div></div>
 
-      <!-- ACT 1: CENTERED CINEMATIC HEADLINE OVER PINK SUNSET CLOUDS & CROWS -->
-      <div id="ftHeroOverlay" class="seq-hero-center">
-        <div class="seq-hero-eyebrow"><span class="eyebrow-dot"></span>ФАСАД · АРХИТЕКТУРА И РЕМОНТ</div>
-        <h1 class="seq-hero-title">Выбери<br />жизнь мечты</h1>
-        <p class="seq-hero-sub">Скролльте вниз: облака, небоскрёб, стройка, волна ремонта и готовый интерьер</p>
-        <div class="seq-hero-actions">
-          <button id="btnHeroAutoTour" class="pill-btn sky-btn-light btn-shimmer" type="button">▶ Авто-тур</button>
-          <a href="#catalog" class="pill-btn sky-btn-ghost">В каталог кухонь</a>
+      <!-- STAGE 1 (0–20%): GLASSMORPHISM INTRO IN STYLIZED SUNSET CLOUDS -->
+      <div id="ftHeroOverlay" class="h3-intro">
+        <div class="h3-intro-card">
+          <div class="h3-eyebrow"><span class="eyebrow-dot"></span>ИНТЕРАКТИВНЫЙ 3D-ТУР · МОСКВА-СИТИ</div>
+          <h1 class="h3-title">ФАСАД</h1>
+          <p class="h3-sub">От тёплых закатных облаков и башни «Меркурий» — внутрь вашей будущей кухни и квартиры в реальном 3D</p>
+          <div class="h3-actions">
+            <a href="#catalog" id="btnHeroStartPick" class="pill-btn sky-btn-light btn-shimmer">Начать подбор</a>
+            <button id="btnHeroAutoTour" class="pill-btn sky-btn-ghost" type="button">▶ Авто-тур</button>
+          </div>
         </div>
-        <div class="seq-scroll-cue" aria-hidden="true">
+        <div class="seq-scroll-cue h3-scroll-cue" aria-hidden="true">
           <span>Листайте вниз</span>
           <i></i>
         </div>
       </div>
 
-      <!-- ACT 2: FLOATING GLASS FLOOR/LEVEL CARD (SIDE PANEL ON SKYSCRAPER DESCENT!) -->
-      <aside id="ftFloorCard" class="floor-glass-card seq-floor-side" aria-label="Выбор этажа и формата ремонта">
+      <!-- STAGE 3 (40–55%): COMPACT FLOOR SELECTION PANEL (LIVE GLOW ON 3D MERCURY TOWER!) -->
+      <aside id="ftFloorCard" class="floor-glass-card h3-floor-side" aria-label="Выбор этажа и подсветка в 3D">
         <div class="fgc-head">
           <span class="fgc-eyebrow">ВЫБОР ЭТАЖА</span>
           <span id="heroFloorBadge" class="fgc-badge">СИТИ</span>
@@ -100,37 +100,53 @@
         </div>
       </aside>
 
-      <!-- LEVEL WATERMARK (appears on the left during skyscraper descent!) -->
+      <!-- LEVEL WATERMARK (left side during floor selection!) -->
       <div id="ftLevelHud" class="ft-level-hud" aria-hidden="true">
         <span class="fl-lbl">LEVEL</span>
         <strong id="tourLevelNum">18</strong>
         <small id="tourLevelName">СИТИ</small>
       </div>
 
-      <!-- Floating floor selector bar (mobile & quick switch during tower chapter) -->
-      <div id="tourFloorBtns" class="tour-floor-pills ft-hud-late" aria-label="Выбрать этаж">
+      <!-- Compact top floor selector pills (mobile & quick switch during Stage 3) -->
+      <div id="tourFloorBtns" class="tour-floor-pills ft-hud-late" aria-label="Выбрать этаж в 3D">
         <button type="button" data-tfloor="start">12 · СТАРТ</button>
         <button type="button" data-tfloor="city" class="active">18 · СИТИ</button>
         <button type="button" data-tfloor="atelier">28 · АТЕЛЬЕ</button>
         <button type="button" data-tfloor="penthouse">42 · ПЕНТХАУС</button>
       </div>
 
-      <!-- Frosted glass floating caption card (acts 2..5) -->
-      <div id="ftCaption" class="tour-caption ft-hud-late">
-        <span id="tourTag" class="tour-cap-tag">01 · НЕБО И ОБЛАКА</span>
-        <h2 id="tourTitle">Выбери жизнь мечты</h2>
-        <p id="tourDesc">Панорамный старт над розовыми закатными облаками.</p>
+      <!-- STAGE 5 (75–95%): 3D-ANCHORED MATERIAL HOTSPOT CARDS -->
+      <div id="h3Hotspots" class="h3-hotspots" aria-hidden="true"></div>
+
+      <!-- COMPACT CAPTION CARD (Stages 2..5) -->
+      <div id="ftCaption" class="tour-caption h3-caption ft-hud-late">
+        <span id="tourTag" class="tour-cap-tag">02 · МЕРКУРИЙ СИТИ</span>
+        <h2 id="tourTitle">Высота вашей жизни</h2>
+        <p id="tourDesc">Плавный спуск сквозь 3D-облака к медной башне «Меркурий».</p>
         <button id="tourRoomBtn" class="pill-btn sm hidden" type="button">Перейти к каталогу кухонь →</button>
       </div>
 
-      <!-- Sleek floating playback dock -->
+      <!-- STAGE 6 (95–100%): FINALE CTA OVERLAY -->
+      <div id="h3Finale" class="h3-finale" aria-label="Финальный переход к конструктору">
+        <div class="h3-finale-card">
+          <div class="h3-eyebrow"><span class="eyebrow-dot"></span>ГОТОВЫЙ 3D-ПРОЕКТ</div>
+          <h2>Создай свою кухню</h2>
+          <p>Откройте каталог кухонь, настройте фасады, столешницу, освещение и технику в интерактивном 3D-конструкторе.</p>
+          <div class="h3-actions">
+            <a href="#catalog" class="pill-btn sky-btn-light btn-shimmer">Открыть каталог и подбор →</a>
+            <a href="#studio" class="pill-btn sky-btn-ghost">В 3D-конструктор</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Floating bottom playback & progress dock -->
       <div id="tour" class="tour-dock">
         <div class="tour-dock-left">
           <button id="btnTourPrev" class="tour-icon-btn" type="button" aria-label="Назад">‹</button>
           <button id="btnTourPlay" class="pill-btn sm sky-btn-light" type="button">▶ Авто-тур</button>
           <button id="btnTourNext" class="tour-icon-btn" type="button" aria-label="Вперёд">›</button>
         </div>
-        <div id="tourDots" class="tour-dots" aria-label="Этапы пролёта"></div>
+        <div id="tourDots" class="tour-dots" aria-label="Этапы 3D-сценария"></div>
         <a href="#catalog" class="tour-skip">К каталогу →</a>
       </div>
     </div>
@@ -960,12 +976,15 @@
 
   <div id="toast" class="toast"></div>
 
-  <script src="js/catalog.js?v=20261230b"></script>
-  <script src="js/textures.js?v=20261230b"></script>
-  <script src="js/scene3d.js?v=20261230b"></script>
-  <script src="js/plan2d.js?v=20261230b"></script>
-  <script src="js/seqHero.js?v=20261230c"></script>
-  <script src="js/floorPlanner.js?v=20261230b"></script>
-  <script src="js/app.js?v=20261230c"></script>
+  <script src="js/vendor/three.min.js?v=20261230d"></script>
+  <script src="js/vendor/gsap.min.js?v=20261230d"></script>
+  <script src="js/vendor/ScrollTrigger.min.js?v=20261230d"></script>
+  <script src="js/catalog.js?v=20261230d"></script>
+  <script src="js/textures.js?v=20261230d"></script>
+  <script src="js/scene3d.js?v=20261230d"></script>
+  <script src="js/plan2d.js?v=20261230d"></script>
+  <script src="js/heroThree.js?v=20261230d"></script>
+  <script src="js/floorPlanner.js?v=20261230d"></script>
+  <script src="js/app.js?v=20261230d"></script>
 </body>
 </html>
