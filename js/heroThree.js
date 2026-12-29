@@ -537,38 +537,49 @@ window.HERO_THREE = (() => {
     const groundGroup = new THREE.Group();
     cityGroup.add(groundGroup);
 
-    // 1. Curving reflective Moskva River + smooth granite embankments + cruise boat
-    const riverShape = new THREE.Shape();
-    riverShape.moveTo(-180, -14);
-    riverShape.bezierCurveTo(-75, -24, -20, -20, 18, -8);
-    riverShape.bezierCurveTo(55, 4, 95, -6, 185, -22);
-    riverShape.lineTo(185, 4);
-    riverShape.bezierCurveTo(95, 22, 55, 30, 18, 16);
-    riverShape.bezierCurveTo(-20, 2, -75, 2, -180, 12);
-    riverShape.closePath();
+    // ===== EXACT ANALYTIC MOSKVA RIVER (strictly SOUTH of Moscow-City! Zero buildings or apartment on water!) =====
+    const riverCenterZ = x => 2.0 + Math.sin(x * 0.018) * 5.0 - x * 0.03;
+    const riverHalfW   = x => 9.2 + Math.cos(x * 0.024) * 1.2;
+    const isInRiver    = (x, z, pad = 2.5) => Math.abs(z - riverCenterZ(x)) < (riverHalfW(x) + pad);
+
+    const buildRiverShape = (extraW = 0) => {
+      const sh = new THREE.Shape();
+      const segs = 48, x0 = -240, x1 = 240;
+      for (let i = 0; i <= segs; i++) {
+        const x = x0 + (i / segs) * (x1 - x0);
+        const y = -(riverCenterZ(x) - (riverHalfW(x) + extraW)); // rotation.x=-PI/2 maps (x,y)->(x,0,-y)
+        if (i === 0) sh.moveTo(x, y); else sh.lineTo(x, y);
+      }
+      for (let i = segs; i >= 0; i--) {
+        const x = x0 + (i / segs) * (x1 - x0);
+        const y = -(riverCenterZ(x) + (riverHalfW(x) + extraW));
+        sh.lineTo(x, y);
+      }
+      sh.closePath();
+      return sh;
+    };
 
     const riverMat = new THREE.MeshPhysicalMaterial({
       color: 0x163d60, metalness: 0.48, roughness: 0.07,
       ior: 1.33, reflectivity: 1.0, clearcoat: 1.0, clearcoatRoughness: 0.04,
       envMapIntensity: 1.15
     });
-    const river = new THREE.Mesh(new THREE.ShapeGeometry(riverShape, 40), riverMat);
+    const river = new THREE.Mesh(new THREE.ShapeGeometry(buildRiverShape(0), 24), riverMat);
     river.rotation.x = -Math.PI * 0.5;
-    river.position.set(0, -23.42, -6);
+    river.position.set(0, -23.42, 0);
     groundGroup.add(river);
 
     const graniteMat = new THREE.MeshStandardMaterial({ color: 0x6f737a, roughness: 0.72, metalness: 0.14 });
-    const embRim = new THREE.Mesh(new THREE.ExtrudeGeometry(riverShape, { depth: 0.65, bevelEnabled: false, curveSegments: 32 }), graniteMat);
+    const embRim = new THREE.Mesh(new THREE.ExtrudeGeometry(buildRiverShape(1.5), { depth: 0.65, bevelEnabled: false }), graniteMat);
     embRim.rotation.x = -Math.PI * 0.5;
-    embRim.position.set(0, -24.15, -6);
-    embRim.scale.set(1.02, 1.12, 1.0);
+    embRim.position.set(0, -24.15, 0);
     groundGroup.add(embRim);
 
     const embGlow = new THREE.MeshBasicMaterial({ color: 0xffe0aa });
-    for (let i = -64; i <= 64; i += 6.0) {
-      const rz = -1 + Math.sin(i * 0.03) * 5.0 - i * 0.10;
-      addMesh(groundGroup, new THREE.BoxGeometry(0.45, 0.30, 0.45), embGlow, i, -23.22, rz - 11.2, false, false);
-      addMesh(groundGroup, new THREE.BoxGeometry(0.45, 0.30, 0.45), embGlow, i, -23.22, rz + 11.2, false, false);
+    for (let i = -72; i <= 72; i += 6.5) {
+      const cz = riverCenterZ(i), hw = riverHalfW(i);
+      addMesh(groundGroup, new THREE.BoxGeometry(0.45, 0.30, 0.45), embGlow, i, -23.22, cz - hw - 1.1, false, false);
+      addMesh(groundGroup, new THREE.BoxGeometry(0.45, 0.30, 0.45), embGlow, i, -23.22, cz + hw + 1.1, false, false);
     }
 
     const boatGroup = new THREE.Group();
@@ -577,25 +588,38 @@ window.HERO_THREE = (() => {
     addMesh(boatGroup, new THREE.BoxGeometry(5.1, 0.18, 1.85), darkMetalMat, 0, 1.48, 0, false, false);
     groundGroup.add(boatGroup);
 
-    // 2. Smooth Matte Parks (NO noisy grass texture!) + 180+ Instanced 3D Trees
+    // 2. Smooth Matte Parks (strictly on dry banks outside river!) + 180+ Instanced 3D Trees
     const parkMat = new THREE.MeshStandardMaterial({ color: 0x316235, roughness: 0.94, metalness: 0.0 });
     const plazaMat = new THREE.MeshStandardMaterial({ color: 0x6f7580, roughness: 0.82, metalness: 0.06 });
-    const southPark = new THREE.Mesh(new THREE.BoxGeometry(140, 0.35, 13), parkMat);
-    southPark.position.set(-2, -23.80, 17.5); southPark.rotation.y = -0.08; groundGroup.add(southPark);
-    const northPark = new THREE.Mesh(new THREE.BoxGeometry(108, 0.35, 8.5), parkMat);
-    northPark.position.set(2, -23.80, -18.5); northPark.rotation.y = -0.06; groundGroup.add(northPark);
-    const westPark = new THREE.Mesh(new THREE.BoxGeometry(36, 0.35, 42), parkMat);
-    westPark.position.set(-56, -23.80, -36); groundGroup.add(westPark);
-    const eastPark = new THREE.Mesh(new THREE.BoxGeometry(34, 0.35, 38), parkMat);
-    eastPark.position.set(54, -23.80, -32); groundGroup.add(eastPark);
-    const cityPlaza = new THREE.Mesh(new THREE.BoxGeometry(86, 0.55, 40), plazaMat);
-    cityPlaza.position.set(2, -23.75, -40); groundGroup.add(cityPlaza);
+    const southPark = new THREE.Mesh(new THREE.BoxGeometry(160, 0.35, 11), parkMat);
+    southPark.position.set(0, -23.80, 22.0); groundGroup.add(southPark);
+    const northPark = new THREE.Mesh(new THREE.BoxGeometry(140, 0.35, 6.2), parkMat);
+    northPark.position.set(0, -23.80, -16.8); groundGroup.add(northPark);
+    const westPark = new THREE.Mesh(new THREE.BoxGeometry(36, 0.35, 38), parkMat);
+    westPark.position.set(-60, -23.80, -40); groundGroup.add(westPark);
+    const eastPark = new THREE.Mesh(new THREE.BoxGeometry(34, 0.35, 36), parkMat);
+    eastPark.position.set(58, -23.80, -40); groundGroup.add(eastPark);
+    // Solid granite Moscow-City plaza (z in [-61, -25] — completely NORTH of river & northPark!)
+    const cityPlaza = new THREE.Mesh(new THREE.BoxGeometry(92, 0.55, 36), plazaMat);
+    cityPlaza.position.set(0, -23.75, -43); groundGroup.add(cityPlaza);
 
     const treeCoords = [];
-    for (let i = 0; i < 68; i++) treeCoords.push([-56 + hash(i * 11.3) * 112, 13.5 + hash(i * 19.7) * 9.5, 0.95 + hash(i * 7.1) * 1.15]);
-    for (let i = 0; i < 42; i++) treeCoords.push([-42 + hash(i * 13.9) * 88, -16.5 - hash(i * 23.1) * 5.2, 0.85 + hash(i * 5.3) * 0.95]);
-    for (let i = 0; i < 44; i++) treeCoords.push([-68 + hash(i * 17.1) * 26, -54 + hash(i * 29.3) * 34, 1.0 + hash(i * 3.7) * 1.3]);
-    for (let i = 0; i < 28; i++) treeCoords.push([42 + hash(i * 7.7) * 28, -50 + hash(i * 31.1) * 36, 0.9 + hash(i * 9.3) * 1.2]);
+    for (let i = 0; i < 68; i++) {
+      const tx = -64 + hash(i * 11.3) * 128, tz = 17.5 + hash(i * 19.7) * 8.0;
+      if (!isInRiver(tx, tz, 2.2)) treeCoords.push([tx, tz, 0.95 + hash(i * 7.1) * 1.15]);
+    }
+    for (let i = 0; i < 42; i++) {
+      const tx = -54 + hash(i * 13.9) * 108, tz = -19.2 + hash(i * 23.1) * 4.8;
+      if (!isInRiver(tx, tz, 2.2)) treeCoords.push([tx, tz, 0.85 + hash(i * 5.3) * 0.95]);
+    }
+    for (let i = 0; i < 44; i++) {
+      const tx = -72 + hash(i * 17.1) * 26, tz = -56 + hash(i * 29.3) * 32;
+      if (!isInRiver(tx, tz, 2.2)) treeCoords.push([tx, tz, 1.0 + hash(i * 3.7) * 1.3]);
+    }
+    for (let i = 0; i < 28; i++) {
+      const tx = 44 + hash(i * 7.7) * 28, tz = -56 + hash(i * 31.1) * 32;
+      if (!isInRiver(tx, tz, 2.2)) treeCoords.push([tx, tz, 0.9 + hash(i * 9.3) * 1.2]);
+    }
     const crownGeo = new THREE.IcosahedronGeometry(1.45, 2);
     const trunkGeo = new THREE.CylinderGeometry(0.18, 0.28, 2.2, 8);
     const treeCrownMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82, metalness: 0.0 });
@@ -617,12 +641,12 @@ window.HERO_THREE = (() => {
     trunkInst.instanceMatrix.needsUpdate = true;
     groundGroup.add(crownInst, trunkInst);
 
-    // 3. Smooth Asphalt Avenues + Moving Cars
+    // 3. Smooth Asphalt Avenues strictly outside river embankments + Moving Cars
     const roadMat = new THREE.MeshStandardMaterial({ color: 0x3b4048, roughness: 0.78, metalness: 0.08 });
-    const kutuzRoad = new THREE.Mesh(new THREE.BoxGeometry(240, 0.25, 7.6), roadMat);
-    kutuzRoad.position.set(0, -23.78, 25.5); kutuzRoad.rotation.y = 0.06; groundGroup.add(kutuzRoad);
-    const nabRoad = new THREE.Mesh(new THREE.BoxGeometry(240, 0.25, 5.8), roadMat);
-    nabRoad.position.set(0, -23.78, -26.5); nabRoad.rotation.y = 0.05; groundGroup.add(nabRoad);
+    const kutuzRoad = new THREE.Mesh(new THREE.BoxGeometry(240, 0.25, 7.2), roadMat);
+    kutuzRoad.position.set(0, -23.78, 30.5); groundGroup.add(kutuzRoad);
+    const nabRoad = new THREE.Mesh(new THREE.BoxGeometry(240, 0.25, 5.2), roadMat);
+    nabRoad.position.set(0, -23.78, -22.5); groundGroup.add(nabRoad);
 
     const carGeo = new THREE.BoxGeometry(1.6, 0.34, 0.58);
     const carWhite = new THREE.MeshBasicMaterial({ color: 0xfff4de });
@@ -632,27 +656,28 @@ window.HERO_THREE = (() => {
       const onKutuz = i < 16;
       const dir = i % 2 === 0 ? 1 : -1;
       const m = new THREE.Mesh(carGeo, dir > 0 ? carWhite : carRed);
-      m.position.set(-76 + hash(i * 17.3) * 152, -23.42, (onKutuz ? 25.5 : -26.5) + dir * 1.6);
+      m.position.set(-76 + hash(i * 17.3) * 152, -23.42, (onKutuz ? 30.5 : -22.5) + dir * 1.4);
       groundGroup.add(m);
-      cars.push({ mesh: m, dir, speed: 12 + hash(i * 9.1) * 10, baseZ: onKutuz ? 25.5 : -26.5, slope: onKutuz ? 0.06 : 0.05, lane: dir * 1.6, x: m.position.x });
+      cars.push({ mesh: m, dir, speed: 12 + hash(i * 9.1) * 10, baseZ: onKutuz ? 30.5 : -22.5, slope: 0.0, lane: dir * 1.4, x: m.position.x });
     }
 
-    // 4. Clean Architectural Midground Residential Blocks (smooth matte stone + real horizontal floor bands!)
+    // 4. Clean Architectural Midground Residential Blocks (strictly DRY LAND — zero blocks on river!)
     const blockMats = [
       new THREE.MeshStandardMaterial({ color: 0x8f857b, roughness: 0.76, metalness: 0.06 }),
       new THREE.MeshStandardMaterial({ color: 0x6d7785, roughness: 0.74, metalness: 0.12 }),
       new THREE.MeshStandardMaterial({ color: 0x8a7066, roughness: 0.78, metalness: 0.06 })
     ];
     const bandGlassDark = new THREE.MeshStandardMaterial({ color: 0x26394e, metalness: 0.82, roughness: 0.14, envMapIntensity: 0.9 });
-    for (let i = 0; i < 48; i++) {
-      const zone = i < 22 ? 'south' : (i < 35 ? 'east' : 'west');
+    for (let i = 0; i < 56; i++) {
+      const zone = i < 24 ? 'south' : (i < 40 ? 'east' : 'west');
       let bx, bz;
-      if (zone === 'south') { bx = -74 + hash(i * 11.7) * 148; bz = 34 + hash(i * 23.3) * 38; }
-      else if (zone === 'east') { bx = 46 + hash(i * 13.1) * 48; bz = -62 + hash(i * 29.7) * 84; }
-      else { bx = -90 + hash(i * 17.9) * 40; bz = -62 + hash(i * 31.3) * 84; }
+      if (zone === 'south') { bx = -80 + hash(i * 11.7) * 160; bz = 38 + hash(i * 23.3) * 38; }
+      else if (zone === 'east') { bx = 48 + hash(i * 13.1) * 46; bz = -68 + hash(i * 29.7) * 120; }
+      else { bx = -94 + hash(i * 17.9) * 42; bz = -68 + hash(i * 31.3) * 120; }
       const bw = 6.5 + hash(i * 5.7) * 9.0, bd = 6.0 + hash(i * 8.9) * 8.0, bh = 7.0 + hash(i * 3.1) * 15.0;
+      if (isInRiver(bx, bz, Math.max(bw, bd) * 0.5 + 4.5)) continue;
+      if (Math.abs(bz - 30.5) < bd * 0.5 + 4.5 || Math.abs(bz + 22.5) < bd * 0.5 + 3.5) continue;
       addMesh(groundGroup, makeRoundedBox(bw, bh, bd, 0.14, 1), blockMats[i % 3], bx, -24 + bh * 0.5, bz, false, false);
-      // Clean horizontal architectural ribbon glazing (2–3 wide bands — zero pixel noise!)
       const bands = Math.max(2, Math.floor(bh / 5.2));
       for (let b = 0; b < bands; b++) {
         addMesh(groundGroup, new THREE.BoxGeometry(bw + 0.14, 0.85, bd + 0.14), bandGlassDark, bx, -24 + (b + 0.65) * (bh / bands), bz, false, false);
@@ -660,39 +685,45 @@ window.HERO_THREE = (() => {
       addMesh(groundGroup, new THREE.BoxGeometry(bw + 0.45, 0.48, bd + 0.45), graniteMat, bx, -24 + bh + 0.24, bz, false, false);
     }
 
-    // 4b. Infinite Horizon Moscow City Ring (220 clean distant massing blocks fading gently into FogExp2!)
+    // 4b. Infinite Horizon Moscow City Ring (220 blocks, strictly excluded from river bend!)
     const ringGeo = new THREE.BoxGeometry(1, 1, 1);
     const ringMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.78, metalness: 0.12 });
-    const ringCount = 220;
-    const ringInst = new THREE.InstancedMesh(ringGeo, ringMat, ringCount);
-    for (let i = 0; i < ringCount; i++) {
-      const ang = (i / ringCount) * Math.PI * 2 + hash(i * 4.3) * 0.12;
-      const dist = 95 + hash(i * 19.1) * 320;
+    const ringCoords = [];
+    for (let i = 0; i < 320 && ringCoords.length < 220; i++) {
+      const ang = (i / 320) * Math.PI * 2 + hash(i * 4.3) * 0.12;
+      const dist = 100 + hash(i * 19.1) * 320;
       const rx = Math.cos(ang) * dist;
-      const rz = Math.sin(ang) * dist - 22;
+      const rz = Math.sin(ang) * dist - 24;
       const rw = 8 + hash(i * 7.3) * 20;
       const rd = 8 + hash(i * 11.9) * 18;
       const rh = 6 + Math.pow(hash(i * 23.7), 1.6) * 34;
+      if (isInRiver(rx, rz, Math.max(rw, rd) * 0.55 + 6.0)) continue;
+      ringCoords.push([rx, rz, rw, rd, rh, i]);
+    }
+    const ringInst = new THREE.InstancedMesh(ringGeo, ringMat, ringCoords.length);
+    ringCoords.forEach(([rx, rz, rw, rd, rh, srcIdx], idx) => {
       dummy.position.set(rx, -24 + rh * 0.5, rz);
       dummy.scale.set(rw, rh, rd);
-      dummy.rotation.y = hash(i * 3.1) * Math.PI * 0.5;
+      dummy.rotation.y = hash(srcIdx * 3.1) * Math.PI * 0.5;
       dummy.updateMatrix();
-      ringInst.setMatrixAt(i, dummy.matrix);
-      const t = 0.46 + hash(i * 13.3) * 0.20;
+      ringInst.setMatrixAt(idx, dummy.matrix);
+      const t = 0.46 + hash(srcIdx * 13.3) * 0.20;
       tmpCol.setRGB(t * 0.90, t * 0.96, t * 1.04);
-      ringInst.setColorAt(i, tmpCol);
-    }
+      ringInst.setColorAt(idx, tmpCol);
+    });
     ringInst.instanceMatrix.needsUpdate = true; if (ringInst.instanceColor) ringInst.instanceColor.needsUpdate = true;
     groundGroup.add(ringInst);
 
-    // 5. Bagration Bridge (arched steel trusses, piers standing IN water, smooth glass tube)
+    // 5. Bagration Bridge (exact span over analytic river centerline!)
+    const brX = -14, brZ = riverCenterZ(brX);
     const bridge = new THREE.Group();
-    bridge.position.set(-14, -20.5, -9); bridge.rotation.y = 0.08;
-    addMesh(bridge, makeRoundedBox(5.2, 2.2, 30, 0.45, 2), new THREE.MeshPhysicalMaterial({ color: 0xc2d8ec, metalness: 0.35, roughness: 0.08, clearcoat: 1.0, transparent: true, opacity: 0.86, envMapIntensity: 2.0 }), 0, 0, 0, false, false);
-    addMesh(bridge, new THREE.BoxGeometry(5.6, 0.42, 30.6), copperRibMat, 0, -1.15, 0, false, false);
-    addMesh(bridge, new THREE.BoxGeometry(5.6, 0.42, 30.6), copperRibMat, 0,  1.15, 0, false, false);
-    [-10, 0, 10].forEach(pz => addMesh(bridge, new THREE.CylinderGeometry(0.95, 1.15, 4.2, 14), graniteMat, 0, -2.5, pz, false, false));
-    for (let bz = -12; bz <= 12; bz += 4) addMesh(bridge, new THREE.BoxGeometry(5.9, 2.7, 0.30), bronzeRibMat, 0, 0, bz, false, false);
+    bridge.position.set(brX, -20.5, brZ);
+    addMesh(bridge, makeRoundedBox(5.2, 2.2, 25.5, 0.45, 2), new THREE.MeshPhysicalMaterial({ color: 0xc2d8ec, metalness: 0.35, roughness: 0.08, clearcoat: 1.0, transparent: true, opacity: 0.86, envMapIntensity: 1.6 }), 0, 0, 0, false, false);
+    addMesh(bridge, new THREE.BoxGeometry(5.6, 0.42, 26.2), copperRibMat, 0, -1.15, 0, false, false);
+    addMesh(bridge, new THREE.BoxGeometry(5.6, 0.42, 26.2), copperRibMat, 0,  1.15, 0, false, false);
+    [-6.5, 0, 6.5].forEach(pz => addMesh(bridge, new THREE.CylinderGeometry(0.95, 1.15, 4.2, 14), graniteMat, 0, -2.5, pz, false, false));
+    [-12.2, 12.2].forEach(pz => addMesh(bridge, new THREE.BoxGeometry(5.8, 3.8, 1.8), graniteMat, 0, -2.2, pz, false, false));
+    for (let bz = -10; bz <= 10; bz += 4) addMesh(bridge, new THREE.BoxGeometry(5.9, 2.7, 0.30), bronzeRibMat, 0, 0, bz, false, false);
     groundGroup.add(bridge);
 
     // 6. Afimall City Podium + Smooth Geodesic Glass Dome (real metallic arch ribs, zero wireframe!)
@@ -765,12 +796,12 @@ window.HERO_THREE = (() => {
     addCurtainMullionsBox(okoNGroup, 8.6, 48, 7.6, steelRibMat, 3, 6, 0.26, 0.14, 0);
     sibGroup.add(okoNGroup);
 
-    // Imperia Tower (elliptical glass + silver louvers + stone pilasters)
-    const imp = addMesh(sibGroup, new THREE.CylinderGeometry(5.6, 5.6, 50, 32), fedGlassMat, -13.5, 1, -26, false, false); imp.scale.set(1.35, 1, 0.65);
+    // Imperia Tower (shifted cleanly north of river & west of panoramic window canyon!)
+    const imp = addMesh(sibGroup, new THREE.CylinderGeometry(5.6, 5.6, 50, 32), fedGlassMat, -22.5, 1, -30, false, false); imp.scale.set(1.35, 1, 0.65);
     for (let ly = -20; ly <= 25; ly += 6.4) {
-      addMesh(sibGroup, new THREE.CylinderGeometry(5.80, 5.80, 0.46, 32), steelRibMat, -13.5, ly, -26, false, false).scale.set(1.35, 1, 0.65);
+      addMesh(sibGroup, new THREE.CylinderGeometry(5.80, 5.80, 0.46, 32), steelRibMat, -22.5, ly, -30, false, false).scale.set(1.35, 1, 0.65);
     }
-    [-5.8, -2.9, 0, 2.9, 5.8].forEach(ox => addMesh(sibGroup, new THREE.BoxGeometry(0.58, 50.8, 0.48), stoneTrimMat, -13.5 + ox, 1, -22.2, false, false));
+    [-5.8, -2.9, 0, 2.9, 5.8].forEach(ox => addMesh(sibGroup, new THREE.BoxGeometry(0.58, 50.8, 0.48), stoneTrimMat, -22.5 + ox, 1, -26.2, false, false));
 
     // Eurasia Tower & Naberezhnaya Tower C (smooth glass + real 3D bronze/steel mullions!)
     const eurG = new THREE.Group(); eurG.position.set(25.5, 7, -50);
@@ -786,12 +817,12 @@ window.HERO_THREE = (() => {
     addMesh(nabG, makeRoundedBox(6.8, 12, 6.0, 0.16, 1), okoGlassMat, 0, 32, 0, false, false);
     sibGroup.add(nabG);
 
-    // Flank smooth architectural towers completing Moscow-City panorama
+    // Flank smooth architectural towers — ALL strictly NORTH of river & nabRoad (z <= -29)!
     [
-      [-42, -56, 11, 46, 9, okoGlassMat], [-11, -64, 10, 44, 8.5, fedGlassMat],
-      [12, -62, 9, 46, 8, okoGlassMat], [42, -58, 12, 52, 9, evoGlassMat],
-      [-35, -18, 8.5, 42, 7.5, okoGlassMat], [-39, -32, 9.5, 52, 8.2, fedGlassMat],
-      [24, -14, 8.5, 24, 7.5, okoGlassMat], [-25, -12, 7.2, 22, 6.5, evoGlassMat]
+      [-44, -56, 11, 46, 9, okoGlassMat], [-11, -64, 10, 44, 8.5, fedGlassMat],
+      [12, -62, 9, 46, 8, okoGlassMat], [44, -58, 12, 52, 9, evoGlassMat],
+      [-48, -36, 8.5, 42, 7.5, okoGlassMat], [-40, -32, 9.5, 52, 8.2, fedGlassMat],
+      [42, -31, 8.5, 28, 7.5, okoGlassMat], [-34, -30, 7.2, 24, 6.5, evoGlassMat]
     ].forEach(([x, z, w, h, d, m]) => {
       const g = new THREE.Group(); g.position.set(x, -24 + h * 0.5, z);
       addMesh(g, makeRoundedBox(w, h, d, 0.20, 1), m, 0, 0, 0, false, false);
@@ -799,11 +830,19 @@ window.HERO_THREE = (() => {
       sibGroup.add(g);
     });
 
+    // Iconic distant Ostankino TV Tower silhouette on northern horizon (same clean moire-free 3D style!)
+    const ost = new THREE.Group(); ost.position.set(-48, -24, -145);
+    addMesh(ost, new THREE.CylinderGeometry(0.95, 3.8, 62, 16), stoneTrimMat, 0, 31, 0, false, false);
+    addMesh(ost, new THREE.CylinderGeometry(2.6, 2.2, 4.0, 16), stoneTrimMat, 0, 46, 0, false, false);
+    addMesh(ost, new THREE.CylinderGeometry(0.18, 0.72, 24, 12), steelRibMat, 0, 74, 0, false, false);
+    addMesh(ost, new THREE.SphereGeometry(0.45, 10, 10), beaconMat, 0, 86, 0, false, false);
+    sibGroup.add(ost);
+
     groundGroup.add(sibGroup);
     scene.add(cityGroup);
 
     return {
-      cityGroup, heroGroup, groundGroup, sibGroup, groundPlane, groundMat, river, bridge, boatGroup, cars,
+      cityGroup, heroGroup, groundGroup, sibGroup, groundPlane, groundMat, river, riverCenterZ, bridge, boatGroup, cars,
       coreMesh, buildLevels, formwork, hoistCab, hoistRail, crownGroup,
       floorBands, rayTargets, floorLight, beaconMat, cranes,
       mercuryGlassMat, bronzeMetalMat: bronzeRibMat, champagneTrimMat: copperRibMat, steelRibMat, slabH, totalLevels
@@ -1474,10 +1513,12 @@ window.HERO_THREE = (() => {
         cr.collar.position.y = Math.min(54, Math.max(12, topDeckY * 0.72));
       });
 
-      const bX = -60 + ((elapsed * 3.8) % 120);
-      const bZ = -1 + Math.sin(bX * 0.03) * 5.0 - bX * 0.10;
+      // Cruise boat follows exact analytic river centerline!
+      const bX = -68 + ((elapsed * 3.8) % 136);
+      const bZ = city.riverCenterZ(bX);
+      const bDz = Math.cos(bX * 0.018) * 5.0 * 0.018 - 0.03;
       city.boatGroup.position.set(bX, -23.36, bZ);
-      city.boatGroup.rotation.y = Math.atan2(0.10 - Math.cos(bX * 0.03) * 5.0 * 0.03, 1);
+      city.boatGroup.rotation.y = -Math.atan2(bDz, 1);
       city.cars.forEach(c => {
         c.x += c.dir * c.speed * dt;
         if (c.x > 88) c.x = -88;
@@ -1488,6 +1529,9 @@ window.HERO_THREE = (() => {
       const inApt = smooth((p - 0.52) / 0.08);
       curCityDrop += ((inApt * tier.cityDrop) - curCityDrop) * Math.min(1, dt * 4);
       city.groundGroup.position.y = curCityDrop;
+      // Align Mercury Tower's dry-land plaza (z=-32) directly underneath the apartment (0,0) on window entry!
+      // Eliminates apartment sitting over the river AND frames Federation/Imperia/Evolution/OKO outside every window!
+      city.groundGroup.position.z = (p >= 0.545) ? 32.0 : 0.0;
       city.groundPlane.position.y = -24 + curCityDrop;
 
       const openCutaway = smooth(clamp((p - 0.57) / 0.035, 0, 1)) * (1.0 - smooth(clamp((p - 0.75) / 0.035, 0, 1)));

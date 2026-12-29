@@ -471,6 +471,7 @@
       },
       onAutoEnd: () => {
         if (playBtn) playBtn.textContent = '↺ Повторить';
+        syncScrollToProgress();
       }
     });
 
@@ -540,11 +541,18 @@
       toast(`Формат: ${getActiveModeObj().name}`);
     }));
 
-    // Real user wheel pauses hands-free auto-tour so manual scrubbing responds immediately
-    stageEl?.addEventListener('wheel', () => {
+    const syncScrollToProgress = () => {
+      if (!track || !ft) return;
+      const total = Math.max(1, track.offsetHeight - window.innerHeight);
+      window.scrollTo(0, Math.round(ft.getProgress() * total));
+    };
+
+    // Real user wheel pauses hands-free auto-tour & syncs scrollY so scrolling NEVER gets stuck!
+    window.addEventListener('wheel', () => {
       if (ft && ft.isPlaying()) {
         ft.pause();
         if (playBtn) playBtn.textContent = '▶ Авто-тур';
+        syncScrollToProgress();
       }
     }, { passive: true });
 
@@ -572,6 +580,7 @@
         }
       });
       window.addEventListener('scroll', syncStageVisibility, { passive: true });
+      window.addEventListener('load', () => window.ScrollTrigger.refresh(), { once: true });
     } else if (track) {
       let sTick = false;
       window.addEventListener('scroll', () => {
