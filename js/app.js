@@ -353,7 +353,7 @@
     const stageCopy = [
       { tag: '01 · ОБЛАКА И ЗАКАТ',   title: 'ФАСАД',              desc: 'Стилизованный 3D-мир над закатными облаками.' },
       { tag: '02 · МЕРКУРИЙ СИТИ',    title: 'Высота вашей жизни', desc: 'Плавный спуск сквозь облака к тёплой медно-терракотовой башне в стиле «Москва-Сити».' },
-      { tag: '03 · ВЫБОР ЭТАЖА',      title: 'Подсветка уровня',   desc: 'Наведите или нажмите на этаж — на самом небоскрёбе зажжётся тёплый свет и камера подлетит ближе.' },
+      { tag: '03 · ВЫБОР ЭТАЖА',      title: 'Выберите свой этаж', desc: 'Нажмите на этаж в панели справа или прямо на 3D-башне — зажжётся тёплый свет и камера плавно приблизится.' },
       { tag: '04 · ТРАНСФОРМАЦИЯ',    title: 'От бетона — к уюту', desc: 'Голый бетон и строители с лазерным уровнем сменяются готовой кухней, островом и тёплой подсветкой.' },
       { tag: '05 · ПРОГУЛКА ВНУТРИ',  title: 'Свет, дуб и мрамор', desc: 'Пролёт вдоль кухни и гостиной с карточками материалов.' },
       { tag: '06 · ВАШ ПРОЕКТ',       title: 'Создай свою кухню',  desc: 'Переходите к каталогу и 3D-конструктору с вашим выбранным этажом и стилем.' }
@@ -424,10 +424,10 @@
       onProgress: p => {
         if (progFill) progFill.style.width = (Math.max(0.015, p) * 100).toFixed(1) + '%';
         if (heroOv) heroOv.classList.toggle('is-hidden', p > 0.16);
-        if (floorCard) floorCard.classList.toggle('is-visible', p >= 0.36 && p < 0.56);
-        if (floorPills) floorPills.classList.toggle('is-visible', p >= 0.36 && p < 0.56);
-        if (levelHud) levelHud.classList.toggle('is-visible', p >= 0.38 && p < 0.55);
-        if (capEl) capEl.classList.toggle('is-visible', p >= 0.20 && p < 0.92);
+        if (floorCard) floorCard.classList.toggle('is-visible', p >= 0.30 && p < 0.56);
+        if (floorPills) floorPills.classList.toggle('is-visible', p >= 0.30 && p < 0.56);
+        if (levelHud) levelHud.classList.toggle('is-visible', p >= 0.32 && p < 0.55);
+        if (capEl) capEl.classList.toggle('is-visible', p >= 0.18 && p < 0.92);
         if (finaleEl) finaleEl.classList.toggle('is-visible', p >= 0.94);
       },
       onAutoEnd: () => {
@@ -478,18 +478,14 @@
       $('#catalog')?.scrollIntoView({ behavior: 'smooth' });
     });
 
-    // Hover & click floor buttons -> live glow on the 3D Mercury Tower!
+    // Click-ONLY floor selection (no hover auto-switching, no scroll auto-switching!)
     $$('#heroFloorTicks [data-hfloor]').forEach(btn => {
-      btn.addEventListener('mouseenter', () => { ft.setTier(btn.dataset.hfloor); });
-      btn.addEventListener('mouseleave', () => { ft.setTier(state.tier); });
       btn.addEventListener('click', () => {
         applyTierPreset(btn.dataset.hfloor, false);
         syncFloorLabels();
       });
     });
     $$('#tourFloorBtns [data-tfloor]').forEach(btn => {
-      btn.addEventListener('mouseenter', () => { ft.setTier(btn.dataset.tfloor); });
-      btn.addEventListener('mouseleave', () => { ft.setTier(state.tier); });
       btn.addEventListener('click', () => {
         applyTierPreset(btn.dataset.tfloor, false);
         syncFloorLabels();
@@ -530,7 +526,7 @@
         trigger: track,
         start: 'top top',
         end: 'bottom bottom',
-        scrub: 0.35,
+        scrub: 1.5,
         onUpdate: self => {
           if (!ft.isPlaying()) ft.setProgress(self.progress);
           syncStageVisibility();

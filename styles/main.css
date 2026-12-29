@@ -4144,8 +4144,8 @@ button, input, select {
 /* =========================== STYLIZED THREE.JS + GSAP HERO =========================== */
 .h3-track {
   position: relative;
-  height: 700vh;
-  background: #2c2548;
+  height: 1250vh;
+  background: #121928;
   z-index: 1;
 }
 
@@ -4157,7 +4157,7 @@ button, input, select {
   height: 100svh;
   overflow: hidden;
   z-index: 10;
-  background: linear-gradient(180deg, #2c2548 0%, #c46d6d 55%, #f7b07c 100%);
+  background: linear-gradient(180deg, #121928 0%, #3d485c 52%, #c89888 100%);
   transition: opacity 0.45s ease;
 }
 .h3-fixed.is-past {
@@ -4409,7 +4409,7 @@ button, input, select {
 
 @media (max-width: 780px) {
   .h3-track {
-    height: 560vh;
+    height: 980vh;
   }
   .h3-intro {
     padding: 72px 16px 116px;
