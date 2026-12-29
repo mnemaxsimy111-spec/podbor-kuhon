@@ -369,11 +369,12 @@
     }
 
     const syncFloorLabels = () => {
-      const f = FLOOR_TIERS[state.tier] || FLOOR_TIERS.city;
-      if ($('#tourLevelNum')) $('#tourLevelNum').textContent = f.num;
-      if ($('#tourLevelName')) $('#tourLevelName').textContent = f.name;
-      $$('#tourFloorBtns [data-tfloor]').forEach(b => b.classList.toggle('active', b.dataset.tfloor === state.tier));
-    };
+    const f = FLOOR_TIERS[state.tier] || FLOOR_TIERS.city;
+    $$('#tourFloorBtns [data-tfloor]').forEach(b => b.classList.toggle('active', b.dataset.tfloor === state.tier));
+    $$('#heroFloorTicks [data-hfloor]').forEach(b => b.classList.toggle('active', b.dataset.hfloor === state.tier));
+    if ($('#tourLevelNum')) $('#tourLevelNum').textContent = f.num;
+    if ($('#tourLevelName')) $('#tourLevelName').textContent = f.name;
+  };
 
     ft = window.HERO_THREE.create(cv, {
       initialTier: state.tier,
@@ -395,6 +396,7 @@
           const el = hsMap[item.id];
           if (!el) return;
           el.classList.toggle('is-visible', item.visible);
+          el.classList.toggle('is-left', !!item.flipLeft);
           if (item.visible) {
             el.style.transform = `translate3d(${Math.round(item.x)}px, ${Math.round(item.y)}px, 0)`;
           }
@@ -425,8 +427,8 @@
         if (floorCard) floorCard.classList.toggle('is-visible', p >= 0.36 && p < 0.56);
         if (floorPills) floorPills.classList.toggle('is-visible', p >= 0.36 && p < 0.56);
         if (levelHud) levelHud.classList.toggle('is-visible', p >= 0.38 && p < 0.55);
-        if (capEl) capEl.classList.toggle('is-visible', p >= 0.20 && p < 0.94);
-        if (finaleEl) finaleEl.classList.toggle('is-visible', p >= 0.945);
+        if (capEl) capEl.classList.toggle('is-visible', p >= 0.20 && p < 0.92);
+        if (finaleEl) finaleEl.classList.toggle('is-visible', p >= 0.94);
       },
       onAutoEnd: () => {
         if (playBtn) playBtn.textContent = '↺ Повторить';
@@ -528,7 +530,7 @@
         trigger: track,
         start: 'top top',
         end: 'bottom bottom',
-        scrub: 0.65,
+        scrub: 0.35,
         onUpdate: self => {
           if (!ft.isPlaying()) ft.setProgress(self.progress);
           syncStageVisibility();

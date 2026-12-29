@@ -30,10 +30,10 @@ window.HERO_THREE = (() => {
   ];
 
   const HOTSPOTS = [
-    { id: 'hs_counter', title: 'Столешница', desc: 'Литой мрамор Calacatta с мягкой фаской и водопадом', pos: [1.55, 1.02, 1.15], t0: 0.75, t1: 0.87 },
-    { id: 'hs_facade',  title: 'Фасады',     desc: 'Тёплый матовый шпон дуба и кашемир без ручек',       pos: [2.75, 1.55, -0.95], t0: 0.77, t1: 0.89 },
-    { id: 'hs_light',   title: 'Освещение',  desc: 'Латунное кольцо и скрытый LED-контур 2700K',        pos: [2.15, 2.22, 1.55], t0: 0.79, t1: 0.91 },
-    { id: 'hs_living',  title: 'Гостиная',   desc: 'Диван букле, рейки ореха и закатный вид на Сити',   pos: [-2.85, 1.05, 0.45], t0: 0.85, t1: 0.95 }
+    { id: 'hs_counter', title: 'Столешница', desc: 'Литой мрамор Calacatta с мягкой фаской и водопадом', pos: [2.25, 1.05, 0.92], t0: 0.75, t1: 0.87 },
+    { id: 'hs_facade',  title: 'Фасады',     desc: 'Тёплый матовый шпон дуба и кашемир без ручек',       pos: [3.15, 1.50, -0.70], t0: 0.77, t1: 0.89 },
+    { id: 'hs_light',   title: 'Освещение',  desc: 'Латунное кольцо и скрытый LED-контур 2700K',        pos: [2.25, 2.08, 1.48], t0: 0.78, t1: 0.90 },
+    { id: 'hs_living',  title: 'Гостиная',   desc: 'Диван букле, рейки ореха и закатный вид на Сити',   pos: [-2.85, 1.08, 0.45], t0: 0.85, t1: 0.95 }
   ];
 
   // Camera keyframes (smooth Catmull-Rom spline with safe easing)
@@ -43,12 +43,12 @@ window.HERO_THREE = (() => {
     { t: 0.28, pos: [15.0,  22.5, 13.5],  tgt: [0.0, 18.5, -32.0], fov: 46 },
     { t: 0.40, pos: [11.5,  17.0,  4.0],  tgt: [0.0, 14.0, -32.0], fov: 44, trackFloor: 1 },
     { t: 0.50, pos: [6.8,   14.8, -5.5],  tgt: [0.0, 14.0, -32.0], fov: 42, trackFloor: 1 },
-    { t: 0.56, pos: [-9.8,  10.2, 10.6],  tgt: [0.0,  0.85, -0.1], fov: 42 },
-    { t: 0.65, pos: [-8.2,   9.4,  9.2],  tgt: [0.0,  0.90,  0.0], fov: 42 },
-    { t: 0.74, pos: [7.6,    8.2,  9.4],  tgt: [0.2,  0.90, -0.2], fov: 42 },
-    { t: 0.80, pos: [4.35,   1.82, 3.05], tgt: [1.50, 1.12, -0.9], fov: 54 },
-    { t: 0.86, pos: [0.65,   1.70, 2.55], tgt: [2.35, 1.18,  0.7], fov: 54 },
-    { t: 0.91, pos: [-0.35,  1.66, 2.40], tgt: [-3.2, 1.12, -0.8], fov: 55 },
+    { t: 0.56, pos: [-10.2, 10.6, 11.4],  tgt: [-0.8, 0.35, 0.4],  fov: 42 },
+    { t: 0.65, pos: [-8.8,  10.0, 10.4],  tgt: [-0.6, 0.45, 0.3],  fov: 42 },
+    { t: 0.74, pos: [7.8,    8.8, 10.2],  tgt: [-0.3, 0.55, 0.0],  fov: 42 },
+    { t: 0.80, pos: [4.65,   1.90, 3.65], tgt: [1.65, 1.32, -0.6], fov: 56 },
+    { t: 0.86, pos: [0.75,   1.76, 2.95], tgt: [2.25, 1.36,  0.8], fov: 56 },
+    { t: 0.91, pos: [-0.35,  1.66, 2.45], tgt: [-3.2, 1.15, -0.8], fov: 55 },
     { t: 0.95, pos: [-2.10,  1.62, 1.70], tgt: [0.2,  1.25, -2.5], fov: 52 },
     { t: 1.00, pos: [8.8,    7.4,  10.0], tgt: [0.0,  0.95, -0.3], fov: 43 }
   ];
@@ -1204,13 +1204,17 @@ window.HERO_THREE = (() => {
           let sx = 0, sy = 0, onScreen = false;
           if (vis) {
             projV.set(h.pos[0], h.pos[1], h.pos[2]).project(camera);
-            if (projV.z < 1 && projV.x >= -0.95 && projV.x <= 0.95 && projV.y >= -0.82 && projV.y <= 0.82) {
+            if (projV.z < 1 && projV.x >= -0.92 && projV.x <= 0.92 && projV.y >= -0.74 && projV.y <= 0.80) {
               sx = (projV.x * 0.5 + 0.5) * vw;
               sy = (-projV.y * 0.5 + 0.5) * vh;
+              // Keep clear of the bottom-left caption box!
+              if (sx < 390 && sy > vh - 275) {
+                sy = vh - 285;
+              }
               onScreen = true;
             }
           }
-          return { id: h.id, title: h.title, desc: h.desc, x: sx, y: sy, visible: onScreen };
+          return { id: h.id, title: h.title, desc: h.desc, x: sx, y: sy, flipLeft: sx > vw - 255, visible: onScreen };
         });
         opts.onHotspots(projected);
       }
@@ -1239,7 +1243,7 @@ window.HERO_THREE = (() => {
             if (opts.onAutoEnd) opts.onAutoEnd();
           }
         }
-        progress += (targetProgress - progress) * Math.min(1, dt * (playing ? 10 : 12));
+        progress += (targetProgress - progress) * Math.min(1, dt * (playing ? 12 : 20));
         if (Math.abs(targetProgress - progress) < 0.0005) progress = targetProgress;
         updateScene(progress, now * 0.001, dt);
         renderer.render(scene, camera);
