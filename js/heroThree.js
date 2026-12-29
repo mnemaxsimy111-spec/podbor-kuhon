@@ -861,28 +861,28 @@ window.HERO_THREE = (() => {
     shaftGroup.add(addMesh(shaftGroup, new THREE.BoxGeometry(0.03, 0.94, D + 0.9), railGlassMat, W * 0.5 + 0.56, 0.48, 0, false, false));
     apt.add(shaftGroup);
 
-    // ===== RICH, HIGH-CONTRAST BLACK & WHITE (Ч/Б) PBR MATERIALS (low envMap on mattes so black stays DEEP!) =====
-    const floorMat      = new THREE.MeshStandardMaterial({ color: 0x6e737a, roughness: 0.90, metalness: 0.03, envMapIntensity: 0.25 });
-    const bathFloorMat  = new THREE.MeshStandardMaterial({ color: 0x72777f, roughness: 0.86, metalness: 0.03, envMapIntensity: 0.28 });
-    const wallMainMat   = new THREE.MeshStandardMaterial({ color: 0x787d85, roughness: 0.92, metalness: 0.02, envMapIntensity: 0.20 });
-    const wallCapMat    = new THREE.MeshStandardMaterial({ color: 0x111216, roughness: 0.56, metalness: 0.25, envMapIntensity: 0.35 });
-    const slabEdgeMat   = new THREE.MeshStandardMaterial({ color: 0xc2c6cc, roughness: 0.62, envMapIntensity: 0.30 });
+    // ===== TRUE HIGH-CONTRAST BLACK & WHITE (Ч/Б) PBR MATERIALS (#111111–#1c1c1c blacks, #d8d8d8–#e5e5e5 whites!) =====
+    const floorMat      = new THREE.MeshStandardMaterial({ color: 0x6c7076, roughness: 0.90, metalness: 0.02, envMapIntensity: 0.16 });
+    const bathFloorMat  = new THREE.MeshStandardMaterial({ color: 0x70747a, roughness: 0.86, metalness: 0.02, envMapIntensity: 0.18 });
+    const wallMainMat   = new THREE.MeshStandardMaterial({ color: 0x747880, roughness: 0.92, metalness: 0.02, envMapIntensity: 0.14 });
+    const wallCapMat    = new THREE.MeshStandardMaterial({ color: 0x121212, emissive: 0x000000, roughness: 0.44, metalness: 0.15, envMapIntensity: 0.18 });
+    const slabEdgeMat   = new THREE.MeshStandardMaterial({ color: 0xc2c5ca, roughness: 0.65, envMapIntensity: 0.20 });
 
-    const whiteMatteMat = new THREE.MeshStandardMaterial({ color: 0xe6e6e3, roughness: 0.42, metalness: 0.03, envMapIntensity: 0.30 });
-    const blackMatteMat = new THREE.MeshStandardMaterial({ color: 0x111216, roughness: 0.42, metalness: 0.08, envMapIntensity: 0.28 });
-    const charcMatteMat = new THREE.MeshStandardMaterial({ color: 0x1f2228, roughness: 0.46, metalness: 0.10, envMapIntensity: 0.30 });
-    const lightStoneMat = new THREE.MeshPhysicalMaterial({ color: 0xe8e8e5, roughness: 0.16, metalness: 0.02, clearcoat: 0.72, clearcoatRoughness: 0.10, envMapIntensity: 0.48 });
-    const whiteBoucle   = new THREE.MeshStandardMaterial({ color: 0xe5e5e2, roughness: 0.92, metalness: 0.0, envMapIntensity: 0.22 });
-    const greyFabric    = new THREE.MeshStandardMaterial({ color: 0x383b42, roughness: 0.90, metalness: 0.0, envMapIntensity: 0.22 });
-    const graphiteMat   = new THREE.MeshStandardMaterial({ color: 0x262930, metalness: 0.90, roughness: 0.16, envMapIntensity: 0.85 });
-    const steelMat      = new THREE.MeshStandardMaterial({ color: 0xbac2cc, metalness: 0.90, roughness: 0.12, envMapIntensity: 0.95 });
-    const blackMetal    = new THREE.MeshStandardMaterial({ color: 0x101115, metalness: 0.84, roughness: 0.22, envMapIntensity: 0.65 });
-    const ledWarmMat    = new THREE.MeshStandardMaterial({ color: 0xffeacc, emissive: 0xffc680, emissiveIntensity: 0.0, roughness: 0.18 });
-    const ledWhiteMat   = new THREE.MeshStandardMaterial({ color: 0xf6f8fc, emissive: 0xe8eef8, emissiveIntensity: 0.0, roughness: 0.18 });
-    const darkScreenMat = new THREE.MeshPhysicalMaterial({ color: 0x0a0b0f, roughness: 0.08, metalness: 0.72, clearcoat: 1.0, clearcoatRoughness: 0.04, envMapIntensity: 0.95 });
-    const ceramicWhite  = new THREE.MeshPhysicalMaterial({ color: 0xededeb, roughness: 0.16, metalness: 0.03, clearcoat: 0.72, envMapIntensity: 0.45 });
-    const glassMat      = new THREE.MeshPhysicalMaterial({ color: 0xd0e4f8, transparent: true, opacity: 0.18, roughness: 0.04, metalness: 0.22, ior: 1.5, reflectivity: 1.0, clearcoat: 1.0, clearcoatRoughness: 0.03, envMapIntensity: 1.05 });
-    const sheerWhite    = new THREE.MeshStandardMaterial({ color: 0xe6e7ea, transparent: true, opacity: 0.56, roughness: 0.94, side: THREE.DoubleSide });
+    const whiteMatteMat = new THREE.MeshStandardMaterial({ color: 0xdedede, roughness: 0.46, metalness: 0.02, envMapIntensity: 0.20 });
+    const blackMatteMat = new THREE.MeshStandardMaterial({ color: 0x121212, emissive: 0x000000, roughness: 0.42, metalness: 0.06, envMapIntensity: 0.16 });
+    const charcMatteMat = new THREE.MeshStandardMaterial({ color: 0x1c1c1c, emissive: 0x000000, roughness: 0.46, metalness: 0.08, envMapIntensity: 0.18 });
+    const lightStoneMat = new THREE.MeshPhysicalMaterial({ color: 0xe0e0e0, roughness: 0.18, metalness: 0.02, clearcoat: 0.62, clearcoatRoughness: 0.12, envMapIntensity: 0.30 });
+    const whiteBoucle   = new THREE.MeshStandardMaterial({ color: 0xdadada, roughness: 0.92, metalness: 0.0, envMapIntensity: 0.16 });
+    const greyFabric    = new THREE.MeshStandardMaterial({ color: 0x2c2e33, roughness: 0.90, metalness: 0.0, envMapIntensity: 0.16 });
+    const graphiteMat   = new THREE.MeshStandardMaterial({ color: 0x1c1c1c, emissive: 0x000000, metalness: 0.78, roughness: 0.36, envMapIntensity: 0.38 });
+    const steelMat      = new THREE.MeshStandardMaterial({ color: 0xb0b6be, metalness: 0.88, roughness: 0.16, envMapIntensity: 0.72 });
+    const blackMetal    = new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0x000000, metalness: 0.70, roughness: 0.38, envMapIntensity: 0.26 });
+    const ledWarmMat    = new THREE.MeshStandardMaterial({ color: 0xffe4be, emissive: 0xffc070, emissiveIntensity: 0.0, roughness: 0.18 });
+    const ledWhiteMat   = new THREE.MeshStandardMaterial({ color: 0xe4e8ee, emissive: 0xd8e2f0, emissiveIntensity: 0.0, roughness: 0.18 });
+    const darkScreenMat = new THREE.MeshPhysicalMaterial({ color: 0x0c0c0e, emissive: 0x000000, roughness: 0.10, metalness: 0.65, clearcoat: 0.95, clearcoatRoughness: 0.05, envMapIntensity: 0.62 });
+    const ceramicWhite  = new THREE.MeshPhysicalMaterial({ color: 0xe2e2e2, roughness: 0.18, metalness: 0.02, clearcoat: 0.62, envMapIntensity: 0.28 });
+    const glassMat      = new THREE.MeshPhysicalMaterial({ color: 0xc8def4, transparent: true, opacity: 0.16, roughness: 0.05, metalness: 0.20, ior: 1.5, reflectivity: 1.0, clearcoat: 1.0, clearcoatRoughness: 0.04, envMapIntensity: 0.85 });
+    const sheerWhite    = new THREE.MeshStandardMaterial({ color: 0xdcdcdc, transparent: true, opacity: 0.56, roughness: 0.94, side: THREE.DoubleSide });
 
     addMesh(apt, makeRoundedBox(W + 0.92, 0.26, D + 0.92, 0.06, 2), slabEdgeMat, 0, -0.14, 0, false, true);
     addMesh(apt, new THREE.BoxGeometry(W, 0.06, D), floorMat, 0, 0.0, 0, false, true);
@@ -1059,11 +1059,11 @@ window.HERO_THREE = (() => {
     addMesh(gBath, makeRoundedBox(0.04, 0.94, 1.24, 0.02, 1), ledWarmMat, -1.52, 1.56, -0.32, false, false);
     addMesh(gBath, makeRoundedBox(0.05, 0.82, 1.12, 0.02, 1), new THREE.MeshPhysicalMaterial({ color: 0xd8e2ec, metalness: 0.92, roughness: 0.05, envMapIntensity: 2.0 }), -1.50, 1.56, -0.32, false, false);
 
-    // STEP 5: Clean Solid Bordered Rug, White Boucle Sofa & Obsidian Bedroom (zero CanvasTexture!)
+    // Clean solid bordered rug in calm monochrome (#d8d8d8 & #161616)
     const gRug = makeGrow(-2.85, 1.35, 0.71, 0.12);
-    addMesh(gRug, makeRoundedBox(3.6, 0.026, 2.5, 0.012, 1), new THREE.MeshStandardMaterial({ color: 0xd0d2d6, roughness: 0.94 }), 0, 0.044, 0, false, true);
-    addMesh(gRug, new THREE.BoxGeometry(3.3, 0.029, 2.2), new THREE.MeshStandardMaterial({ color: 0x202227, roughness: 0.94 }), 0, 0.044, 0, false, true);
-    addMesh(gRug, new THREE.BoxGeometry(3.16, 0.031, 2.06), new THREE.MeshStandardMaterial({ color: 0xe6e7ea, roughness: 0.94 }), 0, 0.044, 0, false, true);
+    addMesh(gRug, makeRoundedBox(3.6, 0.026, 2.5, 0.012, 1), new THREE.MeshStandardMaterial({ color: 0xbcbec2, roughness: 0.94, envMapIntensity: 0.14 }), 0, 0.044, 0, false, true);
+    addMesh(gRug, new THREE.BoxGeometry(3.3, 0.029, 2.2), new THREE.MeshStandardMaterial({ color: 0x161616, roughness: 0.94, envMapIntensity: 0.12 }), 0, 0.044, 0, false, true);
+    addMesh(gRug, new THREE.BoxGeometry(3.16, 0.031, 2.06), new THREE.MeshStandardMaterial({ color: 0xdadada, roughness: 0.94, envMapIntensity: 0.14 }), 0, 0.044, 0, false, true);
 
     const gSofa = makeGrow(-3.65, 1.65, 0.73, 0.14);
     addMesh(gSofa, makeRoundedBox(1.05, 0.36, 2.55, 0.12, 2), whiteBoucle, 0, 0.22, 0);
@@ -1210,18 +1210,18 @@ window.HERO_THREE = (() => {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.92;
+    renderer.toneMappingExposure = 0.78;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     const maxAniso = renderer.capabilities.getMaxAnisotropy ? Math.min(16, renderer.capabilities.getMaxAnisotropy()) : 16;
     const scene = new THREE.Scene();
 
-    // Horizon-matched FogExp2 colors — EXACT match to non-tonemapped sky-dome horizon (ZERO seam!)
+    // Restrained FogExp2 (0.0012 outdoors -> 0.0 completely off inside apartment rooms!)
     const fogPink = new THREE.Color(0xf5b8b8);
     const fogBlue = new THREE.Color(0xc4e2fc);
     scene.background = fogPink.clone();
-    scene.fog = new THREE.FogExp2(fogPink.getHex(), 0.0022);
+    scene.fog = new THREE.FogExp2(fogPink.getHex(), 0.0012);
 
     const camera = new THREE.PerspectiveCamera(48, 16 / 9, 0.15, 1600);
 
@@ -1251,9 +1251,9 @@ window.HERO_THREE = (() => {
     scene.environment = envPink;
     let usingBlueEnv = false;
 
-    const hemi = new THREE.HemisphereLight(0xf2bcc8, 0x32343d, 0.46);
+    const hemi = new THREE.HemisphereLight(0xf2bcc8, 0x262830, 0.30);
     scene.add(hemi);
-    const sun = new THREE.DirectionalLight(0xffcb9c, 1.38);
+    const sun = new THREE.DirectionalLight(0xffcb9c, 1.48);
     sun.position.set(-16, 26, 18);
     sun.castShadow = true;
     sun.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048);
@@ -1262,7 +1262,7 @@ window.HERO_THREE = (() => {
     sun.shadow.camera.left = -sc; sun.shadow.camera.right = sc; sun.shadow.camera.top = sc; sun.shadow.camera.bottom = -sc;
     sun.shadow.bias = -0.0004; sun.shadow.radius = 2.6;
     scene.add(sun);
-    const fill = new THREE.DirectionalLight(0x88bef2, 0.34);
+    const fill = new THREE.DirectionalLight(0x88bef2, 0.20);
     fill.position.set(16, 14, -16);
     scene.add(fill);
 
@@ -1340,12 +1340,12 @@ window.HERO_THREE = (() => {
         .catch(() => {});
     }
 
-    const cGreyConcrete = new THREE.Color(0x6e737a);
-    const cStoneWhite   = new THREE.Color(0xe2e2df);
-    const cBathGrey     = new THREE.Color(0x72777f);
-    const cBathWhite    = new THREE.Color(0xededeb);
-    const cWallGrey     = new THREE.Color(0x787d85);
-    const cWallWhite    = new THREE.Color(0xe6e6e3);
+    const cGreyConcrete = new THREE.Color(0x6c7076);
+    const cStoneWhite   = new THREE.Color(0xdadada);
+    const cBathGrey     = new THREE.Color(0x70747a);
+    const cBathWhite    = new THREE.Color(0xe2e2e2);
+    const cWallGrey     = new THREE.Color(0x747880);
+    const cWallWhite    = new THREE.Color(0xdedede);
 
     let activeTierId = opts.initialTier || 'city';
     let repairMode = opts.initialMode || 'full';
@@ -1503,8 +1503,8 @@ window.HERO_THREE = (() => {
       externalCityGroup.visible = externalCityGroup.children.length > 0 && p < 0.57;
       externalAptGroup.visible  = externalAptGroup.children.length > 0 && p > 0.535;
 
-      // Crisp atmospheric haze matching sky color without washing out mid-ground towers
-      scene.fog.density = lerp(0.0022, 0.0014, inApt);
+      // Restrained outdoor fog (0.0012), completely disabled inside apartment rooms (0.0)!
+      scene.fog.density = lerp(0.0012, 0.0, inApt);
 
       clouds.group.visible = p < 0.48;
       const cloudFade = 1.0 - smooth((p - 0.24) / 0.16);
@@ -1579,11 +1579,11 @@ window.HERO_THREE = (() => {
       });
 
       const lightAmt = smoother(clamp((transP - 0.72) / 0.28, 0, 1));
-      apt.mats.ledWarmMat.emissiveIntensity = lightAmt * 1.55;
-      apt.mats.ledWhiteMat.emissiveIntensity = lightAmt * 1.25;
-      apt.lights.kitLight.intensity = lightAmt * 1.35;
-      apt.lights.livLight.intensity = lightAmt * 1.05;
-      apt.lights.backLight.intensity = lightAmt * 0.90;
+      apt.mats.ledWarmMat.emissiveIntensity = lightAmt * 1.35;
+      apt.mats.ledWhiteMat.emissiveIntensity = lightAmt * 1.05;
+      apt.lights.kitLight.intensity = lightAmt * 0.95;
+      apt.lights.livLight.intensity = lightAmt * 0.72;
+      apt.lights.backLight.intensity = lightAmt * 0.60;
 
       // Damped cinema-crane camera lerp (~0.05/frame)
       const camLerp = 1.0 - Math.pow(0.95, Math.min(3.0, dt * 60.0));
