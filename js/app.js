@@ -554,7 +554,7 @@
         if (playBtn) playBtn.textContent = '▶ Авто-тур';
         syncScrollToProgress();
       }
-    }, { passive: true });
+    }, { passive: true, capture: true });
 
     const syncStageVisibility = () => {
       if (!track || !stageEl) return;

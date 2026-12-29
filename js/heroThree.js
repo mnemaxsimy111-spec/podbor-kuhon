@@ -838,11 +838,55 @@ window.HERO_THREE = (() => {
     addMesh(ost, new THREE.SphereGeometry(0.45, 10, 10), beaconMat, 0, 86, 0, false, false);
     sibGroup.add(ost);
 
+    // ===== LIVE MOSCOW-CITY EXTERIOR PANORAMIC ELEVATORS (visible right outside kitchen & living-room windows!) =====
+    const mediaLedMat = new THREE.MeshBasicMaterial({ color: 0xffecd0 });
+    const elevCabMat  = new THREE.MeshStandardMaterial({ color: 0xffe4b8, emissive: 0xffb85e, emissiveIntensity: 1.55, roughness: 0.20, metalness: 0.25 });
+    const elevRailMat = new THREE.MeshStandardMaterial({ color: 0x20242c, metalness: 0.85, roughness: 0.22 });
+    const elevators = [];
+    [
+      // Imperia east facade (directly visible outside west living-room window at 90%!)
+      { x: -14.7, z: -30.0, yMin: -20, yMax: 23, speed: 0.44, phase: 0.2 },
+      // Federation Vostok east facade (visible through left/north corner window at 90%!)
+      { x: -13.6, z: -40.0, yMin: -18, yMax: 48, speed: 0.36, phase: 1.8 },
+      // Evolution west facade (visible straight outside east kitchen window at 85%!)
+      { x:  13.4, z: -39.0, yMin: -20, yMax: 26, speed: 0.48, phase: 3.1 },
+      // OKO South west facade (also visible outside east kitchen window!)
+      { x:  25.2, z: -35.0, yMin: -18, yMax: 40, speed: 0.32, phase: 4.5 }
+    ].forEach(cfg => {
+      const h = cfg.yMax - cfg.yMin;
+      addMesh(sibGroup, new THREE.BoxGeometry(0.14, h, 0.14), elevRailMat, cfg.x, (cfg.yMin + cfg.yMax) * 0.5, cfg.z - 0.55, false, false);
+      addMesh(sibGroup, new THREE.BoxGeometry(0.14, h, 0.14), elevRailMat, cfg.x, (cfg.yMin + cfg.yMax) * 0.5, cfg.z + 0.55, false, false);
+      const cab = new THREE.Group();
+      addMesh(cab, makeRoundedBox(0.95, 1.55, 1.25, 0.14, 1), elevCabMat, 0, 0, 0, false, false);
+      addMesh(cab, new THREE.BoxGeometry(1.06, 0.14, 1.38), elevRailMat, 0,  0.80, 0, false, false);
+      addMesh(cab, new THREE.BoxGeometry(1.06, 0.14, 1.38), elevRailMat, 0, -0.80, 0, false, false);
+      cab.position.set(cfg.x, (cfg.yMin + cfg.yMax) * 0.5, cfg.z);
+      sibGroup.add(cab);
+      elevators.push({ cab, ...cfg });
+    });
+
+    // Subtle animated LED media-facade accent strips pulsing gently across Moscow-City crowns
+    const mediaRing1 = addMesh(sibGroup, new THREE.TorusGeometry(4.32, 0.12, 8, 28, Math.PI), mediaLedMat, 18.5, 29.5, -39, false, false);
+    mediaRing1.rotation.y = Math.PI * 0.25;
+    addMesh(sibGroup, new THREE.BoxGeometry(0.40, 62, 0.40), mediaLedMat, 21.0, 7, -46.0, false, false);
+    addMesh(sibGroup, new THREE.CylinderGeometry(5.78, 5.78, 0.44, 32), mediaLedMat, -19.5, 49.4, -40, false, false).scale.set(1.0, 1.0, 0.72);
+
+    // Animated shimmering specular wave glints gliding along Moskva River
+    const riverGlints = [];
+    const glintMat = new THREE.MeshBasicMaterial({ color: 0xeaf4ff, transparent: true, opacity: 0.24, depthWrite: false });
+    for (let i = 0; i < 7; i++) {
+      const g = new THREE.Mesh(new THREE.PlaneGeometry(5.5 + (i % 3) * 2.2, 0.42), glintMat.clone());
+      g.rotation.x = -Math.PI * 0.5;
+      groundGroup.add(g);
+      riverGlints.push({ mesh: g, offset: i * 18.5, lane: (i % 2 === 0 ? -2.8 : 2.6), speed: 2.2 + (i % 3) * 0.65, phase: i * 1.3 });
+    }
+
     groundGroup.add(sibGroup);
     scene.add(cityGroup);
 
     return {
-      cityGroup, heroGroup, groundGroup, sibGroup, groundPlane, groundMat, river, riverCenterZ, bridge, boatGroup, cars,
+      cityGroup, heroGroup, groundGroup, sibGroup, groundPlane, groundMat, river, riverCenterZ, riverGlints, bridge, boatGroup, cars,
+      elevators, mediaLedMat,
       coreMesh, buildLevels, formwork, hoistCab, hoistRail, crownGroup,
       floorBands, rayTargets, floorLight, beaconMat, cranes,
       mercuryGlassMat, bronzeMetalMat: bronzeRibMat, champagneTrimMat: copperRibMat, steelRibMat, slabH, totalLevels
@@ -1013,7 +1057,15 @@ window.HERO_THREE = (() => {
     addMesh(gTrim, new THREE.BoxGeometry(0.04, 0.09, D * 0.5), blackMetal, W * 0.5 - 0.13, 0.075, -D * 0.24, false, false);
     [[-0.5, -0.45], [2.42, -0.45]].forEach(([dx, dz]) => addMesh(gTrim, makeRoundedBox(0.28, 2.24, 0.08, 0.01, 1), blackMetal, dx, 1.14, dz - 0.22));
     addMesh(gTrim, new THREE.BoxGeometry(0.06, 0.02, 3.3), graphiteMat, 2.46, 0.038, -2.5, false, false);
-    [-3.7, 3.65].forEach(cz => { for (let f = 0; f < 4; f++) addMesh(gTrim, new THREE.CylinderGeometry(0.09, 0.11, H - 0.16, 12), sheerWhite, -W * 0.5 + 0.20, H * 0.5, cz + (f - 1.5) * 0.15, false, false).scale.set(0.65, 1, 1); });
+    // Panoramic sheer white curtains (collect folds for ultra-gentle window breeze!)
+    const curtainFolds = [];
+    [-3.7, 3.65].forEach(cz => {
+      for (let f = 0; f < 4; f++) {
+        const cf = addMesh(gTrim, new THREE.CylinderGeometry(0.09, 0.11, H - 0.16, 12), sheerWhite, -W * 0.5 + 0.20, H * 0.5, cz + (f - 1.5) * 0.15, false, false);
+        cf.scale.set(0.65, 1, 1);
+        curtainFolds.push({ mesh: cf, baseX: -W * 0.5 + 0.20, phase: cz + f * 0.7 });
+      }
+    });
 
     const gTv = makeGrow(-2.35, -0.58, 0.30, 0.14);
     for (let i = 0; i < 16; i++) addMesh(gTv, makeRoundedBox(0.068, 2.42, 0.08, 0.012, 1), blackMatteMat, -1.50 + i * 0.20, 1.24, 0.02);
@@ -1202,7 +1254,7 @@ window.HERO_THREE = (() => {
     scene.add(apt);
 
     return {
-      apt, ceilGroup, ceilMat, floorSeams, buildGroup, builder1, builder2, laserBeam, growItems,
+      apt, ceilGroup, ceilMat, floorSeams, curtainFolds, buildGroup, builder1, builder2, laserBeam, growItems,
       scanWave, scanWaveMat, scanFloor, scanFloorMat,
       mats: { floorMat, bathFloorMat, wallMainMat, ledWarmMat, ledWhiteMat },
       lights: { kitLight, livLight, backLight }
@@ -1315,6 +1367,62 @@ window.HERO_THREE = (() => {
     const clouds = buildArchitecturalClouds(scene);
     const city = buildMoscowCityWorld(scene);
     const apt = buildApartmentDollhouse(scene, city);
+
+    // ===== LIVING SKY LIFE OUTSIDE WINDOWS (drifting cumulus clouds, soaring birds, airliner & helicopter!) =====
+    const winLife = new THREE.Group();
+    const wCloudMat = new THREE.MeshStandardMaterial({ color: 0xf4f8ff, emissive: 0x9abbe0, emissiveIntensity: 0.16, roughness: 0.96, transparent: true, opacity: 0.86 });
+    const winClouds = [];
+    const wcGeo = new THREE.IcosahedronGeometry(1, 2);
+    [
+      [-48, 8.5, -34, 5.2], [-28, 12.0, -56, 6.4], [-4, 14.0, -68, 7.6],
+      [24, 10.5, -52, 6.2], [46, 9.0, -32, 5.4], [-62, 6.0, -10, 5.8], [58, 7.0, -8, 5.6]
+    ].forEach(([cx, cy, cz, cs], idx) => {
+      const cl = new THREE.Group();
+      for (let i = 0; i < 5; i++) {
+        const ang = (i / 5) * Math.PI * 2 + idx * 0.7;
+        const p = new THREE.Mesh(wcGeo, wCloudMat);
+        p.position.set(Math.cos(ang) * cs * 0.7, (i === 0 ? 0.3 : -0.2), Math.sin(ang) * cs * 0.45);
+        p.scale.set(cs * (i === 0 ? 1.15 : 0.72), cs * 0.34, cs * 0.62);
+        cl.add(p);
+      }
+      cl.position.set(cx, cy, cz);
+      cl.userData = { baseX: cx, baseY: cy, speed: 0.85 + (idx % 3) * 0.25 };
+      winLife.add(cl); winClouds.push(cl);
+    });
+
+    // Flapping V-wing bird silhouettes soaring smoothly past living room & kitchen panoramic windows!
+    const birdMat = new THREE.MeshBasicMaterial({ color: 0x1e2430, side: THREE.DoubleSide });
+    const birdGeo = new THREE.PlaneGeometry(0.46, 0.14);
+    const birds = [];
+    for (let i = 0; i < 9; i++) {
+      const b = new THREE.Group();
+      const lWing = new THREE.Mesh(birdGeo, birdMat); lWing.position.set(-0.22, 0, 0);
+      const rWing = new THREE.Mesh(birdGeo, birdMat); rWing.position.set( 0.22, 0, 0);
+      b.add(lWing, rWing);
+      const side = i < 5 ? -1 : 1; // 5 outside west living window, 4 outside east kitchen window!
+      b.userData = { lWing, rWing, side, rad: 4.5 + (i % 4) * 2.1, spd: 0.55 + (i % 3) * 0.14, ph: i * 0.92, yOff: 2.2 + (i % 4) * 1.15 };
+      winLife.add(b); birds.push(b);
+    }
+
+    // Distant passenger airliner + blinking wingtip strobe + silky contrail gliding across blue sky!
+    const planeGroup = new THREE.Group();
+    addMesh(planeGroup, new THREE.CylinderGeometry(0.18, 0.26, 2.8, 10), new THREE.MeshBasicMaterial({ color: 0xf0f4fa }), 0, 0, 0, false, false).rotation.z = Math.PI * 0.5;
+    addMesh(planeGroup, new THREE.BoxGeometry(0.55, 0.06, 3.0), new THREE.MeshBasicMaterial({ color: 0xe4eaf4 }), -0.1, 0, 0, false, false);
+    addMesh(planeGroup, new THREE.BoxGeometry(0.42, 0.65, 0.08), new THREE.MeshBasicMaterial({ color: 0xc8d4e4 }), -1.25, 0.35, 0, false, false);
+    const contrail = new THREE.Mesh(new THREE.PlaneGeometry(18, 0.28), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.36, side: THREE.DoubleSide, depthWrite: false }));
+    contrail.position.set(-10.4, 0, 0); planeGroup.add(contrail);
+    const planeStrobe = new THREE.MeshBasicMaterial({ color: 0xff4234 });
+    addMesh(planeGroup, new THREE.SphereGeometry(0.14, 8, 8), planeStrobe, 0, 0, 1.55, false, false);
+    winLife.add(planeGroup);
+
+    // City helicopter cruising past east kitchen window (spinning rotor + blinking beacon!)
+    const heliGroup = new THREE.Group();
+    addMesh(heliGroup, makeRoundedBox(1.35, 0.55, 0.58, 0.20, 1), new THREE.MeshStandardMaterial({ color: 0x242a34, roughness: 0.42, metalness: 0.4 }), 0, 0, 0, false, false);
+    addMesh(heliGroup, new THREE.BoxGeometry(1.1, 0.14, 0.14), new THREE.MeshStandardMaterial({ color: 0x242a34, roughness: 0.45 }), -1.0, 0.06, 0, false, false);
+    const rotor = addMesh(heliGroup, new THREE.BoxGeometry(2.3, 0.04, 0.12), new THREE.MeshBasicMaterial({ color: 0x16181e }), 0, 0.38, 0, false, false);
+    addMesh(heliGroup, new THREE.SphereGeometry(0.09, 8, 8), city.beaconMat, -1.52, 0.18, 0, false, false);
+    winLife.add(heliGroup);
+    scene.add(winLife);
 
     // ===== EXTERNAL GLTFLoader / RGBELoader SUPPORT (public/models/*.glb & public/hdri/*.hdr) =====
     const externalCityGroup = new THREE.Group(); externalCityGroup.visible = false; scene.add(externalCityGroup);
@@ -1524,6 +1632,53 @@ window.HERO_THREE = (() => {
         if (c.x > 88) c.x = -88;
         if (c.x < -88) c.x = 88;
         c.mesh.position.set(c.x, -23.42, c.baseZ - c.x * c.slope + c.lane);
+      });
+
+      // Animated panoramic glass elevators riding up/down Moscow-City facades outside BOTH windows!
+      city.elevators.forEach(el => {
+        const u = 0.5 + 0.5 * Math.sin(elapsed * el.speed + el.phase);
+        el.cab.position.y = lerp(el.yMin + 1.5, el.yMax - 1.5, u);
+      });
+      // Subtle architectural media-facade LED wave across Moscow-City crowns & spines
+      const mw = 0.5 + 0.5 * Math.sin(elapsed * 0.9);
+      city.mediaLedMat.color.setRGB(lerp(1.0, 0.68, mw), lerp(0.86, 0.88, mw), lerp(0.64, 1.0, mw));
+      // Shimmering specular wave glints gliding gently along Moskva River
+      city.riverGlints.forEach(rg => {
+        const gx = -76 + ((elapsed * rg.speed + rg.offset) % 152);
+        rg.mesh.position.set(gx, -23.38, city.riverCenterZ(gx) + rg.lane);
+        rg.mesh.material.opacity = 0.14 + 0.14 * Math.sin(elapsed * 2.2 + rg.phase);
+      });
+
+      // Living Sky Life visible outside apartment panoramic windows (clouds, birds, airliner, helicopter!)
+      winLife.visible = p >= 0.34;
+      const winYBase = p >= 0.54 ? 0.0 : 28.0;
+      winClouds.forEach(cl => {
+        let cx = cl.userData.baseX + ((elapsed * cl.userData.speed) % 130);
+        if (cx > 68) cx -= 136;
+        cl.position.set(cx, cl.userData.baseY + (p >= 0.54 ? -4.5 : 22.0), cl.position.z);
+      });
+      birds.forEach(b => {
+        const ud = b.userData;
+        const a = elapsed * ud.spd + ud.ph;
+        const bx = ud.side === -1 ? (-18.5 + Math.cos(a) * ud.rad) : (16.5 + Math.cos(a) * ud.rad);
+        const bz = -6.0 + Math.sin(a * 1.4) * (ud.rad * 0.85);
+        b.position.set(bx, winYBase + ud.yOff + Math.sin(a * 2.0) * 0.45, bz);
+        b.rotation.y = Math.atan2(Math.cos(a * 1.4) * ud.rad * 1.2, -Math.sin(a) * ud.rad);
+        const flap = Math.sin(elapsed * 8.5 + ud.ph * 2.0) * 0.58;
+        ud.lWing.rotation.z = flap;
+        ud.rWing.rotation.z = -flap;
+      });
+      const px = -78 + ((elapsed * 5.2) % 156);
+      planeGroup.position.set(px, winYBase + 7.2, -46);
+      planeStrobe.color.setRGB(1.0, Math.sin(elapsed * 6.5) > 0.4 ? 0.95 : 0.16, Math.sin(elapsed * 6.5) > 0.4 ? 0.95 : 0.12);
+      const hx = 42 - ((elapsed * 2.6) % 84);
+      heliGroup.position.set(hx, winYBase + 4.4 + Math.sin(elapsed * 1.4) * 0.25, -18 + Math.sin(elapsed * 0.35) * 4.0);
+      heliGroup.rotation.y = Math.PI;
+      rotor.rotation.y = elapsed * 24.0;
+      // Gentle living window breeze swaying sheer white panoramic curtains
+      apt.curtainFolds.forEach(cf => {
+        cf.mesh.rotation.z = Math.sin(elapsed * 1.3 + cf.phase) * 0.018;
+        cf.mesh.position.x = cf.baseX + Math.sin(elapsed * 1.3 + cf.phase) * 0.025;
       });
 
       const inApt = smooth((p - 0.52) / 0.08);
