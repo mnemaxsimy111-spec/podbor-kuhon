@@ -335,20 +335,50 @@
   function initFlythrough() {
     const cv = $('#flythroughCanvas');
     const heroOv = $('#ftHeroOverlay');
+    const floorCard = $('#ftFloorCard');
     const levelHud = $('#ftLevelHud');
     const capEl = $('#ftCaption');
     const floorPills = $('#tourFloorBtns');
     const dotsEl = $('#tourDots');
     const playBtn = $('#btnTourPlay');
     const progFill = $('#tourProgressFill');
+    const loadFill = $('#seqLoadFill');
+    const sticky = $('#ftSticky');
     const track = $('#top');
     const nav = $('#siteNav');
-    if (!cv || !window.FLYTHROUGH_3D) return;
+    if (!cv || !window.SEQ_HERO) return;
 
     let curChap = 0;
-    const chList = window.FLYTHROUGH_3D.CHAPTERS;
+    let chList = window.SEQ_HERO.DEFAULT_CHAPTERS;
 
-    ft = window.FLYTHROUGH_3D.create(cv, {
+    const renderDots = list => {
+      if (!dotsEl) return;
+      dotsEl.innerHTML = list.map((c, i) => `<button type="button" class="tour-dot ${i === curChap ? 'active' : ''}" data-ftgo="${i}" title="${esc(c.tag)}">${esc(c.tag.split(' · ')[0])}</button>`).join('');
+      dotsEl.querySelectorAll('[data-ftgo]').forEach(btn => btn.addEventListener('click', () => {
+        const idx = +btn.dataset.ftgo;
+        ft.goChapter(idx);
+        if (playBtn) playBtn.textContent = '▶ Авто-тур';
+        if (track) {
+          const total = Math.max(1, track.offsetHeight - window.innerHeight);
+          const tgtP = ft.getProgress();
+          window.scrollTo({ top: Math.round(tgtP * total), behavior: 'smooth' });
+        }
+      }));
+    };
+
+    ft = window.SEQ_HERO.create(cv, {
+      manifestUrl: 'assets/seq/manifest.json?v=20261230b',
+      onManifest: list => {
+        chList = list;
+        renderDots(chList);
+      },
+      onLoad: (done, total) => {
+        if (loadFill) {
+          const pct = Math.min(100, Math.round((done / Math.max(1, total)) * 100));
+          loadFill.style.width = pct + '%';
+          if (done >= total) loadFill.parentElement?.classList.add('is-done');
+        }
+      },
       onChapter: (idx, ch) => {
         curChap = idx;
         if (dotsEl) dotsEl.querySelectorAll('.tour-dot').forEach((d, i) => d.classList.toggle('active', i === idx));
@@ -357,20 +387,29 @@
         if ($('#tourDesc')) $('#tourDesc').textContent = (idx === 2 && state.repairMode === 'refresh') ? 'Меняем свет, фасады, обои и мебель — экономия до 40% и никаких черновых работ.' : ch.desc;
         const btn = $('#tourRoomBtn');
         if (btn) {
-          if (ch.roomLink) {
+          if (ch.cta === 'catalog') {
             btn.classList.remove('hidden');
-            btn.textContent = ch.roomLink === '__tiers' ? 'Выбрать уровень ниже ↓' : (ch.roomLink === 'custom_plan' ? 'Открыть планировку →' : (ch.roomLink === 'kitchen' ? 'Открыть кухню №01 в 3D →' : 'Открыть комнату в 3D →'));
-            btn.dataset.openRoom = ch.roomLink;
-          } else btn.classList.add('hidden');
+            btn.textContent = 'Перейти к каталогу кухонь →';
+            btn.dataset.openRoom = '__catalog';
+          } else if (ch.cta === '__tiers') {
+            btn.classList.remove('hidden');
+            btn.textContent = 'Сравнить уровни ниже ↓';
+            btn.dataset.openRoom = '__tiers';
+          } else {
+            btn.classList.add('hidden');
+          }
         }
         if (capEl) { capEl.classList.remove('cap-in'); void capEl.offsetWidth; capEl.classList.add('cap-in'); }
       },
       onProgress: p => {
-        if (progFill) progFill.style.width = (Math.max(0.02, p) * 100).toFixed(1) + '%';
-        if (heroOv) heroOv.classList.toggle('is-hidden', p > 0.08);
-        if (capEl) capEl.classList.toggle('is-visible', p > 0.08);
-        if (floorPills) floorPills.classList.toggle('is-visible', p > 0.08 && p < 0.45);
-        if (levelHud) levelHud.classList.toggle('is-visible', p > 0.14 && p < 0.28);
+        if (progFill) progFill.style.width = (Math.max(0.015, p) * 100).toFixed(1) + '%';
+        const c1End = (chList[1] && chList[1].t0) || 0.16;
+        const c2End = (chList[2] && chList[2].t0) || 0.34;
+        if (heroOv) heroOv.classList.toggle('is-hidden', p > Math.max(0.11, c1End - 0.02));
+        if (floorCard) floorCard.classList.toggle('is-visible', p >= c1End - 0.025 && p < c2End + 0.01);
+        if (floorPills) floorPills.classList.toggle('is-visible', p >= c1End - 0.02 && p < c2End + 0.01);
+        if (levelHud) levelHud.classList.toggle('is-visible', p >= c1End + 0.015 && p < c2End - 0.01);
+        if (capEl) capEl.classList.toggle('is-visible', p >= c1End);
       },
       onAutoEnd: () => {
         if (playBtn) playBtn.textContent = '↺ Повторить';
@@ -382,13 +421,7 @@
       return;
     }
 
-    if (dotsEl) {
-      dotsEl.innerHTML = chList.map((c, i) => `<button type="button" class="tour-dot ${i === 0 ? 'active' : ''}" data-ftgo="${i}" title="${c.tag}">${c.tag.split(' · ')[0]}</button>`).join('');
-      dotsEl.querySelectorAll('[data-ftgo]').forEach(btn => btn.addEventListener('click', () => {
-        ft.goChapter(+btn.dataset.ftgo);
-        if (playBtn) playBtn.textContent = '▶ Авто-тур';
-      }));
-    }
+    renderDots(chList);
 
     const syncFloorLabels = () => {
       const f = FLOOR_TIERS[state.tier] || FLOOR_TIERS.city;
@@ -399,7 +432,7 @@
     syncFloorLabels();
 
     const startAuto = () => {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (window.scrollY > 40) window.scrollTo({ top: 0, behavior: 'smooth' });
       ft.play();
       if (playBtn) playBtn.textContent = '⏸ Пауза';
     };
@@ -410,11 +443,20 @@
       if (ft.isPlaying()) { ft.pause(); playBtn.textContent = '▶ Авто-тур'; }
       else { ft.play(); playBtn.textContent = '⏸ Пауза'; }
     });
-    $('#btnTourPrev')?.addEventListener('click', () => { ft.goChapter(curChap - 1); if (playBtn) playBtn.textContent = '▶ Авто-тур'; });
-    $('#btnTourNext')?.addEventListener('click', () => { ft.goChapter(curChap + 1); if (playBtn) playBtn.textContent = '▶ Авто-тур'; });
+    const jumpChapterAndScroll = idx => {
+      ft.goChapter(idx);
+      if (playBtn) playBtn.textContent = '▶ Авто-тур';
+      if (track) {
+        const total = Math.max(1, track.offsetHeight - window.innerHeight);
+        window.scrollTo({ top: Math.round(ft.getProgress() * total), behavior: 'smooth' });
+      }
+    };
+    $('#btnTourPrev')?.addEventListener('click', () => jumpChapterAndScroll(curChap - 1));
+    $('#btnTourNext')?.addEventListener('click', () => jumpChapterAndScroll(curChap + 1));
     $('#tourRoomBtn')?.addEventListener('click', () => {
       const tgt = $('#tourRoomBtn').dataset.openRoom;
-      if (tgt === '__tiers') $('#tierPick')?.scrollIntoView({ behavior: 'smooth' });
+      if (tgt === '__catalog') $('#catalog')?.scrollIntoView({ behavior: 'smooth' });
+      else if (tgt === '__tiers') $('#tierPick')?.scrollIntoView({ behavior: 'smooth' });
       else if (tgt) switchRoomType(tgt, null, true);
     });
 
@@ -425,7 +467,6 @@
     $$('#tourFloorBtns [data-tfloor]').forEach(btn => btn.addEventListener('click', () => {
       applyTierPreset(btn.dataset.tfloor, false);
       syncFloorLabels();
-      ft.goChapter(1);
     }));
     $$('[data-hmode]').forEach(btn => btn.addEventListener('click', () => {
       state.repairMode = btn.dataset.hmode;
@@ -437,14 +478,22 @@
       toast(`Формат: ${getActiveModeObj().name}`);
     }));
 
-    // Natural scroll-driven scrub across the unified 3D flythrough track!
+    // Real user wheel pauses hands-free auto-tour so manual scrubbing feels instant
+    sticky?.addEventListener('wheel', () => {
+      if (ft && ft.isPlaying()) {
+        ft.pause();
+        if (playBtn) playBtn.textContent = '▶ Авто-тур';
+      }
+    }, { passive: true });
+
+    // Natural scroll-driven scrub across the scrollytelling image sequence track!
     let sTick = false;
     window.addEventListener('scroll', () => {
       if (sTick || !track) return;
       sTick = true;
       requestAnimationFrame(() => {
         const total = Math.max(1, track.offsetHeight - window.innerHeight);
-        if (window.scrollY <= total && !ft.isPlaying()) {
+        if (window.scrollY <= total + 2 && !ft.isPlaying()) {
           ft.setProgress(Math.max(0, Math.min(1, window.scrollY / total)));
         }
         if (nav) nav.classList.toggle('scrolled', window.scrollY > (total + 20));
