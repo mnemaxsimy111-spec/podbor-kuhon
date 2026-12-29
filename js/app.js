@@ -493,10 +493,10 @@
       sTick = true;
       requestAnimationFrame(() => {
         const total = Math.max(1, track.offsetHeight - window.innerHeight);
-        if (window.scrollY <= total + 2 && !ft.isPlaying()) {
+        if (window.scrollY <= total + 80 && !ft.isPlaying()) {
           ft.setProgress(Math.max(0, Math.min(1, window.scrollY / total)));
         }
-        if (nav) nav.classList.toggle('scrolled', window.scrollY > (total + 20));
+        if (nav) nav.classList.toggle('scrolled', window.scrollY >= (total + 60));
         sTick = false;
       });
     }, { passive: true });

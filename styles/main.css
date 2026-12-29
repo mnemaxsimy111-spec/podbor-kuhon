@@ -3135,7 +3135,7 @@ button, input, select {
   -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
   color: #fff;
-  transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 }
 .nav.nav-glass .brand,
 .nav.nav-glass .nav-links a,
@@ -3147,7 +3147,7 @@ button, input, select {
   color: #fff;
 }
 .nav.nav-glass.scrolled {
-  background: rgba(243, 242, 238, 0.94);
+  background: rgba(243, 242, 238, 0.97);
   border-bottom-color: var(--line);
   color: var(--ink);
 }

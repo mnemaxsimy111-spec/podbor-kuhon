@@ -108,7 +108,8 @@ window.SEQ_HERO = (() => {
             if (opts.onAutoEnd) opts.onAutoEnd();
           }
         }
-        progress += (targetProgress - progress) * Math.min(1, dt * (playing ? 10 : 12));
+        progress += (targetProgress - progress) * Math.min(1, dt * (playing ? 12 : 22));
+        if (Math.abs(targetProgress - progress) < 0.0006) progress = targetProgress;
         if (totalCount > 0) {
           renderFrame(progress * (totalCount - 1));
         }
