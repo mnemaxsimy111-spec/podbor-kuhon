@@ -118,6 +118,7 @@ window.HERO_THREE = (() => {
       side: THREE.BackSide,
       depthWrite: false,
       fog: false,
+      toneMapped: false,
       vertexShader: [
         'varying vec3 vDir;',
         'void main() {',
@@ -158,12 +159,11 @@ window.HERO_THREE = (() => {
         '  vec3 sunCol = mix(uSunColPink, uSunColBlue, uBlend);',
         '  float sd = max(dot(d, sunDir), 0.0);',
         '  sky += sunCol * (pow(max(sd, 0.0001), 7.0) * 0.24 + pow(max(sd, 0.0001), 42.0) * 0.32 + smoothstep(0.9965, 0.9992, sd) * 0.85) * (1.0 - below * 0.9);',
-        '  // Subtle wispy pink/white high horizon cloud band reflection (smooth low-frequency cosine, zero noise!)',
-        '  float band = smoothstep(0.02, 0.14, up) * (1.0 - smoothstep(0.14, 0.38, up));',
+        '  // Subtle wispy high-altitude cloud ribbon (smooth low-frequency cosine, zero noise)',
+        '  float band = smoothstep(0.05, 0.18, up) * (1.0 - smoothstep(0.18, 0.42, up));',
         '  float wisp = 0.5 + 0.5 * sin(d.x * 3.1 + d.z * 2.2) * cos(d.z * 1.9 - d.x * 1.4);',
-        '  sky = mix(sky, mix(vec3(0.98, 0.68, 0.68), vec3(0.93, 0.96, 1.0), uBlend), band * wisp * 0.16);',
+        '  sky = mix(sky, mix(vec3(0.98, 0.56, 0.62), vec3(0.90, 0.96, 1.0), uBlend), band * wisp * 0.18);',
         '  gl_FragColor = vec4(sky, 1.0);',
-        '  #include <tonemapping_fragment>',
         '  #include <encodings_fragment>',
         '}'
       ].join('\n')
@@ -188,8 +188,8 @@ window.HERO_THREE = (() => {
     );
     envScene.add(gBounce);
 
-    // Soft bright reflection ribbons (simulate crisp softbox sky/cloud bands across skyscraper glass!)
-    const cloudMat = new THREE.MeshBasicMaterial({ color: cloudTintHex, side: THREE.DoubleSide, transparent: true, opacity: 0.72 });
+    // Soft bright reflection ribbons (restrained opacity so glass keeps crisp dark sky-to-horizon contrast!)
+    const cloudMat = new THREE.MeshBasicMaterial({ color: cloudTintHex, side: THREE.DoubleSide, transparent: true, opacity: 0.46 });
     [
       [-28, 18, 22, 34, 11],
       [26,  24, -18, 38, 12],
@@ -327,21 +327,26 @@ window.HERO_THREE = (() => {
     return { root, slew, trolley, hoistCable, hookGroup, collar, tipLight, initAngle, jibLen };
   }
 
-  // ===== VOLUMETRIC SOFT PINK -> WHITE CLOUDS =====
+  // ===== VOLUMETRIC SOFT PINK -> WHITE CLOUDS (framed to flanks/upper sky so towers stay unobstructed!) =====
   function buildArchitecturalClouds(scene) {
     const group = new THREE.Group();
     const clouds = [];
     const puffGeo = new THREE.IcosahedronGeometry(1, 3);
-    const matTop = new THREE.MeshStandardMaterial({ color: 0xffe4e4, emissive: 0x8f566a, emissiveIntensity: 0.28, roughness: 0.96, metalness: 0.0, transparent: true, opacity: 0.92 });
-    const matMid = new THREE.MeshStandardMaterial({ color: 0xe6a6b4, emissive: 0x5c3e52, emissiveIntensity: 0.22, roughness: 0.97, metalness: 0.0, transparent: true, opacity: 0.88 });
-    const matLow = new THREE.MeshStandardMaterial({ color: 0xaa8aa8, emissive: 0x3b334f, emissiveIntensity: 0.20, roughness: 0.98, metalness: 0.0, transparent: true, opacity: 0.82 });
+    const matTop = new THREE.MeshStandardMaterial({ color: 0xffd2d6, emissive: 0x803e56, emissiveIntensity: 0.24, roughness: 0.96, metalness: 0.0, transparent: true, opacity: 0.92 });
+    const matMid = new THREE.MeshStandardMaterial({ color: 0xd98aa0, emissive: 0x522e48, emissiveIntensity: 0.20, roughness: 0.97, metalness: 0.0, transparent: true, opacity: 0.88 });
+    const matLow = new THREE.MeshStandardMaterial({ color: 0x826286, emissive: 0x2e223d, emissiveIntensity: 0.22, roughness: 0.98, metalness: 0.0, transparent: true, opacity: 0.84 });
 
     const specs = [
-      [-18, 41, 14, 5.8], [13, 43, 14, 5.4], [-25, 34, -2, 6.8], [23, 36, -4, 6.6],
-      [-7, 36, 4, 4.4], [9, 37, 2, 4.5], [-32, 30, -24, 9.6], [32, 31, -26, 9.2],
-      [-38, 24, -46, 12.0], [38, 25, -48, 11.4], [-18, 26, -56, 10.2], [18, 27, -58, 9.8],
-      [0, 29, -70, 13.5], [-24, 16, -18, 7.8], [24, 17, -19, 7.6], [-32, 4, -24, 9.8],
-      [32, 5, -26, 9.6], [-38, 1, -52, 13.0], [38, 2, -52, 13.0], [0, -2, -62, 15.0]
+      // Foreground Act 1 sunset cloud bed (below/beside camera at y=36..48)
+      [-20, 42, 16, 6.2], [18, 44, 16, 5.8], [-28, 36, 0, 7.2], [28, 38, -2, 7.0],
+      [-9, 37, 8, 4.4], [11, 38, 6, 4.6],
+      // Flanking high-altitude clouds — NEVER blocking Mercury/Federation/Evolution/OKO crowns!
+      [-46, 36, -24, 9.6], [48, 38, -26, 9.2],
+      [-58, 30, -48, 12.2], [58, 32, -50, 11.8],
+      [-32, 48, -68, 11.0], [34, 50, -70, 10.6],
+      [0, 56, -86, 13.5],
+      [-42, 16, -20, 7.6], [44, 18, -22, 7.4],
+      [-52, 8, -56, 11.5], [52, 9, -56, 11.5]
     ];
     specs.forEach(([x, y, z, s], idx) => {
       const cluster = new THREE.Group();
@@ -385,39 +390,39 @@ window.HERO_THREE = (() => {
     const heroGroup = new THREE.Group();
     heroGroup.position.set(0, -24, -32);
 
-    // Requested crisp architectural metallic ribs & smooth reflective glass (metalness: 0.9, roughness: 0.1!)
-    const steelRibMat     = new THREE.MeshStandardMaterial({ color: 0xd4dbe4, metalness: 0.90, roughness: 0.10, envMapIntensity: 1.85 });
-    const copperRibMat    = new THREE.MeshStandardMaterial({ color: 0xc28356, metalness: 0.90, roughness: 0.10, envMapIntensity: 1.95 });
-    const bronzeRibMat    = new THREE.MeshStandardMaterial({ color: 0x3b2c25, metalness: 0.90, roughness: 0.10, envMapIntensity: 1.75 });
-    const rawCoreMat      = new THREE.MeshStandardMaterial({ color: 0x90949a, roughness: 0.88, metalness: 0.04 });
-    const stoneTrimMat    = new THREE.MeshStandardMaterial({ color: 0xcfd3d9, roughness: 0.42, metalness: 0.18 });
-    const darkMetalMat    = new THREE.MeshStandardMaterial({ color: 0x20242c, metalness: 0.90, roughness: 0.12, envMapIntensity: 1.70 });
+    // Rich anodized architectural metallic ribs & deep reflective skyscraper glass (zero pixel moire!)
+    const steelRibMat     = new THREE.MeshStandardMaterial({ color: 0xc2cbd6, metalness: 0.90, roughness: 0.10, envMapIntensity: 0.95 });
+    const copperRibMat    = new THREE.MeshStandardMaterial({ color: 0xb86a38, metalness: 0.90, roughness: 0.10, envMapIntensity: 1.00 });
+    const bronzeRibMat    = new THREE.MeshStandardMaterial({ color: 0x241914, metalness: 0.90, roughness: 0.10, envMapIntensity: 0.90 });
+    const rawCoreMat      = new THREE.MeshStandardMaterial({ color: 0x6d7279, roughness: 0.90, metalness: 0.04 });
+    const stoneTrimMat    = new THREE.MeshStandardMaterial({ color: 0x9aa2ad, roughness: 0.48, metalness: 0.18 });
+    const darkMetalMat    = new THREE.MeshStandardMaterial({ color: 0x1a1e26, metalness: 0.90, roughness: 0.12, envMapIntensity: 0.90 });
 
-    // Pure smooth architectural curtain-wall glazing (zero pixel CanvasTexture!)
+    // Rich saturated architectural glazing (deep copper Mercury, royal-blue Federation, cool sapphire OKO!)
     const mercuryGlassMat = new THREE.MeshPhysicalMaterial({
-      color: 0xc67c4e, metalness: 0.36, roughness: 0.06,
-      ior: 1.5, reflectivity: 1.0, clearcoat: 1.0, clearcoatRoughness: 0.04,
-      envMapIntensity: 2.35
+      color: 0xa64e24, metalness: 0.58, roughness: 0.08,
+      ior: 1.5, reflectivity: 1.0, clearcoat: 1.0, clearcoatRoughness: 0.05,
+      envMapIntensity: 1.05
     });
     const fedGlassMat = new THREE.MeshPhysicalMaterial({
-      color: 0x6ea0cd, metalness: 0.40, roughness: 0.06,
-      ior: 1.5, reflectivity: 1.0, clearcoat: 1.0, clearcoatRoughness: 0.04,
-      envMapIntensity: 2.20
+      color: 0x2c6ca8, metalness: 0.56, roughness: 0.08,
+      ior: 1.5, reflectivity: 1.0, clearcoat: 1.0, clearcoatRoughness: 0.05,
+      envMapIntensity: 1.00
     });
     const evoGlassMat = new THREE.MeshPhysicalMaterial({
-      color: 0x87b4d9, metalness: 0.42, roughness: 0.05,
+      color: 0x4282b8, metalness: 0.56, roughness: 0.07,
       ior: 1.5, reflectivity: 1.0, clearcoat: 1.0, clearcoatRoughness: 0.04,
-      envMapIntensity: 2.25
+      envMapIntensity: 1.05
     });
     const okoGlassMat = new THREE.MeshPhysicalMaterial({
-      color: 0x4c6482, metalness: 0.46, roughness: 0.06,
-      ior: 1.5, reflectivity: 1.0, clearcoat: 1.0, clearcoatRoughness: 0.04,
-      envMapIntensity: 2.15
+      color: 0x223b58, metalness: 0.60, roughness: 0.08,
+      ior: 1.5, reflectivity: 1.0, clearcoat: 1.0, clearcoatRoughness: 0.05,
+      envMapIntensity: 0.98
     });
     const eurGlassMat = new THREE.MeshPhysicalMaterial({
-      color: 0x6f584c, metalness: 0.44, roughness: 0.07,
-      ior: 1.5, reflectivity: 1.0, clearcoat: 1.0, clearcoatRoughness: 0.04,
-      envMapIntensity: 2.05
+      color: 0x4d382d, metalness: 0.58, roughness: 0.09,
+      ior: 1.5, reflectivity: 1.0, clearcoat: 1.0, clearcoatRoughness: 0.05,
+      envMapIntensity: 0.95
     });
     const warmStripMat = new THREE.MeshBasicMaterial({ color: 0xffe0b0 });
     const beaconMat    = new THREE.MeshBasicMaterial({ color: 0xff4234 });
@@ -519,9 +524,9 @@ window.HERO_THREE = (() => {
     ];
     cranes.forEach(c => cityGroup.add(c.root));
 
-    // ===== INFINITE HORIZON URBAN BASE (ZERO grey void / ZERO clipped edges!) =====
+    // ===== INFINITE HORIZON URBAN BASE (grounded slate fading seamlessly into FogExp2!) =====
     const groundMat = new THREE.MeshStandardMaterial({
-      color: 0xb0b8c2, roughness: 0.86, metalness: 0.06, envMapIntensity: 0.65
+      color: 0x6c7480, roughness: 0.90, metalness: 0.04, envMapIntensity: 0.25
     });
     const groundPlane = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), groundMat);
     groundPlane.rotation.x = -Math.PI * 0.5;
@@ -543,9 +548,9 @@ window.HERO_THREE = (() => {
     riverShape.closePath();
 
     const riverMat = new THREE.MeshPhysicalMaterial({
-      color: 0x3b6e94, metalness: 0.35, roughness: 0.05,
-      ior: 1.33, reflectivity: 1.0, clearcoat: 1.0, clearcoatRoughness: 0.03,
-      envMapIntensity: 2.30
+      color: 0x163d60, metalness: 0.48, roughness: 0.07,
+      ior: 1.33, reflectivity: 1.0, clearcoat: 1.0, clearcoatRoughness: 0.04,
+      envMapIntensity: 1.15
     });
     const river = new THREE.Mesh(new THREE.ShapeGeometry(riverShape, 40), riverMat);
     river.rotation.x = -Math.PI * 0.5;
@@ -573,8 +578,8 @@ window.HERO_THREE = (() => {
     groundGroup.add(boatGroup);
 
     // 2. Smooth Matte Parks (NO noisy grass texture!) + 180+ Instanced 3D Trees
-    const parkMat = new THREE.MeshStandardMaterial({ color: 0x568058, roughness: 0.92, metalness: 0.0 });
-    const plazaMat = new THREE.MeshStandardMaterial({ color: 0x9aa0aa, roughness: 0.78, metalness: 0.08 });
+    const parkMat = new THREE.MeshStandardMaterial({ color: 0x316235, roughness: 0.94, metalness: 0.0 });
+    const plazaMat = new THREE.MeshStandardMaterial({ color: 0x6f7580, roughness: 0.82, metalness: 0.06 });
     const southPark = new THREE.Mesh(new THREE.BoxGeometry(140, 0.35, 13), parkMat);
     southPark.position.set(-2, -23.80, 17.5); southPark.rotation.y = -0.08; groundGroup.add(southPark);
     const northPark = new THREE.Mesh(new THREE.BoxGeometry(108, 0.35, 8.5), parkMat);
@@ -604,8 +609,8 @@ window.HERO_THREE = (() => {
       dummy.position.set(tx, -21.2 + ts * 0.6, tz);
       dummy.scale.set(ts * (0.9 + hash(i) * 0.3), ts * (0.85 + hash(i + 7) * 0.4), ts * (0.9 + hash(i + 3) * 0.3));
       dummy.rotation.y = hash(i * 3.3) * Math.PI; dummy.updateMatrix(); crownInst.setMatrixAt(i, dummy.matrix);
-      const tone = 0.80 + hash(i * 5.9) * 0.36;
-      tmpCol.setRGB(0.24 * tone, 0.44 * tone, 0.25 * tone);
+      const tone = 0.78 + hash(i * 5.9) * 0.38;
+      tmpCol.setRGB(0.14 * tone, 0.34 * tone, 0.16 * tone);
       crownInst.setColorAt(i, tmpCol);
     });
     crownInst.instanceMatrix.needsUpdate = true; if (crownInst.instanceColor) crownInst.instanceColor.needsUpdate = true;
@@ -634,11 +639,11 @@ window.HERO_THREE = (() => {
 
     // 4. Clean Architectural Midground Residential Blocks (smooth matte stone + real horizontal floor bands!)
     const blockMats = [
-      new THREE.MeshStandardMaterial({ color: 0xbcb3a9, roughness: 0.72, metalness: 0.08 }),
-      new THREE.MeshStandardMaterial({ color: 0x9aa4b2, roughness: 0.68, metalness: 0.14 }),
-      new THREE.MeshStandardMaterial({ color: 0xb39f96, roughness: 0.74, metalness: 0.06 })
+      new THREE.MeshStandardMaterial({ color: 0x8f857b, roughness: 0.76, metalness: 0.06 }),
+      new THREE.MeshStandardMaterial({ color: 0x6d7785, roughness: 0.74, metalness: 0.12 }),
+      new THREE.MeshStandardMaterial({ color: 0x8a7066, roughness: 0.78, metalness: 0.06 })
     ];
-    const bandGlassDark = new THREE.MeshStandardMaterial({ color: 0x455870, metalness: 0.78, roughness: 0.14, envMapIntensity: 1.5 });
+    const bandGlassDark = new THREE.MeshStandardMaterial({ color: 0x26394e, metalness: 0.82, roughness: 0.14, envMapIntensity: 0.9 });
     for (let i = 0; i < 48; i++) {
       const zone = i < 22 ? 'south' : (i < 35 ? 'east' : 'west');
       let bx, bz;
@@ -673,8 +678,8 @@ window.HERO_THREE = (() => {
       dummy.rotation.y = hash(i * 3.1) * Math.PI * 0.5;
       dummy.updateMatrix();
       ringInst.setMatrixAt(i, dummy.matrix);
-      const t = 0.64 + hash(i * 13.3) * 0.24;
-      tmpCol.setRGB(t * 0.94, t * 0.98, t * 1.04);
+      const t = 0.46 + hash(i * 13.3) * 0.20;
+      tmpCol.setRGB(t * 0.90, t * 0.96, t * 1.04);
       ringInst.setColorAt(i, tmpCol);
     }
     ringInst.instanceMatrix.needsUpdate = true; if (ringInst.instanceColor) ringInst.instanceColor.needsUpdate = true;
@@ -856,28 +861,28 @@ window.HERO_THREE = (() => {
     shaftGroup.add(addMesh(shaftGroup, new THREE.BoxGeometry(0.03, 0.94, D + 0.9), railGlassMat, W * 0.5 + 0.56, 0.48, 0, false, false));
     apt.add(shaftGroup);
 
-    // ===== CLEAN, SMOOTH, HIGH-CONTRAST BLACK & WHITE PBR MATERIALS =====
-    const floorMat      = new THREE.MeshStandardMaterial({ color: 0x8b8f96, roughness: 0.88, metalness: 0.04, envMapIntensity: 0.7 });
-    const bathFloorMat  = new THREE.MeshStandardMaterial({ color: 0x92969c, roughness: 0.82, metalness: 0.04, envMapIntensity: 0.8 });
-    const wallMainMat   = new THREE.MeshStandardMaterial({ color: 0x92969d, roughness: 0.90, metalness: 0.02 });
-    const wallCapMat    = new THREE.MeshStandardMaterial({ color: 0x16171a, roughness: 0.52, metalness: 0.35 });
-    const slabEdgeMat   = new THREE.MeshStandardMaterial({ color: 0xd8dade, roughness: 0.58 });
+    // ===== RICH, HIGH-CONTRAST BLACK & WHITE (Ч/Б) PBR MATERIALS (low envMap on mattes so black stays DEEP!) =====
+    const floorMat      = new THREE.MeshStandardMaterial({ color: 0x6e737a, roughness: 0.90, metalness: 0.03, envMapIntensity: 0.25 });
+    const bathFloorMat  = new THREE.MeshStandardMaterial({ color: 0x72777f, roughness: 0.86, metalness: 0.03, envMapIntensity: 0.28 });
+    const wallMainMat   = new THREE.MeshStandardMaterial({ color: 0x787d85, roughness: 0.92, metalness: 0.02, envMapIntensity: 0.20 });
+    const wallCapMat    = new THREE.MeshStandardMaterial({ color: 0x111216, roughness: 0.56, metalness: 0.25, envMapIntensity: 0.35 });
+    const slabEdgeMat   = new THREE.MeshStandardMaterial({ color: 0xc2c6cc, roughness: 0.62, envMapIntensity: 0.30 });
 
-    const whiteMatteMat = new THREE.MeshStandardMaterial({ color: 0xf4f4f2, roughness: 0.34, metalness: 0.04, envMapIntensity: 1.05 });
-    const blackMatteMat = new THREE.MeshStandardMaterial({ color: 0x17181c, roughness: 0.36, metalness: 0.16, envMapIntensity: 1.15 });
-    const charcMatteMat = new THREE.MeshStandardMaterial({ color: 0x2e3138, roughness: 0.44, metalness: 0.14 });
-    const lightStoneMat = new THREE.MeshPhysicalMaterial({ color: 0xf6f6f3, roughness: 0.12, metalness: 0.03, clearcoat: 0.88, clearcoatRoughness: 0.08, envMapIntensity: 1.55 });
-    const whiteBoucle   = new THREE.MeshStandardMaterial({ color: 0xf0f0ee, roughness: 0.90, metalness: 0.0, envMapIntensity: 0.65 });
-    const greyFabric    = new THREE.MeshStandardMaterial({ color: 0x454850, roughness: 0.88, metalness: 0.0 });
-    const graphiteMat   = new THREE.MeshStandardMaterial({ color: 0x3a3e46, metalness: 0.90, roughness: 0.14, envMapIntensity: 1.75 });
-    const steelMat      = new THREE.MeshStandardMaterial({ color: 0xc8cfd8, metalness: 0.90, roughness: 0.12, envMapIntensity: 1.85 });
-    const blackMetal    = new THREE.MeshStandardMaterial({ color: 0x16171b, metalness: 0.86, roughness: 0.20, envMapIntensity: 1.65 });
-    const ledWarmMat    = new THREE.MeshStandardMaterial({ color: 0xfff5e4, emissive: 0xffd29a, emissiveIntensity: 0.0, roughness: 0.18 });
-    const ledWhiteMat   = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xf6f8fc, emissiveIntensity: 0.0, roughness: 0.18 });
-    const darkScreenMat = new THREE.MeshPhysicalMaterial({ color: 0x0e0f13, roughness: 0.08, metalness: 0.72, clearcoat: 1.0, clearcoatRoughness: 0.04, envMapIntensity: 1.9 });
-    const ceramicWhite  = new THREE.MeshPhysicalMaterial({ color: 0xf8f8f6, roughness: 0.12, metalness: 0.04, clearcoat: 0.85, envMapIntensity: 1.3 });
-    const glassMat      = new THREE.MeshPhysicalMaterial({ color: 0xe6f2ff, transparent: true, opacity: 0.18, roughness: 0.04, metalness: 0.22, ior: 1.5, reflectivity: 1.0, clearcoat: 1.0, clearcoatRoughness: 0.03, envMapIntensity: 2.1 });
-    const sheerWhite    = new THREE.MeshStandardMaterial({ color: 0xf4f5f7, transparent: true, opacity: 0.62, roughness: 0.92, side: THREE.DoubleSide });
+    const whiteMatteMat = new THREE.MeshStandardMaterial({ color: 0xe6e6e3, roughness: 0.42, metalness: 0.03, envMapIntensity: 0.30 });
+    const blackMatteMat = new THREE.MeshStandardMaterial({ color: 0x111216, roughness: 0.42, metalness: 0.08, envMapIntensity: 0.28 });
+    const charcMatteMat = new THREE.MeshStandardMaterial({ color: 0x1f2228, roughness: 0.46, metalness: 0.10, envMapIntensity: 0.30 });
+    const lightStoneMat = new THREE.MeshPhysicalMaterial({ color: 0xe8e8e5, roughness: 0.16, metalness: 0.02, clearcoat: 0.72, clearcoatRoughness: 0.10, envMapIntensity: 0.48 });
+    const whiteBoucle   = new THREE.MeshStandardMaterial({ color: 0xe5e5e2, roughness: 0.92, metalness: 0.0, envMapIntensity: 0.22 });
+    const greyFabric    = new THREE.MeshStandardMaterial({ color: 0x383b42, roughness: 0.90, metalness: 0.0, envMapIntensity: 0.22 });
+    const graphiteMat   = new THREE.MeshStandardMaterial({ color: 0x262930, metalness: 0.90, roughness: 0.16, envMapIntensity: 0.85 });
+    const steelMat      = new THREE.MeshStandardMaterial({ color: 0xbac2cc, metalness: 0.90, roughness: 0.12, envMapIntensity: 0.95 });
+    const blackMetal    = new THREE.MeshStandardMaterial({ color: 0x101115, metalness: 0.84, roughness: 0.22, envMapIntensity: 0.65 });
+    const ledWarmMat    = new THREE.MeshStandardMaterial({ color: 0xffeacc, emissive: 0xffc680, emissiveIntensity: 0.0, roughness: 0.18 });
+    const ledWhiteMat   = new THREE.MeshStandardMaterial({ color: 0xf6f8fc, emissive: 0xe8eef8, emissiveIntensity: 0.0, roughness: 0.18 });
+    const darkScreenMat = new THREE.MeshPhysicalMaterial({ color: 0x0a0b0f, roughness: 0.08, metalness: 0.72, clearcoat: 1.0, clearcoatRoughness: 0.04, envMapIntensity: 0.95 });
+    const ceramicWhite  = new THREE.MeshPhysicalMaterial({ color: 0xededeb, roughness: 0.16, metalness: 0.03, clearcoat: 0.72, envMapIntensity: 0.45 });
+    const glassMat      = new THREE.MeshPhysicalMaterial({ color: 0xd0e4f8, transparent: true, opacity: 0.18, roughness: 0.04, metalness: 0.22, ior: 1.5, reflectivity: 1.0, clearcoat: 1.0, clearcoatRoughness: 0.03, envMapIntensity: 1.05 });
+    const sheerWhite    = new THREE.MeshStandardMaterial({ color: 0xe6e7ea, transparent: true, opacity: 0.56, roughness: 0.94, side: THREE.DoubleSide });
 
     addMesh(apt, makeRoundedBox(W + 0.92, 0.26, D + 0.92, 0.06, 2), slabEdgeMat, 0, -0.14, 0, false, true);
     addMesh(apt, new THREE.BoxGeometry(W, 0.06, D), floorMat, 0, 0.0, 0, false, true);
@@ -885,7 +890,7 @@ window.HERO_THREE = (() => {
 
     // Subtle geometric architectural floor stone slab seam grooves (oversized clean slabs, zero moiré!)
     const floorSeams = new THREE.Group();
-    const seamMat = new THREE.MeshBasicMaterial({ color: 0xd0d2d6, transparent: true, opacity: 0.55 });
+    const seamMat = new THREE.MeshBasicMaterial({ color: 0x9fa4ad, transparent: true, opacity: 0.65 });
     for (let sx = -4.2; sx <= 4.2; sx += 2.1) addMesh(floorSeams, new THREE.BoxGeometry(0.018, 0.008, D - 0.15), seamMat, sx, 0.034, 0, false, false);
     for (let sz = -2.8; sz <= 2.8; sz += 2.1) addMesh(floorSeams, new THREE.BoxGeometry(W - 0.15, 0.008, 0.018), seamMat, 0, 0.034, sz, false, false);
     floorSeams.visible = false;
@@ -1205,33 +1210,33 @@ window.HERO_THREE = (() => {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.06;
+    renderer.toneMappingExposure = 0.92;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     const maxAniso = renderer.capabilities.getMaxAnisotropy ? Math.min(16, renderer.capabilities.getMaxAnisotropy()) : 16;
     const scene = new THREE.Scene();
 
-    // Horizon-matched FogExp2 colors — guaranteed seamless infinite horizon!
-    const fogPink = new THREE.Color(0xf4cbd0);
-    const fogBlue = new THREE.Color(0xd6ecfc);
+    // Horizon-matched FogExp2 colors — EXACT match to non-tonemapped sky-dome horizon (ZERO seam!)
+    const fogPink = new THREE.Color(0xf5b8b8);
+    const fogBlue = new THREE.Color(0xc4e2fc);
     scene.background = fogPink.clone();
-    scene.fog = new THREE.FogExp2(fogPink.getHex(), 0.0036);
+    scene.fog = new THREE.FogExp2(fogPink.getHex(), 0.0022);
 
     const camera = new THREE.PerspectiveCamera(48, 16 / 9, 0.15, 1600);
 
     const skyUniforms = {
       uBlend:       { value: 0.0 },
-      uPinkZenith:  { value: new THREE.Color(0x463264) },
-      uPinkMid:     { value: new THREE.Color(0xb6698e) },
+      uPinkZenith:  { value: new THREE.Color(0x2f2354) },
+      uPinkMid:     { value: new THREE.Color(0xb85484) },
       uPinkHorizon: { value: fogPink.clone() },
-      uBlueZenith:  { value: new THREE.Color(0x2a70c4) },
-      uBlueMid:     { value: new THREE.Color(0x66b0ea) },
+      uBlueZenith:  { value: new THREE.Color(0x1e60b8) },
+      uBlueMid:     { value: new THREE.Color(0x4a9ae8) },
       uBlueHorizon: { value: fogBlue.clone() },
       uSunDirPink:  { value: new THREE.Vector3(-0.45, 0.24, -0.86).normalize() },
       uSunDirBlue:  { value: new THREE.Vector3(-0.36, 0.56, -0.74).normalize() },
-      uSunColPink:  { value: new THREE.Color(0xffd2b8) },
-      uSunColBlue:  { value: new THREE.Color(0xfff6e4) }
+      uSunColPink:  { value: new THREE.Color(0xffb88c) },
+      uSunColBlue:  { value: new THREE.Color(0xfff4d6) }
     };
     const skyDome = new THREE.Mesh(
       new THREE.SphereGeometry(1100, 40, 24),
@@ -1239,16 +1244,16 @@ window.HERO_THREE = (() => {
     );
     scene.add(skyDome);
 
-    // Dual smooth PMREM environment maps (zero CanvasTexture!)
-    const envPink = buildSmoothEnvMap(renderer, { ...skyUniforms, uBlend: { value: 0.0 } }, 0xb59aa6, 0xffe0df, [-28, 18, -44]);
-    const envBlue = buildSmoothEnvMap(renderer, { ...skyUniforms, uBlend: { value: 1.0 } }, 0x8ea6bc, 0xf6f9ff, [-24, 34, -40]);
+    // Dual smooth PMREM environment maps (grounded dark lower hemisphere -> crisp specular sky/horizon contrast!)
+    const envPink = buildSmoothEnvMap(renderer, { ...skyUniforms, uBlend: { value: 0.0 } }, 0x3b2c3d, 0xf2bac4, [-28, 18, -44]);
+    const envBlue = buildSmoothEnvMap(renderer, { ...skyUniforms, uBlend: { value: 1.0 } }, 0x2c3c4f, 0xd8eafc, [-24, 34, -40]);
     let customEnvTex = null;
     scene.environment = envPink;
     let usingBlueEnv = false;
 
-    const hemi = new THREE.HemisphereLight(0xf6cad2, 0x706c7a, 0.78);
+    const hemi = new THREE.HemisphereLight(0xf2bcc8, 0x32343d, 0.46);
     scene.add(hemi);
-    const sun = new THREE.DirectionalLight(0xffd2b0, 1.65);
+    const sun = new THREE.DirectionalLight(0xffcb9c, 1.38);
     sun.position.set(-16, 26, 18);
     sun.castShadow = true;
     sun.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048);
@@ -1257,16 +1262,16 @@ window.HERO_THREE = (() => {
     sun.shadow.camera.left = -sc; sun.shadow.camera.right = sc; sun.shadow.camera.top = sc; sun.shadow.camera.bottom = -sc;
     sun.shadow.bias = -0.0004; sun.shadow.radius = 2.6;
     scene.add(sun);
-    const fill = new THREE.DirectionalLight(0x90c6f8, 0.62);
+    const fill = new THREE.DirectionalLight(0x88bef2, 0.34);
     fill.position.set(16, 14, -16);
     scene.add(fill);
 
-    const cHemiPink = new THREE.Color(0xf6cad2), cHemiBlue = new THREE.Color(0xdaf0ff);
-    const cSunPink  = new THREE.Color(0xffd2b0), cSunBlue  = new THREE.Color(0xfff6e8);
-    const cGndPink  = new THREE.Color(0x9e8c9b), cGndBlue  = new THREE.Color(0xa6b2be);
-    const cClTopP = new THREE.Color(0xffe4e4), cClTopB = new THREE.Color(0xffffff);
-    const cClMidP = new THREE.Color(0xe6a6b4), cClMidB = new THREE.Color(0xe4effa);
-    const cClLowP = new THREE.Color(0xaa8aa8), cClLowB = new THREE.Color(0xb6cde4);
+    const cHemiPink = new THREE.Color(0xf2bcc8), cHemiBlue = new THREE.Color(0xbce0ff);
+    const cSunPink  = new THREE.Color(0xffcb9c), cSunBlue  = new THREE.Color(0xfff0d4);
+    const cGndPink  = new THREE.Color(0x5c4f5e), cGndBlue  = new THREE.Color(0x647282);
+    const cClTopP = new THREE.Color(0xffd2d6), cClTopB = new THREE.Color(0xf8fbff);
+    const cClMidP = new THREE.Color(0xd98aa0), cClMidB = new THREE.Color(0xd4e5f7);
+    const cClLowP = new THREE.Color(0x826286), cClLowB = new THREE.Color(0x98b6d4);
 
     const clouds = buildArchitecturalClouds(scene);
     const city = buildMoscowCityWorld(scene);
@@ -1335,12 +1340,12 @@ window.HERO_THREE = (() => {
         .catch(() => {});
     }
 
-    const cGreyConcrete = new THREE.Color(0x8b8f96);
-    const cStoneWhite   = new THREE.Color(0xf0f0ee);
-    const cBathGrey     = new THREE.Color(0x92969c);
-    const cBathWhite    = new THREE.Color(0xf8f8f6);
-    const cWallGrey     = new THREE.Color(0x92969d);
-    const cWallWhite    = new THREE.Color(0xf4f4f2);
+    const cGreyConcrete = new THREE.Color(0x6e737a);
+    const cStoneWhite   = new THREE.Color(0xe2e2df);
+    const cBathGrey     = new THREE.Color(0x72777f);
+    const cBathWhite    = new THREE.Color(0xededeb);
+    const cWallGrey     = new THREE.Color(0x787d85);
+    const cWallWhite    = new THREE.Color(0xe6e6e3);
 
     let activeTierId = opts.initialTier || 'city';
     let repairMode = opts.initialMode || 'full';
@@ -1498,11 +1503,11 @@ window.HERO_THREE = (() => {
       externalCityGroup.visible = externalCityGroup.children.length > 0 && p < 0.57;
       externalAptGroup.visible  = externalAptGroup.children.length > 0 && p > 0.535;
 
-      // Soft horizon fog matching sky color (slightly denser high up, crisp inside apartment!)
-      scene.fog.density = lerp(0.0036, 0.0024, inApt);
+      // Crisp atmospheric haze matching sky color without washing out mid-ground towers
+      scene.fog.density = lerp(0.0022, 0.0014, inApt);
 
-      clouds.group.visible = p < 0.60;
-      const cloudFade = 1.0 - smooth((p - 0.42) / 0.14);
+      clouds.group.visible = p < 0.48;
+      const cloudFade = 1.0 - smooth((p - 0.24) / 0.16);
       clouds.clouds.forEach(cl => {
         const ud = cl.userData;
         cl.position.y = ud.baseY + Math.sin(elapsed * ud.speed + ud.phase) * 0.42;
@@ -1510,26 +1515,27 @@ window.HERO_THREE = (() => {
         cl.scale.setScalar(Math.max(0.001, lerp(1, 0.01, 1 - cloudFade)));
       });
 
-      // Click-only glowing floor bands on Mercury Tower
+      // Click-only warm golden-amber glowing floor bands on Mercury Tower (restrained, never clipping white!)
       const focusFloorAmt = smooth((p - 0.35) / 0.06) * (1.0 - smooth((p - 0.54) / 0.04));
       FLOOR_TIERS.forEach(ft => {
         const fb = city.floorBands[ft.id];
         const isSel = ft.id === activeTierId;
         const pulse = 0.90 + 0.10 * Math.sin(elapsed * 2.4);
-        const tgt = isSel ? Math.max(0.32, focusFloorAmt) * pulse : 0.0;
+        const tgt = isSel ? Math.max(0.30, focusFloorAmt) * pulse : 0.0;
         const rimTgt = isSel ? Math.max(0.42, focusFloorAmt) * 0.92 : focusFloorAmt * 0.18;
         fb.cur += (tgt - fb.cur) * Math.min(1, dt * 6);
         fb.rimCur += (rimTgt - fb.rimCur) * Math.min(1, dt * 6);
-        fb.glowMat.emissiveIntensity = fb.cur * 1.85;
-        fb.glowMat.opacity = Math.min(0.68, fb.cur * 0.58);
-        fb.haloMat.uniforms.uOpacity.value = Math.min(0.76, fb.cur * 0.64);
+        fb.glowMat.emissiveIntensity = fb.cur * 1.05;
+        fb.glowMat.opacity = Math.min(0.62, fb.cur * 0.54);
+        fb.haloMat.uniforms.uOpacity.value = Math.min(0.38, fb.cur * 0.34);
         fb.rimMat.opacity = Math.min(0.95, fb.rimCur);
       });
+      city.floorLight.color.setHex(0xffa43c);
       city.floorLight.position.y += ((tier.y - city.heroGroup.position.y) - city.floorLight.position.y) * Math.min(1, dt * 5);
-      city.floorLight.intensity = focusFloorAmt * 3.0;
+      city.floorLight.intensity = focusFloorAmt * 1.50;
 
-      // ===== STAGE 4: RAW GREY BOX -> 7-STEP BLACK & WHITE (Ч/Б) INTERIOR =====
-      const transP = clamp((p - 0.58) / 0.16, 0, 1);
+      // ===== STAGE 4: RAW GREY BOX (58–63%) -> 7-STEP BLACK & WHITE (Ч/Б) INTERIOR (63–75%) =====
+      const transP = clamp((p - 0.615) / 0.135, 0, 1);
 
       let bStep = 0;
       for (let i = 0; i < BUILD_STEPS.length; i++) if (transP >= BUILD_STEPS[i].t0) bStep = i;
@@ -1573,11 +1579,11 @@ window.HERO_THREE = (() => {
       });
 
       const lightAmt = smoother(clamp((transP - 0.72) / 0.28, 0, 1));
-      apt.mats.ledWarmMat.emissiveIntensity = lightAmt * 1.95;
-      apt.mats.ledWhiteMat.emissiveIntensity = lightAmt * 1.55;
-      apt.lights.kitLight.intensity = lightAmt * 2.05;
-      apt.lights.livLight.intensity = lightAmt * 1.65;
-      apt.lights.backLight.intensity = lightAmt * 1.35;
+      apt.mats.ledWarmMat.emissiveIntensity = lightAmt * 1.55;
+      apt.mats.ledWhiteMat.emissiveIntensity = lightAmt * 1.25;
+      apt.lights.kitLight.intensity = lightAmt * 1.35;
+      apt.lights.livLight.intensity = lightAmt * 1.05;
+      apt.lights.backLight.intensity = lightAmt * 0.90;
 
       // Damped cinema-crane camera lerp (~0.05/frame)
       const camLerp = 1.0 - Math.pow(0.95, Math.min(3.0, dt * 60.0));

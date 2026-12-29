@@ -4219,11 +4219,11 @@ button, input, select {
   padding: clamp(26px, 4vw, 44px) clamp(24px, 4.5vw, 52px);
   border-radius: 30px;
   text-align: center;
-  background: rgba(255, 242, 232, 0.14);
+  background: rgba(28, 18, 42, 0.52);
   backdrop-filter: blur(22px) saturate(140%);
   -webkit-backdrop-filter: blur(22px) saturate(140%);
-  border: 1px solid rgba(255, 255, 255, 0.30);
-  box-shadow: 0 28px 80px rgba(32, 14, 28, 0.32);
+  border: 1px solid rgba(255, 224, 222, 0.34);
+  box-shadow: 0 28px 80px rgba(24, 10, 32, 0.42);
   animation: seqRiseIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -4278,8 +4278,8 @@ button, input, select {
   opacity: 0;
   transform: translateY(-50%) translateX(28px);
   pointer-events: none;
-  background: rgba(34, 22, 34, 0.56);
-  border-color: rgba(255, 226, 198, 0.32);
+  background: rgba(24, 18, 32, 0.68);
+  border-color: rgba(255, 226, 198, 0.34);
   transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1), transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .h3-floor-side.is-visible {
@@ -4290,8 +4290,8 @@ button, input, select {
 
 .h3-caption {
   max-width: 340px;
-  background: rgba(32, 20, 30, 0.48);
-  border-color: rgba(255, 232, 210, 0.28);
+  background: rgba(20, 18, 30, 0.66);
+  border-color: rgba(255, 232, 210, 0.30);
 }
 
 /* Stage 4: Animated 7-step renovation order timeline panel */
