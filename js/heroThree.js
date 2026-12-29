@@ -1,21 +1,20 @@
 /* ==========================================================================
-   HERO THREE.JS + GSAP SCROLLTRIGGER («ФАСАД» — MOSCOW-CITY v3)
-   Full lifecycle animation in real-time WebGL:
-     0.00–0.11  Dusk clouds high above Moscow-City & Moskva River bend
-     0.11–0.32  LIVE BUILDING CONSTRUCTION: core -> concrete floors -> copper glass -> stepped crown
-                with 3 detailed YELLOW Liebherr/Potain lattice tower cranes (animated slew, trolley, hoist, counterweights, beacons!)
-                + ACS blue-grey climbing formwork shroud + orange exterior construction elevator hoist!
-     0.32–0.47  Completed Moscow-City panorama: Mercury (copper stepped), Evolution (90° twist!),
-                Federation East/West (sky-blue rounded sails), OKO (faceted crystal), Imperia (elliptical riverfront),
-                Eurasia, reflective Moskva River, illuminated Bagration Bridge & street lights!
-                Click-ONLY floor selection (12/18/28/42) on buttons or directly on the 3D Mercury Tower!
-     0.47–0.56  DEEP FLY-IN straight through the selected glowing window right into the attached skyscraper apartment!
-     0.56–0.69  PURE GREY RAW CONCRETE BOX (builders, red laser tripod, blueprint table, drywall, coiled cable)
-     0.69–0.82  7-STEP BLACK & WHITE (Ч/Б МОНОХРОМ) LUXURY RENOVATION (ice-white scan wave -> pale ash/Statuario marble ->
-                white matte/black slats -> B&W Gola kitchen -> black fluted waterfall island & bath -> white boucle/obsidian bed ->
-                matte black halo chandelier, crisp 4000K LED, B&W art & decor!)
-     0.82–0.94  First-person walkthrough through the B&W penthouse overlooking Moscow-City & Moskva River
-     0.94–1.00  Grand pullback atop Mercury Tower shaft -> «Создай свою кухню» CTA
+   HERO THREE.JS + GSAP SCROLLTRIGGER («ФАСАД» — MOSCOW-CITY v6 CLEAN PBR)
+   Zero procedural pixel noise / zero CanvasTexture moiré!
+     - Infinite ground plane + outer Moscow horizon city ring fading seamlessly
+       into FogExp2 matched identically to the analytic GLSL sky-dome horizon.
+     - Analytic gradient sky-dome shader: rose-pink sunset clouds (0–20%) ->
+       clean bright blue sky (26–100%).
+     - Smooth architectural glass + REAL 3D metallic mullions/spandrels
+       (MeshStandardMaterial metalness: 0.9, roughness: 0.1) + dual smooth
+       PMREMGenerator environments (no pixel grids, no shimmering moiré).
+     - Native hardware MSAA antialias: true + ACESFilmicToneMapping +
+       PCFSoftShadowMap + anisotropy = 16 (ready for external textures/GLB/HDR).
+     - Animated yellow Liebherr/Potain tower cranes + floor-by-floor Mercury build.
+     - Click-ONLY floor selection (12/18/28/42) on buttons or directly on tower.
+     - Luxury Black & White (Ч/Б) interior cutaway + walkthrough with hidden
+       warm 3000K LED strips, white marble-tone satin stone & animated ceiling.
+     - Built-in GLTFLoader + RGBELoader hook for public/models/*.glb & *.hdr.
    ========================================================================== */
 
 window.HERO_THREE = (() => {
@@ -29,12 +28,12 @@ window.HERO_THREE = (() => {
   ];
 
   const STAGES = [
-    { id: 'clouds',  t0: 0.00, t1: 0.20, tag: '01 · НЕБО И ОБЛАКА',    title: 'ФАСАД' },
-    { id: 'city',    t0: 0.20, t1: 0.40, tag: '02 · СТРОЙКА СИТИ',     title: 'Москва-Сити и краны' },
-    { id: 'floor',   t0: 0.40, t1: 0.55, tag: '03 · ВЫБОР ЭТАЖА',      title: 'Выберите свой этаж' },
-    { id: 'cutaway', t0: 0.55, t1: 0.75, tag: '04 · ТРАНСФОРМАЦИЯ',    title: 'От серого бетона к Ч/Б' },
-    { id: 'walk',    t0: 0.75, t1: 0.95, tag: '05 · ПРОГУЛКА Ч/Б',     title: 'Монохром, свет и панорама' },
-    { id: 'finale',  t0: 0.95, t1: 1.01, tag: '06 · ВАШ ПРОЕКТ',       title: 'Создай свою кухню' }
+    { id: 'clouds',  t0: 0.00, t1: 0.20, tag: '01 · РОЗОВОЕ НЕБО',   title: 'ФАСАД' },
+    { id: 'city',    t0: 0.20, t1: 0.40, tag: '02 · СТРОЙКА СИТИ',   title: 'Москва-Сити и краны' },
+    { id: 'floor',   t0: 0.40, t1: 0.55, tag: '03 · ВЫБОР ЭТАЖА',    title: 'Выберите свой этаж' },
+    { id: 'cutaway', t0: 0.55, t1: 0.75, tag: '04 · ТРАНСФОРМАЦИЯ',  title: 'От серого бетона к Ч/Б' },
+    { id: 'walk',    t0: 0.75, t1: 0.95, tag: '05 · ПРОГУЛКА Ч/Б',   title: 'Монохром, свет и панорама' },
+    { id: 'finale',  t0: 0.95, t1: 1.01, tag: '06 · ВАШ ПРОЕКТ',     title: 'Создай свою кухню' }
   ];
 
   const TOWER_STEPS = [
@@ -45,35 +44,33 @@ window.HERO_THREE = (() => {
   ];
 
   const BUILD_STEPS = [
-    { id: 0, label: 'Серая коробка и лазер',       t0: 0.00, t1: 0.14 },
-    { id: 1, label: 'Пол: светлый ясень / камень', t0: 0.14, t1: 0.28 },
-    { id: 2, label: 'Белые стены и чёрные рейки',  t0: 0.28, t1: 0.42 },
-    { id: 3, label: 'Кухня Ч/Б и техника',         t0: 0.42, t1: 0.57 },
-    { id: 4, label: 'Остров Ч/Б, стол и ванная',   t0: 0.57, t1: 0.71 },
-    { id: 5, label: 'Белый диван и спальня',       t0: 0.71, t1: 0.84 },
-    { id: 6, label: 'Свет 4000K и декор Ч/Б',      t0: 0.84, t1: 1.00 }
+    { id: 0, label: 'Серая коробка и лазер',         t0: 0.00, t1: 0.14 },
+    { id: 1, label: 'Светлый камень и мрамор пола',  t0: 0.14, t1: 0.28 },
+    { id: 2, label: 'Белые стены и чёрные рейки',    t0: 0.28, t1: 0.42 },
+    { id: 3, label: 'Кухня Ч/Б и тёплая подсветка',  t0: 0.42, t1: 0.57 },
+    { id: 4, label: 'Остров Ч/Б, стол и ванная',     t0: 0.57, t1: 0.71 },
+    { id: 5, label: 'Белый диван и спальня',         t0: 0.71, t1: 0.84 },
+    { id: 6, label: 'Свет, треки и декор Ч/Б',       t0: 0.84, t1: 1.00 }
   ];
 
   const HOTSPOTS = [
-    { id: 'hs_counter', title: 'Остров Ч/Б',   desc: 'Чёрные рейки и белый мрамор Statuario',          pos: [2.30, 1.05, 0.95], t0: 0.76, t1: 0.87 },
-    { id: 'hs_facade',  title: 'Фасады Ч/Б',   desc: 'Матовый белый верх, чёрный низ и Gola-профиль',  pos: [3.20, 1.52, -0.60], t0: 0.78, t1: 0.89 },
-    { id: 'hs_light',   title: 'Свет 4000K',   desc: 'Чёрное кольцо-люстра и чистый LED-контур',       pos: [2.35, 2.08, 1.48], t0: 0.79, t1: 0.90 },
-    { id: 'hs_living',  title: 'Гостиная Ч/Б', desc: 'Белое букле, чёрные рейки ТВ и панорама Сити',   pos: [-2.85, 1.12, 0.55], t0: 0.86, t1: 0.94 }
+    { id: 'hs_counter', title: 'Остров Ч/Б',   desc: 'Чёрные рейки, светлый камень и тёплый LED',     pos: [2.30, 1.05, 0.95], t0: 0.76, t1: 0.87 },
+    { id: 'hs_facade',  title: 'Фасады Ч/Б',   desc: 'Матовый белый верх, чёрный низ и графит Gola',  pos: [3.20, 1.52, -0.60], t0: 0.78, t1: 0.89 },
+    { id: 'hs_light',   title: 'Тёплый LED',   desc: 'Скрытая контурная подсветка и чёрный трек',     pos: [2.35, 2.08, 1.48], t0: 0.79, t1: 0.90 },
+    { id: 'hs_living',  title: 'Гостиная Ч/Б', desc: 'Белое букле, чёрные рейки ТВ и панорама Сити',  pos: [-2.85, 1.12, 0.55], t0: 0.86, t1: 0.94 }
   ];
 
-  // Camera path aligned cleanly to exact 0-20 / 20-40 / 40-55 / 55-75 / 75-95 / 95-100 timeline!
-  // Wide pullback at 0.34-0.39 frames ALL tower crowns/masts, Evolution crown arch, Eurasia, Afimall, river, bridge, parks & traffic!
   const CAM_KEYS = [
-    { t: 0.00, pos: [-16.0, 50.0, 36.0],  tgt: [0.0, 36.0, -30.0], fov: 48 },
-    { t: 0.16, pos: [26.0,  36.0, 34.0],  tgt: [0.0, 14.0, -30.0], fov: 50 },
-    { t: 0.28, pos: [28.0,  30.0, 42.0],  tgt: [0.0,  8.0, -28.0], fov: 52 },
-    { t: 0.37, pos: [-24.0, 36.0, 58.0],  tgt: [1.5,  3.5, -24.0], fov: 54 },
+    { t: 0.00, pos: [-18.0, 50.0, 38.0],  tgt: [0.0, 35.0, -32.0], fov: 48 },
+    { t: 0.16, pos: [26.0,  36.0, 36.0],  tgt: [0.0, 14.0, -30.0], fov: 50 },
+    { t: 0.28, pos: [30.0,  30.0, 44.0],  tgt: [0.0,  9.0, -28.0], fov: 52 },
+    { t: 0.37, pos: [-28.0, 40.0, 68.0],  tgt: [1.5,  5.0, -26.0], fov: 54 },
     { t: 0.43, pos: [14.5,  17.5, 10.5],  tgt: [0.0, 14.0, -32.0], fov: 45, trackFloor: 1 },
     { t: 0.50, pos: [5.5,   14.8, -11.0], tgt: [0.0, 14.0, -32.0], fov: 44, trackFloor: 1 },
     { t: 0.545,pos: [0.8,   14.2, -24.5], tgt: [0.0, 14.0, -32.0], fov: 55, trackFloor: 1 },
     // Enter attached skyscraper apartment (ceiling closed!)
     { t: 0.57, pos: [-1.4,   1.85, 3.6],  tgt: [0.5,  1.25, -2.0], fov: 58 },
-    // Cutaway grey box (ceiling lifts open!) -> 7-step B&W transformation
+    // Cutaway grey concrete box (ceiling lifts open!) -> 7-step B&W transformation
     { t: 0.61, pos: [-10.4, 11.2, 12.6],  tgt: [-0.2, -0.3, 0.2],  fov: 43 },
     { t: 0.68, pos: [-9.2,  10.2, 11.4],  tgt: [0.0,  0.20, 0.2],  fov: 42 },
     { t: 0.74, pos: [8.6,    8.8, 11.2],  tgt: [-0.1, 0.55, 0.0],  fov: 41 },
@@ -82,7 +79,7 @@ window.HERO_THREE = (() => {
     { t: 0.85, pos: [0.65,   1.74, 2.90], tgt: [2.25, 1.32,  0.8], fov: 55 },
     { t: 0.90, pos: [-0.35,  1.66, 2.45], tgt: [-3.3, 1.15, -0.8], fov: 54 },
     { t: 0.94, pos: [-2.10,  1.62, 1.75], tgt: [0.2,  1.22, -2.5], fov: 52 },
-    // Finale overview atop Mercury Tower against bright blue sky!
+    // Finale overview atop Mercury Tower against bright blue sky & misty Moscow horizon
     { t: 1.00, pos: [10.8,   8.4, 13.0],  tgt: [0.0,  0.25, -0.4], fov: 44 }
   ];
 
@@ -108,322 +105,145 @@ window.HERO_THREE = (() => {
     return geo;
   }
 
-  function makeTex(size, drawFn, rx = 1, ry = 1, isSRGB = true, maxAniso = 16) {
-    const c = document.createElement('canvas'); c.width = c.height = size;
-    drawFn(c.getContext('2d'), size);
-    const t = new THREE.CanvasTexture(c);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry);
-    if (isSRGB) t.encoding = THREE.sRGBEncoding;
-    t.anisotropy = maxAniso;
-    return t;
+  function addMesh(parent, geo, mat, x = 0, y = 0, z = 0, cast = true, recv = true) {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = recv;
+    parent.add(m); return m;
   }
 
-  // Sobel height-to-tangent-space Normal Map generator (crisp UE5/Octane relief!)
-  function heightToNormal(heightTex, strength = 2.6, rx = 1, ry = 1, maxAniso = 16) {
-    const src = heightTex.image;
-    const sz = src.width;
-    const sCtx = src.getContext('2d');
-    const data = sCtx.getImageData(0, 0, sz, sz).data;
-    const c = document.createElement('canvas'); c.width = c.height = sz;
-    const ctx = c.getContext('2d');
-    const out = ctx.createImageData(sz, sz);
-    const o = out.data;
-    const lum = (x, y) => {
-      const ix = ((x % sz) + sz) % sz, iy = ((y % sz) + sz) % sz;
-      return data[(iy * sz + ix) * 4] / 255.0;
-    };
-    for (let y = 0; y < sz; y++) {
-      for (let x = 0; x < sz; x++) {
-        const dx = (lum(x + 1, y - 1) + 2 * lum(x + 1, y) + lum(x + 1, y + 1)) - (lum(x - 1, y - 1) + 2 * lum(x - 1, y) + lum(x - 1, y + 1));
-        const dy = (lum(x - 1, y + 1) + 2 * lum(x, y + 1) + lum(x + 1, y + 1)) - (lum(x - 1, y - 1) + 2 * lum(x, y - 1) + lum(x + 1, y - 1));
-        let nx = -dx * strength, ny = -dy * strength, nz = 1.0;
-        const len = Math.hypot(nx, ny, nz) || 1.0;
-        const idx = (y * sz + x) * 4;
-        o[idx]     = Math.round(((nx / len) * 0.5 + 0.5) * 255);
-        o[idx + 1] = Math.round(((ny / len) * 0.5 + 0.5) * 255);
-        o[idx + 2] = Math.round(((nz / len) * 0.5 + 0.5) * 255);
-        o[idx + 3] = 255;
-      }
-    }
-    ctx.putImageData(out, 0, 0);
-    const nt = new THREE.CanvasTexture(c);
-    nt.wrapS = nt.wrapT = THREE.RepeatWrapping; nt.repeat.set(rx, ry);
-    nt.anisotropy = maxAniso;
-    return nt;
+  // ===== ANALYTIC GLSL SKY-DOME SHADER (Pink Sunset -> Clean Bright Blue Sky, ZERO textures!) =====
+  function createSkyDomeShader(uniforms) {
+    return new THREE.ShaderMaterial({
+      uniforms,
+      side: THREE.BackSide,
+      depthWrite: false,
+      fog: false,
+      vertexShader: [
+        'varying vec3 vDir;',
+        'void main() {',
+        '  vDir = normalize(position);',
+        '  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);',
+        '}'
+      ].join('\n'),
+      fragmentShader: [
+        'uniform float uBlend;',
+        'uniform vec3 uPinkZenith;',
+        'uniform vec3 uPinkMid;',
+        'uniform vec3 uPinkHorizon;',
+        'uniform vec3 uBlueZenith;',
+        'uniform vec3 uBlueMid;',
+        'uniform vec3 uBlueHorizon;',
+        'uniform vec3 uSunDirPink;',
+        'uniform vec3 uSunDirBlue;',
+        'uniform vec3 uSunColPink;',
+        'uniform vec3 uSunColBlue;',
+        'varying vec3 vDir;',
+        'void main() {',
+        '  vec3 d = normalize(vDir);',
+        '  float h = clamp(d.y, -1.0, 1.0);',
+        '  float up = clamp(h, 0.0, 1.0);',
+        '  // Pink sunset smooth vertical gradient',
+        '  vec3 pSky = mix(uPinkHorizon, uPinkMid, smoothstep(0.0, 0.28, up));',
+        '  pSky = mix(pSky, uPinkZenith, smoothstep(0.20, 0.88, up));',
+        '  // Clean bright blue smooth vertical gradient',
+        '  vec3 bSky = mix(uBlueHorizon, uBlueMid, smoothstep(0.0, 0.30, up));',
+        '  bSky = mix(bSky, uBlueZenith, smoothstep(0.22, 0.88, up));',
+        '  vec3 sky = mix(pSky, bSky, uBlend);',
+        '  // Exact horizon haze lock below y=0 so ground melts seamlessly without grey gaps',
+        '  vec3 hor = mix(uPinkHorizon, uBlueHorizon, uBlend);',
+        '  float below = smoothstep(0.02, -0.18, h);',
+        '  sky = mix(sky, hor * 0.985, below);',
+        '  // Smooth atmospheric sun glow + crisp disc',
+        '  vec3 sunDir = normalize(mix(uSunDirPink, uSunDirBlue, uBlend));',
+        '  vec3 sunCol = mix(uSunColPink, uSunColBlue, uBlend);',
+        '  float sd = max(dot(d, sunDir), 0.0);',
+        '  sky += sunCol * (pow(max(sd, 0.0001), 7.0) * 0.24 + pow(max(sd, 0.0001), 42.0) * 0.32 + smoothstep(0.9965, 0.9992, sd) * 0.85) * (1.0 - below * 0.9);',
+        '  // Subtle wispy pink/white high horizon cloud band reflection (smooth low-frequency cosine, zero noise!)',
+        '  float band = smoothstep(0.02, 0.14, up) * (1.0 - smoothstep(0.14, 0.38, up));',
+        '  float wisp = 0.5 + 0.5 * sin(d.x * 3.1 + d.z * 2.2) * cos(d.z * 1.9 - d.x * 1.4);',
+        '  sky = mix(sky, mix(vec3(0.98, 0.68, 0.68), vec3(0.93, 0.96, 1.0), uBlend), band * wisp * 0.16);',
+        '  gl_FragColor = vec4(sky, 1.0);',
+        '  #include <tonemapping_fragment>',
+        '  #include <encodings_fragment>',
+        '}'
+      ].join('\n')
+    });
   }
 
-  function buildTextures(isMobile, maxAniso) {
-    const S = isMobile ? 256 : 512;
-    const A = Math.min(16, maxAniso || 16);
-
-    // 1. Pale Scandinavian Ash / Cool Light-Grey Wood Parquet (for B&W interior!)
-    const ashFloor = makeTex(S, (ctx, sz) => {
-      ctx.fillStyle = '#d2d3d0'; ctx.fillRect(0, 0, sz, sz);
-      const cols = 8, rows = 16, cw = sz / cols, rh = sz / rows;
-      for (let r = 0; r < rows; r++) {
-        const ox = (r % 2) * (cw * 0.5);
-        for (let c = -1; c <= cols; c++) {
-          const rnd = hash(r * 37 + c * 19 + 5);
-          const v = Math.round(202 + rnd * 28);
-          const x = c * cw + ox, y = r * rh;
-          ctx.fillStyle = `rgb(${v},${v},${v - 2})`;
-          ctx.fillRect(x + 1, y + 1, cw - 2, rh - 2);
-          for (let g = 0; g < 6; g++) {
-            ctx.fillStyle = g % 2 === 0 ? 'rgba(90,92,96,0.08)' : 'rgba(255,255,255,0.12)';
-            ctx.fillRect(x + 1, y + 2 + hash(r * 71 + c * 13 + g) * (rh - 4), cw - 2, 1);
-          }
-          ctx.strokeStyle = 'rgba(72,74,78,0.28)'; ctx.lineWidth = 1;
-          ctx.strokeRect(x + 0.5, y + 0.5, cw - 1, rh - 1);
-        }
-      }
-    }, 3.6, 2.8, true, A);
-
-    const floorBump = makeTex(S, (ctx, sz) => {
-      ctx.fillStyle = '#c8c8c8'; ctx.fillRect(0, 0, sz, sz);
-      const cols = 8, rows = 16, cw = sz / cols, rh = sz / rows;
-      for (let r = 0; r < rows; r++) {
-        const ox = (r % 2) * (cw * 0.5);
-        for (let c = -1; c <= cols; c++) {
-          ctx.strokeStyle = '#383838'; ctx.lineWidth = 1.5;
-          ctx.strokeRect(c * cw + ox + 0.5, r * rh + 0.5, cw - 1, rh - 1);
-        }
-      }
-    }, 3.6, 2.8, false, A);
-    const floorNormal = heightToNormal(floorBump, 2.2, 3.6, 2.8, A);
-    const floorRough = makeTex(S, (ctx, sz) => {
-      ctx.fillStyle = '#767676'; ctx.fillRect(0, 0, sz, sz);
-      const cols = 8, rows = 16, cw = sz / cols, rh = sz / rows;
-      for (let r = 0; r < rows; r++) for (let c = -1; c <= cols; c++) {
-        const v = Math.round(98 + hash(r * 19 + c * 31) * 44);
-        ctx.fillStyle = `rgb(${v},${v},${v})`; ctx.fillRect(c * cw + (r % 2) * (cw * 0.5) + 1, r * rh + 1, cw - 2, rh - 2);
-      }
-    }, 3.6, 2.8, false, A);
-
-    // 2. High-Contrast Statuario White/Black-Vein Marble (B&W luxury!)
-    const statuario = makeTex(S, (ctx, sz) => {
-      ctx.fillStyle = '#f4f4f2'; ctx.fillRect(0, 0, sz, sz);
-      for (let i = 0; i < 24; i++) {
-        const x = hash(i * 13.7) * sz, y = hash(i * 29.3) * sz;
-        const rg = ctx.createRadialGradient(x, y, 2, x, y, 42 + hash(i * 7.1) * 80);
-        rg.addColorStop(0, 'rgba(170,174,180,0.12)'); rg.addColorStop(1, 'rgba(244,244,242,0)');
-        ctx.fillStyle = rg; ctx.fillRect(0, 0, sz, sz);
-      }
-      for (let i = 0; i < 16; i++) {
-        ctx.beginPath();
-        let x = hash(i * 11) * sz, y = hash(i * 23) * sz;
-        ctx.moveTo(x, y);
-        for (let st = 0; st < 8; st++) {
-          x += (hash(i * 31 + st * 7) - 0.14) * (sz * 0.15);
-          y += (hash(i * 19 + st * 13) - 0.36) * (sz * 0.11);
-          ctx.lineTo(x, y);
-        }
-        ctx.strokeStyle = i % 3 === 0 ? 'rgba(26,28,32,0.52)' : 'rgba(84,88,96,0.28)';
-        ctx.lineWidth = (sz / 256) * (0.9 + (i % 3) * 1.25);
-        ctx.stroke();
-      }
-    }, 1.35, 1.35, true, A);
-
-    const marbleRough = makeTex(S, (ctx, sz) => {
-      ctx.fillStyle = '#242424'; ctx.fillRect(0, 0, sz, sz);
-    }, 1.35, 1.35, false, A);
-
-    // 3. Raw Cold Grey Poured Concrete (grey box apartment + tower core!)
-    const concrete = makeTex(S, (ctx, sz) => {
-      ctx.fillStyle = '#85888c'; ctx.fillRect(0, 0, sz, sz);
-      for (let i = 0; i < 1200; i++) {
-        const x = hash(i * 5.3) * sz, y = hash(i * 9.7) * sz;
-        const rad = (1 + hash(i * 2.1) * 7) * (sz / 256);
-        ctx.fillStyle = i % 2 === 0 ? 'rgba(210,214,220,0.06)' : 'rgba(38,40,44,0.10)';
-        ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill();
-      }
-      const step = sz / 4;
-      ctx.strokeStyle = 'rgba(32,34,38,0.46)'; ctx.lineWidth = 1.6;
-      for (let g = 0; g <= sz; g += step) {
-        ctx.beginPath(); ctx.moveTo(g, 0); ctx.lineTo(g, sz); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(0, g); ctx.lineTo(sz, g); ctx.stroke();
-      }
-      for (let py = 0; py < 4; py++) for (let px = 0; px < 4; px++) {
-        ctx.fillStyle = 'rgba(22,24,28,0.62)';
-        ctx.beginPath();
-        ctx.arc(px * step + step * 0.22, py * step + step * 0.22, 2.2 * (sz / 256), 0, Math.PI * 2);
-        ctx.arc(px * step + step * 0.78, py * step + step * 0.78, 2.2 * (sz / 256), 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }, 2.4, 1.8, true, A);
-
-    const concreteBump = makeTex(S, (ctx, sz) => {
-      ctx.fillStyle = '#a0a0a0'; ctx.fillRect(0, 0, sz, sz);
-      for (let i = 0; i < 900; i++) {
-        const v = Math.round(125 + (hash(i * 17.3) - 0.5) * 75);
-        ctx.fillStyle = `rgb(${v},${v},${v})`;
-        ctx.fillRect(hash(i * 3.1) * sz, hash(i * 7.9) * sz, 2.5, 2.5);
-      }
-      const step = sz / 4; ctx.strokeStyle = '#2e2e2e'; ctx.lineWidth = 2;
-      for (let g = 0; g <= sz; g += step) {
-        ctx.beginPath(); ctx.moveTo(g, 0); ctx.lineTo(g, sz); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(0, g); ctx.lineTo(sz, g); ctx.stroke();
-      }
-    }, 2.4, 1.8, false, A);
-    const concreteNormal = heightToNormal(concreteBump, 2.4, 2.4, 1.8, A);
-
-    // 4. B&W Geometric Gallery Art & TV Screen & Woven Rug & Blueprint
-    const bwArt = makeTex(256, (ctx, sz) => {
-      ctx.fillStyle = '#f2f2f0'; ctx.fillRect(0, 0, sz, sz);
-      ctx.fillStyle = '#141518'; ctx.beginPath(); ctx.arc(sz * 0.44, sz * 0.44, sz * 0.28, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#6f7278'; ctx.fillRect(sz * 0.50, sz * 0.48, sz * 0.30, sz * 0.36);
-      ctx.strokeStyle = '#141518'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(sz * 0.16, sz * 0.78); ctx.lineTo(sz * 0.84, sz * 0.20); ctx.stroke();
-    }, 1, 1, true);
-
-    const bwTv = makeTex(256, (ctx, sz) => {
-      const g = ctx.createLinearGradient(0, 0, sz, sz);
-      g.addColorStop(0.0, '#101216'); g.addColorStop(0.5, '#3b3e45'); g.addColorStop(1.0, '#d8dadf');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, sz, sz);
-      ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.beginPath(); ctx.arc(sz * 0.65, sz * 0.40, sz * 0.22, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(12,13,16,0.72)'; ctx.fillRect(0, sz * 0.68, sz, sz * 0.32);
-    }, 1, 1, true);
-
-    const bwRug = makeTex(256, (ctx, sz) => {
-      ctx.fillStyle = '#cfd1d4'; ctx.fillRect(0, 0, sz, sz);
-      for (let y = 0; y < sz; y += 3) {
-        ctx.fillStyle = y % 6 === 0 ? 'rgba(22,24,28,0.12)' : 'rgba(255,255,255,0.12)';
-        ctx.fillRect(0, y, sz, 1);
-      }
-      ctx.strokeStyle = '#202226'; ctx.lineWidth = 8; ctx.strokeRect(16, 16, sz - 32, sz - 32);
-    }, 1, 1, true);
-
-    const fabricBump = makeTex(256, (ctx, sz) => {
-      ctx.fillStyle = '#909090'; ctx.fillRect(0, 0, sz, sz);
-      for (let y = 0; y < sz; y += 4) for (let x = 0; x < sz; x += 4) {
-        const v = Math.round(115 + hash(x * 7 + y * 13) * 70);
-        ctx.fillStyle = `rgb(${v},${v},${v})`; ctx.fillRect(x, y, 3, 2);
-      }
-    }, 5, 5, false);
-
-    const blueprint = makeTex(256, (ctx, sz) => {
-      ctx.fillStyle = '#f2f0ec'; ctx.fillRect(0, 0, sz, sz);
-      ctx.strokeStyle = '#233b5c'; ctx.lineWidth = 3; ctx.strokeRect(20, 20, sz - 40, sz - 40);
-      ctx.beginPath(); ctx.moveTo(118, 20); ctx.lineTo(118, 236); ctx.moveTo(20, 128); ctx.lineTo(236, 128); ctx.moveTo(175, 128); ctx.lineTo(175, 236); ctx.stroke();
-    }, 1, 1, true);
-
-    // 5. Real Moscow-City Tower Curtain-Wall Facades!
-    const drawFacade = (pal, mode, cols = 10, rows = 16) => (ctx, sz) => {
-      ctx.fillStyle = mode === 'emissive' ? '#000' : (mode === 'rough' ? '#161616' : pal.base);
-      ctx.fillRect(0, 0, sz, sz);
-      const cw = sz / cols, rh = sz / rows;
-      for (let r = 0; r < rows; r++) {
-        const bias = hash(r * 7.3 + cols) > 0.35 ? 0.56 : 0.80;
-        for (let c = 0; c < cols; c++) {
-          const rnd = hash(r * 43 + c * 17 + 9 + cols * 3);
-          const lit = rnd > bias;
-          if (mode === 'color') {
-            ctx.fillStyle = lit ? pal.lit : (rnd > 0.42 ? pal.mid : pal.dark);
-            ctx.fillRect(c * cw + 2, r * rh + 3, cw - 4, rh - 5);
-          } else if (mode === 'emissive' && lit) {
-            const g = ctx.createLinearGradient(0, r * rh, 0, (r + 1) * rh);
-            g.addColorStop(0, rnd > 0.85 ? pal.emHot : pal.emWarm);
-            g.addColorStop(1, '#120e0b');
-            ctx.fillStyle = g; ctx.fillRect(c * cw + 2, r * rh + 4, cw - 4, rh - 6);
-          } else if (mode === 'rough') {
-            ctx.fillStyle = '#141414'; ctx.fillRect(c * cw + 2, r * rh + 3, cw - 4, rh - 5);
-          }
-        }
-        if (mode === 'color') { ctx.fillStyle = pal.rib; ctx.fillRect(0, r * rh, sz, 3.5 * (sz / 512)); }
-        else if (mode === 'rough') { ctx.fillStyle = '#787878'; ctx.fillRect(0, r * rh, sz, 3.5 * (sz / 512)); }
-      }
-      if (mode !== 'emissive') {
-        ctx.fillStyle = mode === 'color' ? pal.rib : '#686868';
-        for (let c = 0; c < cols; c++) ctx.fillRect(c * cw, 0, 2.2 * (sz / 512), sz);
-      }
-    };
-
-    const mercPal = { base: '#5a3f32', lit: '#d9a068', mid: '#785240', dark: '#31231e', rib: '#281d18', emHot: '#ffdca8', emWarm: '#c88042' };
-    const fedPal  = { base: '#344c69', lit: '#b5d2ea', mid: '#4e6f94', dark: '#1e3046', rib: '#293e56', emHot: '#f5f0e6', emWarm: '#9cb2c8' };
-    const evoPal  = { base: '#3c536d', lit: '#c5d7e8', mid: '#587696', dark: '#223347', rib: '#cfd6de', emHot: '#ffebd0', emWarm: '#8faac4' };
-    const okoPal  = { base: '#2c3646', lit: '#b8c4d4', mid: '#414f64', dark: '#1a212d', rib: '#1e2530', emHot: '#ffe6c2', emWarm: '#7f8fa6' };
-
-    const mercuryGlass = makeTex(S, drawFacade(mercPal, 'color', 10, 16), 1, 1, true, A);
-    const mercuryEm    = makeTex(S, drawFacade(mercPal, 'emissive', 10, 16), 1, 1, true, A);
-    const mercuryRough = makeTex(S, drawFacade(mercPal, 'rough', 10, 16), 1, 1, false, A);
-    const mercuryNorm  = heightToNormal(mercuryRough, 2.8, 1, 1, A);
-    const fabricNorm   = heightToNormal(fabricBump, 1.6, 5, 5, A);
-
-    const fedGlass = makeTex(S, drawFacade(fedPal, 'color', 10, 20), 1, 2.4, true, A);
-    const fedEm    = makeTex(S, drawFacade(fedPal, 'emissive', 10, 20), 1, 2.4, true, A);
-    const evoGlass = makeTex(S, drawFacade(evoPal, 'color', 8, 12), 1, 1, true, A);
-    const evoEm    = makeTex(S, drawFacade(evoPal, 'emissive', 8, 12), 1, 1, true, A);
-    const okoGlass = makeTex(S, drawFacade(okoPal, 'color', 10, 18), 1, 2.2, true, A);
-    const okoEm    = makeTex(S, drawFacade(okoPal, 'emissive', 10, 18), 1, 2.2, true, A);
-
-    // 6. Illuminated City Grid + Sky Texture (rose-pink sunset & bright light-blue day!) + Glow
-    const cityGround = makeTex(S, (ctx, sz) => {
-      ctx.fillStyle = '#121621'; ctx.fillRect(0, 0, sz, sz);
-      ctx.strokeStyle = 'rgba(235,176,104,0.46)'; ctx.lineWidth = 3 * (sz / 512);
-      const step = sz / 8;
-      for (let i = 0; i <= 8; i++) {
-        ctx.beginPath(); ctx.moveTo(i * step, 0); ctx.lineTo(i * step, sz); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(0, i * step); ctx.lineTo(sz, i * step); ctx.stroke();
-      }
-      for (let i = 0; i < 480; i++) {
-        ctx.fillStyle = i % 3 === 0 ? 'rgba(255,214,154,0.72)' : (i % 3 === 1 ? 'rgba(182,202,240,0.42)' : 'rgba(255,134,88,0.46)');
-        ctx.fillRect(hash(i * 19.3) * sz, hash(i * 31.7) * sz, 2.2 * (sz / 512), 2.2 * (sz / 512));
-      }
-    }, 6, 6, true, A);
-
-    // Rose-pink sunset HDR-like texture (high in clouds!)
-    const skyPink = makeTex(512, (ctx, sz) => {
-      const g = ctx.createLinearGradient(0, 0, 0, sz);
-      g.addColorStop(0.00, '#3a2d5c'); g.addColorStop(0.28, '#9c5a7e');
-      g.addColorStop(0.49, '#e68c94'); g.addColorStop(0.62, '#ffc6a8');
-      g.addColorStop(0.72, '#ffe8d2'); g.addColorStop(1.00, '#d8b2be');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, sz, sz);
-      const rg = ctx.createRadialGradient(sz * 0.56, sz * 0.62, 6, sz * 0.56, sz * 0.62, sz * 0.24);
-      rg.addColorStop(0.0, 'rgba(255,250,235,0.95)'); rg.addColorStop(0.35, 'rgba(255,190,150,0.45)'); rg.addColorStop(1.0, 'rgba(255,160,150,0.0)');
-      ctx.fillStyle = rg; ctx.fillRect(0, 0, sz, sz);
-    }, 1, 1, true, 4);
-
-    // Clean bright light-blue sky HDR-like texture (closer to ground / Moscow-City!)
-    const skyBlue = makeTex(512, (ctx, sz) => {
-      const g = ctx.createLinearGradient(0, 0, 0, sz);
-      g.addColorStop(0.00, '#2a6cb8'); g.addColorStop(0.32, '#5ba0df');
-      g.addColorStop(0.58, '#9fd0f5'); g.addColorStop(0.72, '#dcf0ff');
-      g.addColorStop(1.00, '#c6dff2');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, sz, sz);
-      const rg = ctx.createRadialGradient(sz * 0.58, sz * 0.54, 6, sz * 0.58, sz * 0.54, sz * 0.22);
-      rg.addColorStop(0.0, 'rgba(255,252,240,1.0)'); rg.addColorStop(0.32, 'rgba(255,244,214,0.46)'); rg.addColorStop(1.0, 'rgba(220,240,255,0.0)');
-      ctx.fillStyle = rg; ctx.fillRect(0, 0, sz, sz);
-    }, 1, 1, true, 4);
-
-    const glow = makeTex(128, (ctx, sz) => {
-      const rg = ctx.createRadialGradient(sz / 2, sz / 2, 2, sz / 2, sz / 2, sz / 2);
-      rg.addColorStop(0.0, 'rgba(255,232,184,0.86)'); rg.addColorStop(0.42, 'rgba(235,168,88,0.32)'); rg.addColorStop(1.0, 'rgba(220,130,60,0.0)');
-      ctx.fillStyle = rg; ctx.fillRect(0, 0, sz, sz);
-    }, 1, 1, true, 4);
-
-    return {
-      ashFloor, floorBump, floorNormal, floorRough,
-      statuario, marbleRough, concrete, concreteBump, concreteNormal,
-      bwArt, bwTv, bwRug, fabricBump, fabricNorm, blueprint,
-      mercuryGlass, mercuryEm, mercuryRough, mercuryNorm,
-      fedGlass, fedEm, evoGlass, evoEm, okoGlass, okoEm,
-      cityGround, skyPink, skyBlue, glow
-    };
-  }
-
-  // Dual high-contrast PMREMGenerator HDR-like environment maps (pink sunset + crisp bright blue sky!)
-  function buildEnvMap(renderer, skyTex, sunColorHex, fillColorHex) {
-    const pmrem = new THREE.PMREMGenerator(renderer); pmrem.compileEquirectangularShader();
+  // ===== SMOOTH PROCEDURAL PMREM ENVIRONMENT MAPS (ZERO CanvasTexture, pure smooth sky/cloud reflections!) =====
+  function buildSmoothEnvMap(renderer, skyParams, groundHex, cloudTintHex, sunPos) {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    pmrem.compileEquirectangularShader();
     const envScene = new THREE.Scene();
-    envScene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 24, 16), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide })));
-    const warmBox = new THREE.Mesh(new THREE.PlaneGeometry(26, 14), new THREE.MeshBasicMaterial({ color: sunColorHex, side: THREE.DoubleSide }));
-    warmBox.position.set(-22, 16, 18); warmBox.lookAt(0, 0, 0); envScene.add(warmBox);
-    const coolBox = new THREE.Mesh(new THREE.PlaneGeometry(34, 16), new THREE.MeshBasicMaterial({ color: fillColorHex, side: THREE.DoubleSide }));
-    coolBox.position.set(24, 22, -16); coolBox.lookAt(0, 0, 0); envScene.add(coolBox);
-    const envRT = pmrem.fromScene(envScene, 0.03); pmrem.dispose();
+    const envDome = new THREE.Mesh(
+      new THREE.SphereGeometry(60, 32, 20),
+      createSkyDomeShader(skyParams)
+    );
+    envScene.add(envDome);
+
+    // Smooth ground bounce hemisphere so glass lower half reflects warm/cool city atmosphere cleanly
+    const gBounce = new THREE.Mesh(
+      new THREE.SphereGeometry(56, 24, 12, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5),
+      new THREE.MeshBasicMaterial({ color: groundHex, side: THREE.BackSide })
+    );
+    envScene.add(gBounce);
+
+    // Soft bright reflection ribbons (simulate crisp softbox sky/cloud bands across skyscraper glass!)
+    const cloudMat = new THREE.MeshBasicMaterial({ color: cloudTintHex, side: THREE.DoubleSide, transparent: true, opacity: 0.72 });
+    [
+      [-28, 18, 22, 34, 11],
+      [26,  24, -18, 38, 12],
+      [0,   32, 26, 30, 9],
+      [-22, 12, -26, 28, 8]
+    ].forEach(([x, y, z, w, h]) => {
+      const p = new THREE.Mesh(new THREE.CircleGeometry(1, 24), cloudMat);
+      p.scale.set(w * 0.5, h * 0.5, 1);
+      p.position.set(x, y, z);
+      p.lookAt(0, 0, 0);
+      envScene.add(p);
+    });
+
+    const sunDisc = new THREE.Mesh(
+      new THREE.CircleGeometry(8.5, 24),
+      new THREE.MeshBasicMaterial({ color: 0xfff6e6, side: THREE.DoubleSide })
+    );
+    sunDisc.position.set(sunPos[0], sunPos[1], sunPos[2]);
+    sunDisc.lookAt(0, 0, 0);
+    envScene.add(sunDisc);
+
+    const envRT = pmrem.fromScene(envScene, 0.025);
+    pmrem.dispose();
     return envRT.texture;
   }
 
-  function addMesh(parent, geo, mat, x = 0, y = 0, z = 0, cast = true, recv = true) {
-    const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = recv; parent.add(m); return m;
+  // ===== REAL 3D CURTAIN-WALL GLASS + METALLIC MULLIONS HELPER (ZERO pixel textures / ZERO moiré!) =====
+  function addCurtainMullionsBox(parent, w, h, d, metalMat, vCols, hRows, ribThick = 0.22, ribDepth = 0.16, yCenter = 0) {
+    // Horizontal spandrel floor bands wrapping smoothly around all 4 sides
+    if (hRows > 0) {
+      const hStep = h / hRows;
+      for (let r = 0; r <= hRows; r++) {
+        const y = yCenter - h * 0.5 + r * hStep;
+        const band = new THREE.Mesh(new THREE.BoxGeometry(w + ribDepth * 2, ribThick * 1.15, d + ribDepth * 2), metalMat);
+        band.position.set(0, y, 0);
+        parent.add(band);
+      }
+    }
+    // Vertical architectural aluminum/bronze ribs along wide faces
+    if (vCols > 0) {
+      const gx = new THREE.BoxGeometry(ribThick, h, ribDepth);
+      const gz = new THREE.BoxGeometry(ribDepth, h, ribThick);
+      for (let c = 0; c <= vCols; c++) {
+        const tx = -w * 0.5 + (c / vCols) * w;
+        const mFront = new THREE.Mesh(gx, metalMat); mFront.position.set(tx, yCenter,  d * 0.5 + ribDepth * 0.35); parent.add(mFront);
+        const mBack  = new THREE.Mesh(gx, metalMat); mBack.position.set(tx,  yCenter, -d * 0.5 - ribDepth * 0.35); parent.add(mBack);
+      }
+      const dCols = Math.max(2, Math.round(vCols * (d / w)));
+      for (let c = 1; c < dCols; c++) {
+        const tz = -d * 0.5 + (c / dCols) * d;
+        const mRight = new THREE.Mesh(gz, metalMat); mRight.position.set( w * 0.5 + ribDepth * 0.35, yCenter, tz); parent.add(mRight);
+        const mLeft  = new THREE.Mesh(gz, metalMat); mLeft.position.set(-w * 0.5 - ribDepth * 0.35, yCenter, tz); parent.add(mLeft);
+      }
+    }
   }
 
   // ===== REAL DETAILED YELLOW LIEBHERR / POTAIN LATTICE TOWER CRANE =====
@@ -431,67 +251,56 @@ window.HERO_THREE = (() => {
     const root = new THREE.Group();
     root.position.set(baseX, -24, baseZ);
 
-    // Real open lattice steel mast (4 corner chords + horizontal frames + X-bracing diagonals!)
-    const mw = 1.65, chordGeo = new THREE.BoxGeometry(0.20, height, 0.20);
+    const mw = 1.65, chordGeo = new THREE.BoxGeometry(0.22, height, 0.22);
     [[-mw/2, -mw/2], [mw/2, -mw/2], [-mw/2, mw/2], [mw/2, mw/2]].forEach(([cx, cz]) => {
       addMesh(root, chordGeo, craneMat, cx, height * 0.5, cz, false, false);
     });
-    const braceGeo = new THREE.BoxGeometry(mw, 0.14, 0.14);
-    const diagGeo = new THREE.BoxGeometry(mw * 1.28, 0.11, 0.11);
-    for (let y = 3.0; y < height - 1.0; y += 3.2) {
+    const braceGeo = new THREE.BoxGeometry(mw, 0.16, 0.16);
+    const diagGeo = new THREE.BoxGeometry(mw * 1.28, 0.13, 0.13);
+    for (let y = 3.2; y < height - 1.0; y += 3.6) {
       addMesh(root, braceGeo, craneMat, 0, y, mw/2, false, false);
       addMesh(root, braceGeo, craneMat, 0, y, -mw/2, false, false);
       const b1 = addMesh(root, braceGeo, craneMat, mw/2, y, 0, false, false); b1.rotation.y = Math.PI * 0.5;
       const b2 = addMesh(root, braceGeo, craneMat, -mw/2, y, 0, false, false); b2.rotation.y = Math.PI * 0.5;
-      const d1 = addMesh(root, diagGeo, craneMat, 0, y + 1.5, mw/2, false, false); d1.rotation.z = (Math.floor(y/3.2) % 2 === 0 ? 1 : -1) * 0.72;
-      const d2 = addMesh(root, diagGeo, craneMat, 0, y + 1.5, -mw/2, false, false); d2.rotation.z = (Math.floor(y/3.2) % 2 === 0 ? -1 : 1) * 0.72;
+      const d1 = addMesh(root, diagGeo, craneMat, 0, y + 1.6, mw/2, false, false); d1.rotation.z = (Math.floor(y/3.6) % 2 === 0 ? 1 : -1) * 0.72;
+      const d2 = addMesh(root, diagGeo, craneMat, 0, y + 1.6, -mw/2, false, false); d2.rotation.z = (Math.floor(y/3.6) % 2 === 0 ? -1 : 1) * 0.72;
     }
 
-    // Telescoping climbing cage + steel tie-in collar bars anchoring straight to the skyscraper!
     const collar = new THREE.Group();
-    addMesh(collar, new THREE.BoxGeometry(mw + 0.9, 2.2, mw + 0.9), new THREE.MeshStandardMaterial({ color: 0xd99b12, roughness: 0.45, metalness: 0.5 }), 0, 0, 0, false, false);
+    addMesh(collar, new THREE.BoxGeometry(mw + 0.9, 2.2, mw + 0.9), craneMat, 0, 0, 0, false, false);
     collar.position.set(0, height * 0.65, 0);
     root.add(collar);
 
-    // Slewing upper assembly (cab, apex, counterjib + concrete blocks, horizontal lattice jib, trolley, hook, hoisted copper panel!)
     const slew = new THREE.Group();
     slew.position.set(0, height, 0);
     slew.rotation.y = initAngle;
 
-    // Turret base + operator cab (tinted glass + yellow steel frame)
     addMesh(slew, makeRoundedBox(2.3, 1.5, 2.3, 0.08, 1), darkMat, 0, 0.75, 0, false, false);
     addMesh(slew, makeRoundedBox(1.8, 2.2, 1.5, 0.08, 1), craneMat, 1.55, 1.4, 0.5, false, false);
     addMesh(slew, new THREE.BoxGeometry(1.5, 1.2, 1.55), glassCabMat, 1.75, 1.65, 0.5, false, false);
 
-    // Apex A-frame tower peak + blinking red aviation beacon!
     const peakH = 5.4;
     [[-0.7, 0.65], [0.7, 0.65], [-0.7, -0.65], [0.7, -0.65]].forEach(([px, pz]) => {
-      const leg = addMesh(slew, new THREE.CylinderGeometry(0.11, 0.14, peakH * 1.08, 6), craneMat, px * 0.55, 1.4 + peakH * 0.5, pz * 0.55, false, false);
+      const leg = addMesh(slew, new THREE.CylinderGeometry(0.11, 0.14, peakH * 1.08, 8), craneMat, px * 0.55, 1.4 + peakH * 0.5, pz * 0.55, false, false);
       leg.rotation.z = px * 0.19; leg.rotation.x = -pz * 0.19;
     });
-    const tipLight = addMesh(slew, new THREE.SphereGeometry(0.28, 10, 10), beaconMat, 0, 1.4 + peakH + 0.3, 0, false, false);
+    const tipLight = addMesh(slew, new THREE.SphereGeometry(0.28, 12, 12), beaconMat, 0, 1.4 + peakH + 0.3, 0, false, false);
 
-    // Long horizontal lattice main jib (+X)
-    addMesh(slew, new THREE.BoxGeometry(jibLen, 0.22, 0.22), craneMat, jibLen * 0.5, 1.55, 0.65, false, false);
-    addMesh(slew, new THREE.BoxGeometry(jibLen, 0.22, 0.22), craneMat, jibLen * 0.5, 1.55, -0.65, false, false);
-    addMesh(slew, new THREE.BoxGeometry(jibLen, 0.24, 0.24), craneMat, jibLen * 0.5, 3.05, 0, false, false);
-    for (let x = 2.0; x < jibLen; x += 2.8) {
-      const d1 = addMesh(slew, new THREE.BoxGeometry(0.12, 1.75, 0.12), craneMat, x, 2.30, 0.32, false, false); d1.rotation.x = -0.38; d1.rotation.z = (Math.floor(x) % 2 === 0 ? 0.3 : -0.3);
-      const d2 = addMesh(slew, new THREE.BoxGeometry(0.12, 1.75, 0.12), craneMat, x, 2.30, -0.32, false, false); d2.rotation.x = 0.38; d2.rotation.z = (Math.floor(x) % 2 === 0 ? -0.3 : 0.3);
+    addMesh(slew, new THREE.BoxGeometry(jibLen, 0.24, 0.24), craneMat, jibLen * 0.5, 1.55, 0.65, false, false);
+    addMesh(slew, new THREE.BoxGeometry(jibLen, 0.24, 0.24), craneMat, jibLen * 0.5, 1.55, -0.65, false, false);
+    addMesh(slew, new THREE.BoxGeometry(jibLen, 0.26, 0.26), craneMat, jibLen * 0.5, 3.05, 0, false, false);
+    for (let x = 2.0; x < jibLen; x += 3.0) {
+      const d1 = addMesh(slew, new THREE.BoxGeometry(0.14, 1.75, 0.14), craneMat, x, 2.30, 0.32, false, false); d1.rotation.x = -0.38; d1.rotation.z = (Math.floor(x) % 2 === 0 ? 0.3 : -0.3);
+      const d2 = addMesh(slew, new THREE.BoxGeometry(0.14, 1.75, 0.14), craneMat, x, 2.30, -0.32, false, false); d2.rotation.x = 0.38; d2.rotation.z = (Math.floor(x) % 2 === 0 ? -0.3 : 0.3);
     }
 
-    // Counter-jib (-X) + 5 stacked heavy concrete counterweight blocks!
     const cjLen = 9.5;
     addMesh(slew, new THREE.BoxGeometry(cjLen, 0.55, 1.75), craneMat, -cjLen * 0.5, 1.65, 0, false, false);
-    for (let c = 0; c < 4; c++) {
-      addMesh(slew, new THREE.BoxGeometry(1.1, 2.35, 2.05), concMat, -cjLen + 1.4 + c * 1.25, 2.45, 0, false, false);
-    }
+    for (let c = 0; c < 4; c++) addMesh(slew, new THREE.BoxGeometry(1.1, 2.35, 2.05), concMat, -cjLen + 1.4 + c * 1.25, 2.45, 0, false, false);
 
-    // Diagonal steel tension guy cables from apex to jib & counter-jib
     const makeCable = (x1, y1, z1, x2, y2, z2) => {
       const v1 = new THREE.Vector3(x1, y1, z1), v2 = new THREE.Vector3(x2, y2, z2);
-      const len = v1.distanceTo(v2);
-      const geo = new THREE.CylinderGeometry(0.045, 0.045, len, 6);
+      const geo = new THREE.CylinderGeometry(0.055, 0.055, v1.distanceTo(v2), 6);
       const m = new THREE.Mesh(geo, darkMat);
       m.position.copy(v1).add(v2).multiplyScalar(0.5);
       m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v2.clone().sub(v1).normalize());
@@ -502,17 +311,15 @@ window.HERO_THREE = (() => {
     makeCable(0, 1.4 + peakH, 0, -cjLen + 1.0, 2.0, 0.65);
     makeCable(0, 1.4 + peakH, 0, -cjLen + 1.0, 2.0, -0.65);
 
-    // Animated sliding trolley + steel hoist cable + hook + hoisted copper glass facade panel!
     const trolley = new THREE.Group();
     trolley.position.set(jibLen * 0.55, 1.35, 0);
     addMesh(trolley, new THREE.BoxGeometry(1.4, 0.42, 1.55), darkMat, 0, 0, 0, false, false);
-    const hoistCable = addMesh(trolley, new THREE.CylinderGeometry(0.04, 0.04, 14, 6), darkMat, 0, -7.0, 0, false, false);
+    const hoistCable = addMesh(trolley, new THREE.CylinderGeometry(0.05, 0.05, 14, 6), darkMat, 0, -7.0, 0, false, false);
     const hookGroup = new THREE.Group();
     hookGroup.position.set(0, -14.0, 0);
     addMesh(hookGroup, makeRoundedBox(0.85, 0.65, 0.45, 0.08, 1), craneMat, 0, 0, 0, false, false);
-    // Suspended copper curtain-wall facade panel being hoisted into place!
-    addMesh(hookGroup, new THREE.BoxGeometry(3.8, 2.6, 0.14), new THREE.MeshPhysicalMaterial({ color: 0xb87347, metalness: 0.55, roughness: 0.16, clearcoat: 1.0 }), 0, -1.9, 0, false, false);
-    addMesh(hookGroup, new THREE.BoxGeometry(4.0, 0.14, 0.24), darkMat, 0, -0.62, 0, false, false);
+    addMesh(hookGroup, new THREE.BoxGeometry(3.8, 2.6, 0.14), new THREE.MeshPhysicalMaterial({ color: 0xbf784c, metalness: 0.45, roughness: 0.08, clearcoat: 1.0, envMapIntensity: 2.0 }), 0, -1.9, 0, false, false);
+    addMesh(hookGroup, new THREE.BoxGeometry(4.0, 0.16, 0.26), darkMat, 0, -0.62, 0, false, false);
     trolley.add(hookGroup);
     slew.add(trolley);
 
@@ -520,30 +327,34 @@ window.HERO_THREE = (() => {
     return { root, slew, trolley, hoistCable, hookGroup, collar, tipLight, initAngle, jibLen };
   }
 
+  // ===== VOLUMETRIC SOFT PINK -> WHITE CLOUDS =====
   function buildArchitecturalClouds(scene) {
-    const group = new THREE.Group(); const clouds = [];
-    const puffGeo = new THREE.IcosahedronGeometry(1, 2);
-    const matTop = new THREE.MeshStandardMaterial({ color: 0xd9c2b8, emissive: 0x5c474e, emissiveIntensity: 0.22, roughness: 0.96, transparent: true, opacity: 0.86 });
-    const matMid = new THREE.MeshStandardMaterial({ color: 0x9e929e, emissive: 0x3b3546, emissiveIntensity: 0.20, roughness: 0.97, transparent: true, opacity: 0.82 });
-    const matLow = new THREE.MeshStandardMaterial({ color: 0x5c5d72, emissive: 0x222638, emissiveIntensity: 0.22, roughness: 0.98, transparent: true, opacity: 0.76 });
+    const group = new THREE.Group();
+    const clouds = [];
+    const puffGeo = new THREE.IcosahedronGeometry(1, 3);
+    const matTop = new THREE.MeshStandardMaterial({ color: 0xffe4e4, emissive: 0x8f566a, emissiveIntensity: 0.28, roughness: 0.96, metalness: 0.0, transparent: true, opacity: 0.92 });
+    const matMid = new THREE.MeshStandardMaterial({ color: 0xe6a6b4, emissive: 0x5c3e52, emissiveIntensity: 0.22, roughness: 0.97, metalness: 0.0, transparent: true, opacity: 0.88 });
+    const matLow = new THREE.MeshStandardMaterial({ color: 0xaa8aa8, emissive: 0x3b334f, emissiveIntensity: 0.20, roughness: 0.98, metalness: 0.0, transparent: true, opacity: 0.82 });
+
     const specs = [
-      [-17, 41, 13, 5.4], [12, 43, 14, 5.0], [-24, 34, -2, 6.4], [22, 36, -4, 6.2],
-      [-7, 36, 4, 4.0], [9, 37, 2, 4.2], [-30, 30, -24, 9.2], [30, 31, -26, 8.8],
-      [-36, 24, -44, 11.4], [36, 25, -46, 10.8], [-16, 26, -54, 9.8], [16, 27, -56, 9.4],
-      [0, 29, -68, 12.6], [-23, 16, -18, 7.6], [23, 17, -19, 7.4], [-28, 4, -22, 9.6],
-      [28, 5, -24, 9.4], [-34, 0, -48, 12.4], [34, 1, -48, 12.4], [0, -4, -58, 14.5]
+      [-18, 41, 14, 5.8], [13, 43, 14, 5.4], [-25, 34, -2, 6.8], [23, 36, -4, 6.6],
+      [-7, 36, 4, 4.4], [9, 37, 2, 4.5], [-32, 30, -24, 9.6], [32, 31, -26, 9.2],
+      [-38, 24, -46, 12.0], [38, 25, -48, 11.4], [-18, 26, -56, 10.2], [18, 27, -58, 9.8],
+      [0, 29, -70, 13.5], [-24, 16, -18, 7.8], [24, 17, -19, 7.6], [-32, 4, -24, 9.8],
+      [32, 5, -26, 9.6], [-38, 1, -52, 13.0], [38, 2, -52, 13.0], [0, -2, -62, 15.0]
     ];
     specs.forEach(([x, y, z, s], idx) => {
       const cluster = new THREE.Group();
-      const count = 6 + (idx % 3);
+      const count = 7 + (idx % 3);
       for (let i = 0; i < count; i++) {
         const ang = (i / count) * Math.PI * 2 + hash(idx * 13 + i) * 0.9;
-        const dist = i === 0 ? 0 : (0.58 + hash(idx * 7 + i * 3) * 0.72) * s;
-        const r = (i === 0 ? 0.70 : 0.44 + hash(idx * 19 + i) * 0.30) * s;
-        const py = (i === 0 ? 0.14 : (hash(idx * 23 + i) - 0.55) * 0.24) * s;
-        const m = new THREE.Mesh(puffGeo, py > 0.06 * s ? matTop : (y < 24 ? matLow : matMid));
+        const dist = i === 0 ? 0 : (0.56 + hash(idx * 7 + i * 3) * 0.72) * s;
+        const r = (i === 0 ? 0.74 : 0.46 + hash(idx * 19 + i) * 0.30) * s;
+        const py = (i === 0 ? 0.16 : (hash(idx * 23 + i) - 0.52) * 0.24) * s;
+        const m = new THREE.Mesh(puffGeo, py > 0.05 * s ? matTop : (y < 24 ? matLow : matMid));
         m.position.set(Math.cos(ang) * dist, py, Math.sin(ang) * dist * 0.72);
-        m.scale.set(r * 1.45, r * 0.54, r * 1.05); cluster.add(m);
+        m.scale.set(r * 1.48, r * 0.52, r * 1.06);
+        cluster.add(m);
       }
       cluster.position.set(x, y, z);
       cluster.userData = { baseX: x, baseY: y, phase: idx * 1.13, speed: 0.18 + (idx % 4) * 0.06 };
@@ -553,28 +364,68 @@ window.HERO_THREE = (() => {
     return { group, clouds, matTop, matMid, matLow };
   }
 
-  // ===== FULL DETAILED MOSCOW-CITY SKYLINE + ANIMATED MERCURY CONSTRUCTION + RIVER + BAGRATION BRIDGE =====
-  function buildMoscowCityWorld(scene, tex) {
+  // Soft analytic radial glow shader (NO CanvasTexture!)
+  function createSoftGlowMaterial(colorHex) {
+    return new THREE.ShaderMaterial({
+      uniforms: {
+        uColor: { value: new THREE.Color(colorHex) },
+        uOpacity: { value: 0.0 }
+      },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform vec3 uColor; uniform float uOpacity; varying vec2 vUv; void main(){ float d = length(vUv - 0.5) * 2.0; float a = pow(max(1.0 - d, 0.0), 2.4) * uOpacity; gl_FragColor = vec4(uColor, a); }'
+    });
+  }
+
+  // ===== MOSCOW-CITY: CLEAN ARCHITECTURAL GEOMETRY, ZERO MOIRÉ, INFINITE HORIZON =====
+  function buildMoscowCityWorld(scene) {
     const cityGroup = new THREE.Group();
     const heroGroup = new THREE.Group();
     heroGroup.position.set(0, -24, -32);
 
-    const bronzeMetalMat = new THREE.MeshStandardMaterial({ color: 0x3b2d26, metalness: 0.86, roughness: 0.28, envMapIntensity: 1.4 });
-    const champagneTrimMat = new THREE.MeshStandardMaterial({ color: 0xa47049, metalness: 0.86, roughness: 0.24, envMapIntensity: 1.6 });
-    const rawCoreMat = new THREE.MeshStandardMaterial({ map: tex.concrete, normalMap: tex.concreteNormal, normalScale: new THREE.Vector2(0.85, 0.85), color: 0x8d9095, roughness: 0.90 });
-    const mercuryGlassMat = new THREE.MeshPhysicalMaterial({
-      map: tex.mercuryGlass, roughnessMap: tex.mercuryRough, normalMap: tex.mercuryNorm, normalScale: new THREE.Vector2(0.55, 0.55),
-      emissive: 0xffb36c, emissiveMap: tex.mercuryEm, emissiveIntensity: 0.62,
-      color: 0xe3a87c, metalness: 0.42, roughness: 0.10,
-      ior: 1.5, reflectivity: 1.0, clearcoat: 1.0, clearcoatRoughness: 0.04, envMapIntensity: 2.15
-    });
-    const beaconMat = new THREE.MeshBasicMaterial({ color: 0xff4234 });
+    // Requested crisp architectural metallic ribs & smooth reflective glass (metalness: 0.9, roughness: 0.1!)
+    const steelRibMat     = new THREE.MeshStandardMaterial({ color: 0xd4dbe4, metalness: 0.90, roughness: 0.10, envMapIntensity: 1.85 });
+    const copperRibMat    = new THREE.MeshStandardMaterial({ color: 0xc28356, metalness: 0.90, roughness: 0.10, envMapIntensity: 1.95 });
+    const bronzeRibMat    = new THREE.MeshStandardMaterial({ color: 0x3b2c25, metalness: 0.90, roughness: 0.10, envMapIntensity: 1.75 });
+    const rawCoreMat      = new THREE.MeshStandardMaterial({ color: 0x90949a, roughness: 0.88, metalness: 0.04 });
+    const stoneTrimMat    = new THREE.MeshStandardMaterial({ color: 0xcfd3d9, roughness: 0.42, metalness: 0.18 });
+    const darkMetalMat    = new THREE.MeshStandardMaterial({ color: 0x20242c, metalness: 0.90, roughness: 0.12, envMapIntensity: 1.70 });
 
-    // --- Hero Mercury City Tower BUILT FLOOR-BY-FLOOR during Act 2! ---
+    // Pure smooth architectural curtain-wall glazing (zero pixel CanvasTexture!)
+    const mercuryGlassMat = new THREE.MeshPhysicalMaterial({
+      color: 0xc67c4e, metalness: 0.36, roughness: 0.06,
+      ior: 1.5, reflectivity: 1.0, clearcoat: 1.0, clearcoatRoughness: 0.04,
+      envMapIntensity: 2.35
+    });
+    const fedGlassMat = new THREE.MeshPhysicalMaterial({
+      color: 0x6ea0cd, metalness: 0.40, roughness: 0.06,
+      ior: 1.5, reflectivity: 1.0, clearcoat: 1.0, clearcoatRoughness: 0.04,
+      envMapIntensity: 2.20
+    });
+    const evoGlassMat = new THREE.MeshPhysicalMaterial({
+      color: 0x87b4d9, metalness: 0.42, roughness: 0.05,
+      ior: 1.5, reflectivity: 1.0, clearcoat: 1.0, clearcoatRoughness: 0.04,
+      envMapIntensity: 2.25
+    });
+    const okoGlassMat = new THREE.MeshPhysicalMaterial({
+      color: 0x4c6482, metalness: 0.46, roughness: 0.06,
+      ior: 1.5, reflectivity: 1.0, clearcoat: 1.0, clearcoatRoughness: 0.04,
+      envMapIntensity: 2.15
+    });
+    const eurGlassMat = new THREE.MeshPhysicalMaterial({
+      color: 0x6f584c, metalness: 0.44, roughness: 0.07,
+      ior: 1.5, reflectivity: 1.0, clearcoat: 1.0, clearcoatRoughness: 0.04,
+      envMapIntensity: 2.05
+    });
+    const warmStripMat = new THREE.MeshBasicMaterial({ color: 0xffe0b0 });
+    const beaconMat    = new THREE.MeshBasicMaterial({ color: 0xff4234 });
+
+    // --- Hero Mercury City Tower (built floor-by-floor with real 3D copper mullions!) ---
     const coreH = 66.0;
     const coreMesh = addMesh(heroGroup, makeRoundedBox(6.8, coreH, 5.4, 0.12, 1), rawCoreMat, 0, coreH * 0.5, 0, true, true);
 
-    // 14 animated concrete floor slabs + glass curtain-wall tiers rising upward!
     const totalLevels = 14;
     const slabH = 4.6;
     const buildLevels = [];
@@ -585,326 +436,381 @@ window.HERO_THREE = (() => {
       const lvl = new THREE.Group();
       lvl.position.set(0, yBase, 0);
 
-      // Reinforced concrete slab deck + 4 corner steel columns
-      const slab = addMesh(lvl, new THREE.BoxGeometry(w, 0.38, d), rawCoreMat, 0, -slabH * 0.5 + 0.19, 0, false, true);
+      // Concrete slab + 4 corner copper-bronze structural columns
+      const slab = addMesh(lvl, new THREE.BoxGeometry(w, 0.36, d), rawCoreMat, 0, -slabH * 0.5 + 0.18, 0, false, true);
       [[-w*0.48, -d*0.48], [w*0.48, -d*0.48], [-w*0.48, d*0.48], [w*0.48, d*0.48]].forEach(([cx, cz]) => {
-        addMesh(lvl, new THREE.BoxGeometry(0.45, slabH, 0.45), bronzeMetalMat, cx, 0, cz, false, false);
+        addMesh(lvl, new THREE.BoxGeometry(0.46, slabH, 0.46), bronzeRibMat, cx, 0, cz, false, false);
       });
 
-      // Copper-tinted glass curtain-wall facade wrapper (slides/scales in AFTER concrete floor!)
-      const glassShell = addMesh(lvl, makeRoundedBox(w + 0.08, slabH - 0.12, d + 0.08, 0.14, 1), mercuryGlassMat, 0, 0, 0, true, true);
-      const bandTrim = addMesh(lvl, new THREE.BoxGeometry(w + 0.32, 0.28, d + 0.32), bronzeMetalMat, 0, slabH * 0.5 - 0.14, 0, false, false);
+      // Smooth reflective copper glass tier + real 3D vertical/horizontal metallic ribs!
+      const glassGroup = new THREE.Group();
+      addMesh(glassGroup, makeRoundedBox(w + 0.06, slabH - 0.16, d + 0.06, 0.12, 1), mercuryGlassMat, 0, 0, 0, true, true);
+      // Generous wide-spaced real mullions (never sub-pixel -> ZERO moiré!)
+      addCurtainMullionsBox(glassGroup, w + 0.08, slabH - 0.16, d + 0.08, copperRibMat, 4, 0, 0.24, 0.14, 0);
+      // Subtle recessed warm interior ceiling glow band on alternate inhabited tiers
+      if (i % 3 === 1 || i === 12) {
+        const emBand = new THREE.Mesh(new THREE.BoxGeometry(w + 0.10, 0.22, d + 0.10), warmStripMat);
+        emBand.position.set(0, slabH * 0.22, 0);
+        glassGroup.add(emBand);
+      }
+      lvl.add(glassGroup);
 
-      lvl.userData = { glassShell, bandTrim, slab, idx: i };
+      const bandTrim = addMesh(lvl, new THREE.BoxGeometry(w + 0.44, 0.32, d + 0.44), bronzeRibMat, 0, slabH * 0.5 - 0.14, 0, false, false);
+      lvl.userData = { glassShell: glassGroup, bandTrim, slab, idx: i };
       heroGroup.add(lvl);
       buildLevels.push(lvl);
     }
 
-    // Blue-grey ACS Climbing Formwork Protective Shroud wrapping top active pouring floor!
+    // Blue-grey ACS climbing formwork protective shroud
     const formwork = new THREE.Mesh(
-      new THREE.BoxGeometry(13.8, 5.2, 10.8),
-      new THREE.MeshStandardMaterial({ color: 0x3b6896, roughness: 0.72, metalness: 0.15, transparent: true, opacity: 0.78 })
+      new THREE.BoxGeometry(13.9, 5.2, 10.9),
+      new THREE.MeshStandardMaterial({ color: 0x3b6896, roughness: 0.58, metalness: 0.28, transparent: true, opacity: 0.80 })
     );
     formwork.position.set(0, 12, 0);
     heroGroup.add(formwork);
 
-    // Orange exterior construction elevator hoist riding up/down side rail!
-    const hoistRail = addMesh(heroGroup, new THREE.BoxGeometry(0.32, 58, 0.32), bronzeMetalMat, -7.0, 29, 0.4, false, false);
-    const hoistCab = addMesh(heroGroup, makeRoundedBox(1.5, 2.4, 1.8, 0.08, 1), new THREE.MeshStandardMaterial({ color: 0xd96e2a, roughness: 0.52, metalness: 0.35 }), -7.65, 16, 0.4, false, false);
+    // Orange exterior construction elevator hoist
+    const hoistRail = addMesh(heroGroup, new THREE.BoxGeometry(0.34, 58, 0.34), bronzeRibMat, -7.1, 29, 0.4, false, false);
+    const hoistCab  = addMesh(heroGroup, makeRoundedBox(1.5, 2.4, 1.8, 0.08, 1), new THREE.MeshStandardMaterial({ color: 0xe07026, roughness: 0.42, metalness: 0.45 }), -7.75, 16, 0.4, false, false);
 
-    // Slanted iconic stepped Mercury City crown + LED media band (snaps in at end of construction!)
+    // Stepped copper crown + clean LED media halo + beacons
     const crownGroup = new THREE.Group();
-    addMesh(crownGroup, makeRoundedBox(10.0, 0.55, 8.0, 0.10, 2), champagneTrimMat, 0, totalLevels * slabH + 0.3, 0, false, false);
-    addMesh(crownGroup, makeRoundedBox(9.8, 1.8, 7.8, 0.12, 1), new THREE.MeshBasicMaterial({ color: 0xffd796 }), 0, totalLevels * slabH - 1.2, 0, false, false);
+    addMesh(crownGroup, makeRoundedBox(10.2, 0.62, 8.2, 0.10, 2), copperRibMat, 0, totalLevels * slabH + 0.32, 0, false, false);
+    addMesh(crownGroup, makeRoundedBox(9.9, 1.65, 7.9, 0.12, 1), warmStripMat, 0, totalLevels * slabH - 1.15, 0, false, false);
     [-3.6, 3.6].forEach(bx => {
-      addMesh(crownGroup, new THREE.CylinderGeometry(0.06, 0.08, 1.6, 8), bronzeMetalMat, bx, totalLevels * slabH + 1.2, 2.4, false, false);
-      addMesh(crownGroup, new THREE.SphereGeometry(0.20, 10, 10), beaconMat, bx, totalLevels * slabH + 2.0, 2.4, false, false);
+      addMesh(crownGroup, new THREE.CylinderGeometry(0.07, 0.09, 1.8, 8), bronzeRibMat, bx, totalLevels * slabH + 1.3, 2.4, false, false);
+      addMesh(crownGroup, new THREE.SphereGeometry(0.22, 10, 10), beaconMat, bx, totalLevels * slabH + 2.2, 2.4, false, false);
     });
     heroGroup.add(crownGroup);
 
-    // 4 click-selectable floor bands (aligned straight onto completed Mercury Tower!)
+    // 4 click-ONLY selectable floor bands + smooth analytic glow planes (no CanvasTexture!)
     const floorBands = {}; const rayTargets = [];
     FLOOR_TIERS.forEach(ft => {
       const localY = ft.y - heroGroup.position.y;
-      const w = localY > 50 ? 10.15 : (localY > 36 ? 12.0 : 13.65);
-      const d = localY > 50 ? 7.95  : (localY > 36 ? 9.4  : 10.65);
-      const glowMat = new THREE.MeshStandardMaterial({ color: 0xffd796, emissive: 0xffa642, emissiveIntensity: 0, roughness: 0.18, metalness: 0.15, transparent: true, opacity: 0 });
-      const band = new THREE.Mesh(makeRoundedBox(w, 2.45, d, 0.12, 2), glowMat);
+      const w = localY > 50 ? 10.3 : (localY > 36 ? 12.1 : 13.8);
+      const d = localY > 50 ? 8.1  : (localY > 36 ? 9.5  : 10.8);
+      const glowMat = new THREE.MeshStandardMaterial({ color: 0xffd796, emissive: 0xffaa44, emissiveIntensity: 0, roughness: 0.16, metalness: 0.15, transparent: true, opacity: 0 });
+      const band = new THREE.Mesh(makeRoundedBox(w, 2.55, d, 0.12, 2), glowMat);
       band.position.set(0, localY, 0); band.userData = { tierId: ft.id };
       heroGroup.add(band); rayTargets.push(band);
-      const spMat = new THREE.SpriteMaterial({ map: tex.glow, color: 0xffbf70, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
-      const sp = new THREE.Sprite(spMat); sp.position.set(0, localY, 6.4); sp.scale.set(22, 8.2, 1); heroGroup.add(sp);
-      const rimMat = new THREE.MeshBasicMaterial({ color: 0xffe4b2, transparent: true, opacity: 0 });
-      heroGroup.add(addMesh(heroGroup, new THREE.BoxGeometry(w + 0.30, 0.12, d + 0.30), rimMat, 0, localY + 1.26, 0, false, false));
-      heroGroup.add(addMesh(heroGroup, new THREE.BoxGeometry(w + 0.30, 0.12, d + 0.30), rimMat, 0, localY - 1.26, 0, false, false));
-      floorBands[ft.id] = { band, glowMat, sp, spMat, rimMat, localY, worldY: ft.y, cur: 0, rimCur: 0 };
+
+      const haloMat = createSoftGlowMaterial(0xffc070);
+      const halo = new THREE.Mesh(new THREE.PlaneGeometry(24, 9), haloMat);
+      halo.position.set(0, localY, 6.2);
+      heroGroup.add(halo);
+
+      const rimMat = new THREE.MeshBasicMaterial({ color: 0xffe8bc, transparent: true, opacity: 0 });
+      heroGroup.add(addMesh(heroGroup, new THREE.BoxGeometry(w + 0.36, 0.14, d + 0.36), rimMat, 0, localY + 1.32, 0, false, false));
+      heroGroup.add(addMesh(heroGroup, new THREE.BoxGeometry(w + 0.36, 0.14, d + 0.36), rimMat, 0, localY - 1.32, 0, false, false));
+      floorBands[ft.id] = { band, glowMat, halo, haloMat, rimMat, localY, worldY: ft.y, cur: 0, rimCur: 0 };
     });
-    const floorLight = new THREE.PointLight(0xffb860, 0, 38, 1.5);
-    floorLight.position.set(0, 36, 9.5); heroGroup.add(floorLight);
+    const floorLight = new THREE.PointLight(0xffb860, 0, 40, 1.5);
+    floorLight.position.set(0, 36, 9.8); heroGroup.add(floorLight);
     cityGroup.add(heroGroup);
 
-    // ===== 3 DETAILED YELLOW LIEBHERR/POTAIN TOWER CRANES =====
-    const craneYellow = new THREE.MeshStandardMaterial({ color: 0xf0b318, metalness: 0.42, roughness: 0.36, envMapIntensity: 1.2 });
-    const craneDark   = new THREE.MeshStandardMaterial({ color: 0x26282e, metalness: 0.72, roughness: 0.42 });
-    const craneConc   = new THREE.MeshStandardMaterial({ color: 0x909296, roughness: 0.88 });
-    const craneCabGl  = new THREE.MeshPhysicalMaterial({ color: 0x96b8d4, metalness: 0.3, roughness: 0.12, clearcoat: 1.0, transparent: true, opacity: 0.72 });
+    // ===== 3 ANIMATED YELLOW LIEBHERR/POTAIN TOWER CRANES =====
+    const craneYellow = new THREE.MeshStandardMaterial({ color: 0xf2b418, metalness: 0.45, roughness: 0.30, envMapIntensity: 1.3 });
+    const craneConc   = new THREE.MeshStandardMaterial({ color: 0x9ca0a6, roughness: 0.85 });
+    const craneCabGl  = new THREE.MeshPhysicalMaterial({ color: 0x9dc6e6, metalness: 0.35, roughness: 0.08, clearcoat: 1.0, transparent: true, opacity: 0.72 });
     const cranes = [
-      buildYellowTowerCrane(74, 24,  9.2, -26.2,  2.3, craneYellow, craneDark, craneConc, craneCabGl, beaconMat),
-      buildYellowTowerCrane(66, 20, -9.8, -36.5, -0.7, craneYellow, craneDark, craneConc, craneCabGl, beaconMat),
-      buildYellowTowerCrane(58, 18,  2.0, -42.5,  1.2, craneYellow, craneDark, craneConc, craneCabGl, beaconMat)
+      buildYellowTowerCrane(74, 24,  9.4, -26.2,  2.3, craneYellow, darkMetalMat, craneConc, craneCabGl, beaconMat),
+      buildYellowTowerCrane(66, 20, -9.9, -36.5, -0.7, craneYellow, darkMetalMat, craneConc, craneCabGl, beaconMat),
+      buildYellowTowerCrane(58, 18,  2.2, -42.8,  1.2, craneYellow, darkMetalMat, craneConc, craneCabGl, beaconMat)
     ];
     cranes.forEach(c => cityGroup.add(c.root));
 
-    // ===== GROUND, CURVING MOSKVA RIVER, GREENERY, AFIMALL DOME, TRAFFIC & DETAILED MOSCOW-CITY! =====
+    // ===== INFINITE HORIZON URBAN BASE (ZERO grey void / ZERO clipped edges!) =====
     const groundMat = new THREE.MeshStandardMaterial({
-      map: tex.cityGround, emissive: 0xffb36c, emissiveMap: tex.cityGround, emissiveIntensity: 0.32,
-      color: 0x20262e, roughness: 0.92, metalness: 0.08
+      color: 0xb0b8c2, roughness: 0.86, metalness: 0.06, envMapIntensity: 0.65
     });
-    const groundPlane = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), groundMat);
-    groundPlane.rotation.x = -Math.PI * 0.5; groundPlane.position.set(0, -24, -22); cityGroup.add(groundPlane);
+    const groundPlane = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), groundMat);
+    groundPlane.rotation.x = -Math.PI * 0.5;
+    groundPlane.position.set(0, -24, 0);
+    groundPlane.receiveShadow = true;
+    cityGroup.add(groundPlane);
 
-    // Group for urban ground elements that shift logically with chosen floor (12/18/28/42)
     const groundGroup = new THREE.Group();
     cityGroup.add(groundGroup);
 
-    // 1. Curving Moskva River bend wrapped in granite embankments!
+    // 1. Curving reflective Moskva River + smooth granite embankments + cruise boat
     const riverShape = new THREE.Shape();
-    riverShape.moveTo(-140, -14);
-    riverShape.bezierCurveTo(-65, -24, -20, -20, 18, -8);
-    riverShape.bezierCurveTo(55, 4, 95, -6, 145, -22);
-    riverShape.lineTo(145, 4);
+    riverShape.moveTo(-180, -14);
+    riverShape.bezierCurveTo(-75, -24, -20, -20, 18, -8);
+    riverShape.bezierCurveTo(55, 4, 95, -6, 185, -22);
+    riverShape.lineTo(185, 4);
     riverShape.bezierCurveTo(95, 22, 55, 30, 18, 16);
-    riverShape.bezierCurveTo(-20, 2, -65, 2, -140, 12);
+    riverShape.bezierCurveTo(-20, 2, -75, 2, -180, 12);
     riverShape.closePath();
 
     const riverMat = new THREE.MeshPhysicalMaterial({
-      color: 0x162638, metalness: 0.38, roughness: 0.09,
-      clearcoat: 1.0, clearcoatRoughness: 0.06, envMapIntensity: 2.0
+      color: 0x3b6e94, metalness: 0.35, roughness: 0.05,
+      ior: 1.33, reflectivity: 1.0, clearcoat: 1.0, clearcoatRoughness: 0.03,
+      envMapIntensity: 2.30
     });
-    const riverGeo = new THREE.ShapeGeometry(riverShape, 36);
-    const river = new THREE.Mesh(riverGeo, riverMat);
+    const river = new THREE.Mesh(new THREE.ShapeGeometry(riverShape, 40), riverMat);
     river.rotation.x = -Math.PI * 0.5;
     river.position.set(0, -23.42, -6);
     groundGroup.add(river);
 
-    // Raised granite embankment retaining walls framing both sides of the river bend
-    const graniteMat = new THREE.MeshStandardMaterial({ color: 0x4b4a4e, roughness: 0.80, metalness: 0.12 });
-    const embRim = new THREE.Mesh(new THREE.ExtrudeGeometry(riverShape, { depth: 0.65, bevelEnabled: false, curveSegments: 28 }), graniteMat);
+    const graniteMat = new THREE.MeshStandardMaterial({ color: 0x6f737a, roughness: 0.72, metalness: 0.14 });
+    const embRim = new THREE.Mesh(new THREE.ExtrudeGeometry(riverShape, { depth: 0.65, bevelEnabled: false, curveSegments: 32 }), graniteMat);
     embRim.rotation.x = -Math.PI * 0.5;
     embRim.position.set(0, -24.15, -6);
     embRim.scale.set(1.02, 1.12, 1.0);
     groundGroup.add(embRim);
 
-    // Warm promenade streetlamp dots following both banks of the river bend
-    const embGlow = new THREE.MeshBasicMaterial({ color: 0xffd292 });
-    for (let i = -58; i <= 58; i += 4.5) {
+    const embGlow = new THREE.MeshBasicMaterial({ color: 0xffe0aa });
+    for (let i = -64; i <= 64; i += 6.0) {
       const rz = -1 + Math.sin(i * 0.03) * 5.0 - i * 0.10;
-      addMesh(groundGroup, new THREE.BoxGeometry(0.45, 0.28, 0.45), embGlow, i, -23.22, rz - 11.2, false, false);
-      addMesh(groundGroup, new THREE.BoxGeometry(0.45, 0.28, 0.45), embGlow, i, -23.22, rz + 11.2, false, false);
+      addMesh(groundGroup, new THREE.BoxGeometry(0.45, 0.30, 0.45), embGlow, i, -23.22, rz - 11.2, false, false);
+      addMesh(groundGroup, new THREE.BoxGeometry(0.45, 0.30, 0.45), embGlow, i, -23.22, rz + 11.2, false, false);
     }
 
-    // Animated glowing Moskva River cruise boat gliding steadily along the bend!
     const boatGroup = new THREE.Group();
-    addMesh(boatGroup, makeRoundedBox(6.8, 0.9, 2.0, 0.35, 1), new THREE.MeshStandardMaterial({ color: 0xe6e8ec, roughness: 0.4 }), 0, 0.45, 0, false, false);
-    addMesh(boatGroup, makeRoundedBox(4.8, 0.75, 1.6, 0.15, 1), new THREE.MeshBasicMaterial({ color: 0xffdfa8 }), 0, 1.05, 0, false, false);
-    addMesh(boatGroup, new THREE.BoxGeometry(5.1, 0.18, 1.85), new THREE.MeshStandardMaterial({ color: 0x222a36, roughness: 0.5 }), 0, 1.48, 0, false, false);
+    addMesh(boatGroup, makeRoundedBox(6.8, 0.9, 2.0, 0.35, 1), new THREE.MeshStandardMaterial({ color: 0xf0f2f5, roughness: 0.32 }), 0, 0.45, 0, false, false);
+    addMesh(boatGroup, makeRoundedBox(4.8, 0.75, 1.6, 0.15, 1), warmStripMat, 0, 1.05, 0, false, false);
+    addMesh(boatGroup, new THREE.BoxGeometry(5.1, 0.18, 1.85), darkMetalMat, 0, 1.48, 0, false, false);
     groundGroup.add(boatGroup);
 
-    // 2. Landscaped Parks, Lawns & 160+ Instanced 3D Dusk Trees (Taras Shevchenko bank + Presnya plaza!)
-    const parkMat = new THREE.MeshStandardMaterial({ color: 0x203224, roughness: 0.96, metalness: 0.0 });
-    const plazaMat = new THREE.MeshStandardMaterial({ color: 0x3b3d44, roughness: 0.85, metalness: 0.08 });
-    // South Shevchenko riverbank park strip (cleanly beside water!)
-    const southPark = new THREE.Mesh(new THREE.BoxGeometry(116, 0.35, 13), parkMat);
+    // 2. Smooth Matte Parks (NO noisy grass texture!) + 180+ Instanced 3D Trees
+    const parkMat = new THREE.MeshStandardMaterial({ color: 0x568058, roughness: 0.92, metalness: 0.0 });
+    const plazaMat = new THREE.MeshStandardMaterial({ color: 0x9aa0aa, roughness: 0.78, metalness: 0.08 });
+    const southPark = new THREE.Mesh(new THREE.BoxGeometry(140, 0.35, 13), parkMat);
     southPark.position.set(-2, -23.80, 17.5); southPark.rotation.y = -0.08; groundGroup.add(southPark);
-    // North Krasnopresnenskaya riverside green boulevard
-    const northPark = new THREE.Mesh(new THREE.BoxGeometry(90, 0.35, 8.5), parkMat);
+    const northPark = new THREE.Mesh(new THREE.BoxGeometry(108, 0.35, 8.5), parkMat);
     northPark.position.set(2, -23.80, -18.5); northPark.rotation.y = -0.06; groundGroup.add(northPark);
-    // West Krasnogvardeysky park grove
-    const westPark = new THREE.Mesh(new THREE.BoxGeometry(28, 0.35, 36), parkMat);
-    westPark.position.set(-54, -23.80, -36); groundGroup.add(westPark);
-    // Central Moscow-City granite pedestrian podium plaza
-    const cityPlaza = new THREE.Mesh(new THREE.BoxGeometry(82, 0.55, 38), plazaMat);
+    const westPark = new THREE.Mesh(new THREE.BoxGeometry(36, 0.35, 42), parkMat);
+    westPark.position.set(-56, -23.80, -36); groundGroup.add(westPark);
+    const eastPark = new THREE.Mesh(new THREE.BoxGeometry(34, 0.35, 38), parkMat);
+    eastPark.position.set(54, -23.80, -32); groundGroup.add(eastPark);
+    const cityPlaza = new THREE.Mesh(new THREE.BoxGeometry(86, 0.55, 40), plazaMat);
     cityPlaza.position.set(2, -23.75, -40); groundGroup.add(cityPlaza);
 
-    // Batched InstancedMesh trees (ultra-fast 1 draw call for 180+ canopy crowns & trunks!)
     const treeCoords = [];
-    for (let i = 0; i < 68; i++) treeCoords.push([-52 + hash(i * 11.3) * 102, 13.5 + hash(i * 19.7) * 9.5, 0.95 + hash(i * 7.1) * 1.15]);
-    for (let i = 0; i < 42; i++) treeCoords.push([-38 + hash(i * 13.9) * 80, -16.5 - hash(i * 23.1) * 5.2, 0.85 + hash(i * 5.3) * 0.95]);
-    for (let i = 0; i < 44; i++) treeCoords.push([-65 + hash(i * 17.1) * 23, -52 + hash(i * 29.3) * 30, 1.0 + hash(i * 3.7) * 1.3]);
-    for (let i = 0; i < 28; i++) treeCoords.push([42 + hash(i * 7.7) * 26, -54 + hash(i * 31.1) * 40, 0.9 + hash(i * 9.3) * 1.2]);
-    const crownGeo = new THREE.IcosahedronGeometry(1.45, 1);
-    const trunkGeo = new THREE.CylinderGeometry(0.18, 0.28, 2.2, 6);
-    // Make distant greenery, parks & river visible clearly even from elevated aerial shots!
-    const treeCrownMat = new THREE.MeshStandardMaterial({ color: 0x427045, emissive: 0x0f2212, emissiveIntensity: 0.25, roughness: 0.86, metalness: 0.0 });
-    const treeTrunkMat = new THREE.MeshStandardMaterial({ color: 0x3c2e24, roughness: 0.94 });
+    for (let i = 0; i < 68; i++) treeCoords.push([-56 + hash(i * 11.3) * 112, 13.5 + hash(i * 19.7) * 9.5, 0.95 + hash(i * 7.1) * 1.15]);
+    for (let i = 0; i < 42; i++) treeCoords.push([-42 + hash(i * 13.9) * 88, -16.5 - hash(i * 23.1) * 5.2, 0.85 + hash(i * 5.3) * 0.95]);
+    for (let i = 0; i < 44; i++) treeCoords.push([-68 + hash(i * 17.1) * 26, -54 + hash(i * 29.3) * 34, 1.0 + hash(i * 3.7) * 1.3]);
+    for (let i = 0; i < 28; i++) treeCoords.push([42 + hash(i * 7.7) * 28, -50 + hash(i * 31.1) * 36, 0.9 + hash(i * 9.3) * 1.2]);
+    const crownGeo = new THREE.IcosahedronGeometry(1.45, 2);
+    const trunkGeo = new THREE.CylinderGeometry(0.18, 0.28, 2.2, 8);
+    const treeCrownMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82, metalness: 0.0 });
+    const treeTrunkMat = new THREE.MeshStandardMaterial({ color: 0x524034, roughness: 0.92 });
     const crownInst = new THREE.InstancedMesh(crownGeo, treeCrownMat, treeCoords.length);
     const trunkInst = new THREE.InstancedMesh(trunkGeo, treeTrunkMat, treeCoords.length);
     const dummy = new THREE.Object3D();
     const tmpCol = new THREE.Color();
     treeCoords.forEach(([tx, tz, ts], i) => {
       dummy.position.set(tx, -22.8, tz); dummy.scale.setScalar(ts); dummy.updateMatrix(); trunkInst.setMatrixAt(i, dummy.matrix);
-      dummy.position.set(tx, -21.2 + ts * 0.6, tz); dummy.scale.set(ts * (0.9 + hash(i) * 0.35), ts * (0.85 + hash(i + 7) * 0.45), ts * (0.9 + hash(i + 3) * 0.35));
+      dummy.position.set(tx, -21.2 + ts * 0.6, tz);
+      dummy.scale.set(ts * (0.9 + hash(i) * 0.3), ts * (0.85 + hash(i + 7) * 0.4), ts * (0.9 + hash(i + 3) * 0.3));
       dummy.rotation.y = hash(i * 3.3) * Math.PI; dummy.updateMatrix(); crownInst.setMatrixAt(i, dummy.matrix);
-      const tone = 0.78 + hash(i * 5.9) * 0.42;
-      tmpCol.setRGB(0.18 * tone, 0.34 * tone, 0.19 * tone);
+      const tone = 0.80 + hash(i * 5.9) * 0.36;
+      tmpCol.setRGB(0.24 * tone, 0.44 * tone, 0.25 * tone);
       crownInst.setColorAt(i, tmpCol);
     });
     crownInst.instanceMatrix.needsUpdate = true; if (crownInst.instanceColor) crownInst.instanceColor.needsUpdate = true;
     trunkInst.instanceMatrix.needsUpdate = true;
     groundGroup.add(crownInst, trunkInst);
 
-    // 3. Kutuzovsky Prospekt & TTK highway avenues with animated moving car lights!
-    const roadMat = new THREE.MeshStandardMaterial({ color: 0x1e2026, roughness: 0.78, metalness: 0.1 });
-    const kutuzRoad = new THREE.Mesh(new THREE.BoxGeometry(170, 0.25, 7.2), roadMat);
+    // 3. Smooth Asphalt Avenues + Moving Cars
+    const roadMat = new THREE.MeshStandardMaterial({ color: 0x3b4048, roughness: 0.78, metalness: 0.08 });
+    const kutuzRoad = new THREE.Mesh(new THREE.BoxGeometry(240, 0.25, 7.6), roadMat);
     kutuzRoad.position.set(0, -23.78, 25.5); kutuzRoad.rotation.y = 0.06; groundGroup.add(kutuzRoad);
-    const nabRoad = new THREE.Mesh(new THREE.BoxGeometry(165, 0.25, 5.4), roadMat);
+    const nabRoad = new THREE.Mesh(new THREE.BoxGeometry(240, 0.25, 5.8), roadMat);
     nabRoad.position.set(0, -23.78, -26.5); nabRoad.rotation.y = 0.05; groundGroup.add(nabRoad);
 
-    const carGeo = new THREE.BoxGeometry(1.5, 0.32, 0.55);
-    const carWhite = new THREE.MeshBasicMaterial({ color: 0xfff0d4 });
-    const carRed   = new THREE.MeshBasicMaterial({ color: 0xff4c3b });
+    const carGeo = new THREE.BoxGeometry(1.6, 0.34, 0.58);
+    const carWhite = new THREE.MeshBasicMaterial({ color: 0xfff4de });
+    const carRed   = new THREE.MeshBasicMaterial({ color: 0xff5a48 });
     const cars = [];
     for (let i = 0; i < 28; i++) {
       const onKutuz = i < 16;
       const dir = i % 2 === 0 ? 1 : -1;
       const m = new THREE.Mesh(carGeo, dir > 0 ? carWhite : carRed);
-      m.position.set(-70 + hash(i * 17.3) * 140, -23.42, (onKutuz ? 25.5 : -26.5) + dir * 1.6);
+      m.position.set(-76 + hash(i * 17.3) * 152, -23.42, (onKutuz ? 25.5 : -26.5) + dir * 1.6);
       groundGroup.add(m);
       cars.push({ mesh: m, dir, speed: 12 + hash(i * 9.1) * 10, baseZ: onKutuz ? 25.5 : -26.5, slope: onKutuz ? 0.06 : 0.05, lane: dir * 1.6, x: m.position.x });
     }
 
-    // 4. Dense Surrounding Moscow Residential / Stalinist Urban Blocks (Kutuzovsky & Presnya!)
+    // 4. Clean Architectural Midground Residential Blocks (smooth matte stone + real horizontal floor bands!)
     const blockMats = [
-      new THREE.MeshStandardMaterial({ map: tex.okoGlass, emissive: 0xffcb8c, emissiveMap: tex.okoEm, emissiveIntensity: 0.38, color: 0x9b8a7e, roughness: 0.68 }), // warm Stalinist buff
-      new THREE.MeshStandardMaterial({ map: tex.fedGlass, emissive: 0xffd2a0, emissiveMap: tex.fedEm, emissiveIntensity: 0.36, color: 0x6f7480, roughness: 0.72 }), // modern slate grey
-      new THREE.MeshStandardMaterial({ map: tex.okoGlass, emissive: 0xffc684, emissiveMap: tex.okoEm, emissiveIntensity: 0.35, color: 0x826c62, roughness: 0.74 })  // terracotta residential
+      new THREE.MeshStandardMaterial({ color: 0xbcb3a9, roughness: 0.72, metalness: 0.08 }),
+      new THREE.MeshStandardMaterial({ color: 0x9aa4b2, roughness: 0.68, metalness: 0.14 }),
+      new THREE.MeshStandardMaterial({ color: 0xb39f96, roughness: 0.74, metalness: 0.06 })
     ];
-    for (let i = 0; i < 46; i++) {
-      const zone = i < 22 ? 'south' : (i < 34 ? 'east' : 'west');
-      let bx, bz, bw, bd, bh;
-      if (zone === 'south') { bx = -66 + hash(i * 11.7) * 132; bz = 34 + hash(i * 23.3) * 32; }
-      else if (zone === 'east') { bx = 44 + hash(i * 13.1) * 42; bz = -58 + hash(i * 29.7) * 76; }
-      else { bx = -84 + hash(i * 17.9) * 36; bz = -56 + hash(i * 31.3) * 76; }
-      bw = 6.0 + hash(i * 5.7) * 8.5; bd = 5.5 + hash(i * 8.9) * 7.5; bh = 6.5 + hash(i * 3.1) * 15.0;
+    const bandGlassDark = new THREE.MeshStandardMaterial({ color: 0x455870, metalness: 0.78, roughness: 0.14, envMapIntensity: 1.5 });
+    for (let i = 0; i < 48; i++) {
+      const zone = i < 22 ? 'south' : (i < 35 ? 'east' : 'west');
+      let bx, bz;
+      if (zone === 'south') { bx = -74 + hash(i * 11.7) * 148; bz = 34 + hash(i * 23.3) * 38; }
+      else if (zone === 'east') { bx = 46 + hash(i * 13.1) * 48; bz = -62 + hash(i * 29.7) * 84; }
+      else { bx = -90 + hash(i * 17.9) * 40; bz = -62 + hash(i * 31.3) * 84; }
+      const bw = 6.5 + hash(i * 5.7) * 9.0, bd = 6.0 + hash(i * 8.9) * 8.0, bh = 7.0 + hash(i * 3.1) * 15.0;
       addMesh(groundGroup, makeRoundedBox(bw, bh, bd, 0.14, 1), blockMats[i % 3], bx, -24 + bh * 0.5, bz, false, false);
-      // Rooftop penthouse cornice
-      addMesh(groundGroup, new THREE.BoxGeometry(bw + 0.35, 0.45, bd + 0.35), new THREE.MeshStandardMaterial({ color: 0x3b3d44, roughness: 0.8 }), bx, -24 + bh + 0.2, bz, false, false);
+      // Clean horizontal architectural ribbon glazing (2–3 wide bands — zero pixel noise!)
+      const bands = Math.max(2, Math.floor(bh / 5.2));
+      for (let b = 0; b < bands; b++) {
+        addMesh(groundGroup, new THREE.BoxGeometry(bw + 0.14, 0.85, bd + 0.14), bandGlassDark, bx, -24 + (b + 0.65) * (bh / bands), bz, false, false);
+      }
+      addMesh(groundGroup, new THREE.BoxGeometry(bw + 0.45, 0.48, bd + 0.45), graniteMat, bx, -24 + bh + 0.24, bz, false, false);
     }
 
-    // 5. Bagration Bridge (arched steel trusses, piers standing IN the water, glowing glass tube!)
+    // 4b. Infinite Horizon Moscow City Ring (220 clean distant massing blocks fading gently into FogExp2!)
+    const ringGeo = new THREE.BoxGeometry(1, 1, 1);
+    const ringMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.78, metalness: 0.12 });
+    const ringCount = 220;
+    const ringInst = new THREE.InstancedMesh(ringGeo, ringMat, ringCount);
+    for (let i = 0; i < ringCount; i++) {
+      const ang = (i / ringCount) * Math.PI * 2 + hash(i * 4.3) * 0.12;
+      const dist = 95 + hash(i * 19.1) * 320;
+      const rx = Math.cos(ang) * dist;
+      const rz = Math.sin(ang) * dist - 22;
+      const rw = 8 + hash(i * 7.3) * 20;
+      const rd = 8 + hash(i * 11.9) * 18;
+      const rh = 6 + Math.pow(hash(i * 23.7), 1.6) * 34;
+      dummy.position.set(rx, -24 + rh * 0.5, rz);
+      dummy.scale.set(rw, rh, rd);
+      dummy.rotation.y = hash(i * 3.1) * Math.PI * 0.5;
+      dummy.updateMatrix();
+      ringInst.setMatrixAt(i, dummy.matrix);
+      const t = 0.64 + hash(i * 13.3) * 0.24;
+      tmpCol.setRGB(t * 0.94, t * 0.98, t * 1.04);
+      ringInst.setColorAt(i, tmpCol);
+    }
+    ringInst.instanceMatrix.needsUpdate = true; if (ringInst.instanceColor) ringInst.instanceColor.needsUpdate = true;
+    groundGroup.add(ringInst);
+
+    // 5. Bagration Bridge (arched steel trusses, piers standing IN water, smooth glass tube)
     const bridge = new THREE.Group();
     bridge.position.set(-14, -20.5, -9); bridge.rotation.y = 0.08;
-    addMesh(bridge, makeRoundedBox(5.2, 2.2, 30, 0.45, 2), new THREE.MeshPhysicalMaterial({ color: 0xd0d8e4, emissive: 0xffcc88, emissiveIntensity: 0.32, metalness: 0.38, roughness: 0.18, clearcoat: 0.9, transparent: true, opacity: 0.86 }), 0, 0, 0, false, false);
-    addMesh(bridge, new THREE.BoxGeometry(5.6, 0.42, 30.6), champagneTrimMat, 0, -1.15, 0, false, false);
-    addMesh(bridge, new THREE.BoxGeometry(5.6, 0.42, 30.6), champagneTrimMat, 0,  1.15, 0, false, false);
-    [-10, 0, 10].forEach(pz => addMesh(bridge, new THREE.CylinderGeometry(0.95, 1.15, 4.2, 12), graniteMat, 0, -2.5, pz, false, false));
-    for (let bz = -12; bz <= 12; bz += 4) {
-      addMesh(bridge, new THREE.BoxGeometry(5.9, 2.7, 0.28), bronzeMetalMat, 0, 0, bz, false, false);
-    }
+    addMesh(bridge, makeRoundedBox(5.2, 2.2, 30, 0.45, 2), new THREE.MeshPhysicalMaterial({ color: 0xc2d8ec, metalness: 0.35, roughness: 0.08, clearcoat: 1.0, transparent: true, opacity: 0.86, envMapIntensity: 2.0 }), 0, 0, 0, false, false);
+    addMesh(bridge, new THREE.BoxGeometry(5.6, 0.42, 30.6), copperRibMat, 0, -1.15, 0, false, false);
+    addMesh(bridge, new THREE.BoxGeometry(5.6, 0.42, 30.6), copperRibMat, 0,  1.15, 0, false, false);
+    [-10, 0, 10].forEach(pz => addMesh(bridge, new THREE.CylinderGeometry(0.95, 1.15, 4.2, 14), graniteMat, 0, -2.5, pz, false, false));
+    for (let bz = -12; bz <= 12; bz += 4) addMesh(bridge, new THREE.BoxGeometry(5.9, 2.7, 0.30), bronzeRibMat, 0, 0, bz, false, false);
     groundGroup.add(bridge);
 
-    // 6. Central AFIMALL CITY Multi-Tier Podium with Iconic Glowing Geodesic Glass Dome Atrium!
+    // 6. Afimall City Podium + Smooth Geodesic Glass Dome (real metallic arch ribs, zero wireframe!)
     const afimall = new THREE.Group();
     afimall.position.set(-1.5, -23.5, -49.5);
-    addMesh(afimall, makeRoundedBox(36, 7.5, 20, 0.4, 1), new THREE.MeshStandardMaterial({ color: 0x3b404c, metalness: 0.45, roughness: 0.42 }), 0, 3.75, 0, false, false);
-    addMesh(afimall, new THREE.BoxGeometry(36.6, 0.5, 20.6), new THREE.MeshStandardMaterial({ color: 0xc2c6ce, metalness: 0.6, roughness: 0.3 }), 0, 7.5, 0, false, false);
+    addMesh(afimall, makeRoundedBox(36, 7.5, 20, 0.4, 1), new THREE.MeshStandardMaterial({ color: 0x565e6d, metalness: 0.55, roughness: 0.32 }), 0, 3.75, 0, false, false);
+    addMesh(afimall, new THREE.BoxGeometry(36.8, 0.52, 20.8), steelRibMat, 0, 7.5, 0, false, false);
     const domeGlass = new THREE.Mesh(
-      new THREE.SphereGeometry(8.5, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.46),
-      new THREE.MeshPhysicalMaterial({ color: 0x9ec0df, emissive: 0xffd59e, emissiveIntensity: 0.42, metalness: 0.35, roughness: 0.14, clearcoat: 1.0, transparent: true, opacity: 0.88 })
+      new THREE.SphereGeometry(8.5, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.46),
+      new THREE.MeshPhysicalMaterial({ color: 0x9ac6e8, emissive: 0xffd59e, emissiveIntensity: 0.16, metalness: 0.35, roughness: 0.06, clearcoat: 1.0, transparent: true, opacity: 0.90, envMapIntensity: 2.1 })
     );
     domeGlass.position.set(0, 7.0, 0); domeGlass.scale.set(1.55, 0.42, 0.92); afimall.add(domeGlass);
-    const domeWire = new THREE.Mesh(
-      new THREE.SphereGeometry(8.58, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.46),
-      new THREE.MeshBasicMaterial({ color: 0x262b36, wireframe: true })
-    );
-    domeWire.position.set(0, 7.0, 0); domeWire.scale.set(1.55, 0.42, 0.92); afimall.add(domeWire);
+    for (let a = 0; a < 6; a++) {
+      const arch = new THREE.Mesh(new THREE.TorusGeometry(8.55, 0.14, 8, 28, Math.PI), steelRibMat);
+      arch.position.set(0, 7.0, 0); arch.rotation.y = (a / 6) * Math.PI; arch.scale.set(1.55, 0.42, 0.92);
+      afimall.add(arch);
+    }
     groundGroup.add(afimall);
 
-    // 7. HIGH-DETAIL ICONIC MOSCOW-CITY SKYSCRAPERS!
+    // 7. ICONIC MOSCOW-CITY SKYSCRAPERS (ALL clean smooth glass + REAL 3D metallic ribs metalness 0.9, roughness 0.1!)
     const sibGroup = new THREE.Group();
-    const fedMat = new THREE.MeshPhysicalMaterial({ map: tex.fedGlass, emissive: 0xd8e4f2, emissiveMap: tex.fedEm, emissiveIntensity: 0.48, color: 0x8ea9c8, metalness: 0.48, roughness: 0.10, clearcoat: 1.0, clearcoatRoughness: 0.05, envMapIntensity: 1.85 });
-    const evoMat = new THREE.MeshPhysicalMaterial({ map: tex.evoGlass, emissive: 0xffdfba, emissiveMap: tex.evoEm, emissiveIntensity: 0.50, color: 0x99b2cc, metalness: 0.46, roughness: 0.11, clearcoat: 1.0, clearcoatRoughness: 0.06, envMapIntensity: 1.80 });
-    const okoMat = new THREE.MeshPhysicalMaterial({ map: tex.okoGlass, emissive: 0xffd2a0, emissiveMap: tex.okoEm, emissiveIntensity: 0.52, color: 0x6f7f96, metalness: 0.52, roughness: 0.12, clearcoat: 0.95, envMapIntensity: 1.75 });
-    const eurMat = new THREE.MeshPhysicalMaterial({ map: tex.mercuryGlass, emissive: 0xffcf9a, emissiveMap: tex.mercuryEm, emissiveIntensity: 0.45, color: 0x6c5e54, metalness: 0.50, roughness: 0.14, clearcoat: 0.9, envMapIntensity: 1.65 });
-    const stoneTrim = new THREE.MeshStandardMaterial({ color: 0xc2c5ca, metalness: 0.34, roughness: 0.40 });
-    const silverTrim = new THREE.MeshStandardMaterial({ color: 0xd8dce2, metalness: 0.78, roughness: 0.24 });
 
-    // Federation Complex (Vostok 95 floors + Zapad rounded sails + stylobate + sky lounge rims + rooftop masts!)
-    addMesh(sibGroup, makeRoundedBox(24, 6.5, 14, 0.4, 1), stoneTrim, -24, -20.8, -42, false, false);
-    const vEast = addMesh(sibGroup, new THREE.CylinderGeometry(5.4, 6.0, 76, 26), fedMat, -19.5, 14, -40, false, false); vEast.scale.set(1.0, 1.0, 0.72);
-    const vEastRim = addMesh(sibGroup, new THREE.CylinderGeometry(5.55, 5.55, 1.2, 26), silverTrim, -19.5, 51.8, -40, false, false); vEastRim.scale.set(1.0, 1.0, 0.72);
-    addMesh(sibGroup, new THREE.CylinderGeometry(5.7, 5.7, 0.7, 24), new THREE.MeshBasicMaterial({ color: 0xffe4b8 }), -19.5, 48.2, -40, false, false).scale.set(1.0, 1.0, 0.72);
-    const vWest = addMesh(sibGroup, new THREE.CylinderGeometry(4.8, 5.4, 55, 24), fedMat, -29.5, 3.5, -44, false, false); vWest.scale.set(1.0, 1.0, 0.74);
-    addMesh(sibGroup, new THREE.CylinderGeometry(4.95, 4.95, 1.0, 24), silverTrim, -29.5, 31.0, -44, false, false).scale.set(1.0, 1.0, 0.74);
-    // Spire masts + aviation beacons
+    // Federation Vostok & Zapad (sky-blue rounded sails + real horizontal aluminum belt rings + spires!)
+    addMesh(sibGroup, makeRoundedBox(24, 6.5, 14, 0.4, 1), stoneTrimMat, -24, -20.8, -42, false, false);
+    const vEast = addMesh(sibGroup, new THREE.CylinderGeometry(5.4, 6.0, 76, 32), fedGlassMat, -19.5, 14, -40, false, false); vEast.scale.set(1.0, 1.0, 0.72);
+    for (let ry = -16; ry <= 51; ry += 7.4) {
+      addMesh(sibGroup, new THREE.CylinderGeometry(5.58 + (51 - ry) * 0.008, 5.58 + (51 - ry) * 0.008, 0.42, 32), steelRibMat, -19.5, ry, -40, false, false).scale.set(1.0, 1.0, 0.72);
+    }
+    addMesh(sibGroup, new THREE.CylinderGeometry(5.72, 5.72, 0.8, 32), warmStripMat, -19.5, 48.2, -40, false, false).scale.set(1.0, 1.0, 0.72);
+
+    const vWest = addMesh(sibGroup, new THREE.CylinderGeometry(4.8, 5.4, 55, 30), fedGlassMat, -29.5, 3.5, -44, false, false); vWest.scale.set(1.0, 1.0, 0.74);
+    for (let ry = -18; ry <= 30; ry += 7.4) {
+      addMesh(sibGroup, new THREE.CylinderGeometry(4.95 + (30 - ry) * 0.01, 4.95 + (30 - ry) * 0.01, 0.40, 30), steelRibMat, -29.5, ry, -44, false, false).scale.set(1.0, 1.0, 0.74);
+    }
     [-19.5, -29.5].forEach((mx, i) => {
       const mh = i === 0 ? 52.5 : 31.5;
-      addMesh(sibGroup, new THREE.CylinderGeometry(0.10, 0.16, 4.5, 8), silverTrim, mx, mh + 2.2, i === 0 ? -40 : -44, false, false);
-      addMesh(sibGroup, new THREE.SphereGeometry(0.24, 8, 8), beaconMat, mx, mh + 4.5, i === 0 ? -40 : -44, false, false);
+      addMesh(sibGroup, new THREE.CylinderGeometry(0.11, 0.18, 4.8, 8), steelRibMat, mx, mh + 2.4, i === 0 ? -40 : -44, false, false);
+      addMesh(sibGroup, new THREE.SphereGeometry(0.24, 10, 10), beaconMat, mx, mh + 4.8, i === 0 ? -40 : -44, false, false);
     });
 
-    // Evolution Tower (true 90° twisted glass + silver double-helix steel edge ribbons + iconic crown arch!)
+    // Evolution Tower (true 90° twisted smooth glass + silver steel double-helix corner ribs + crown arch!)
     const evo = new THREE.Group(); evo.position.set(18.5, -24, -39);
     for (let i = 0; i < 18; i++) {
-      const seg = addMesh(evo, makeRoundedBox(7.8, 3.0, 7.8, 0.18, 1), evoMat, 0, i * 2.95 + 1.5, 0, false, false);
       const ang = (i / 17) * (Math.PI * 0.5);
+      const seg = addMesh(evo, makeRoundedBox(7.8, 3.05, 7.8, 0.22, 1), evoGlassMat, 0, i * 2.95 + 1.5, 0, false, false);
       seg.rotation.y = ang;
-      // Silver diagonal helical corner ribs wrapping seamlessly around Evolution!
+      if (i % 2 === 0) {
+        const rim = addMesh(evo, new THREE.BoxGeometry(8.1, 0.26, 8.1), steelRibMat, 0, i * 2.95 + 2.95, 0, false, false);
+        rim.rotation.y = ang;
+      }
       [[-4.05, -4.05], [4.05, -4.05], [-4.05, 4.05], [4.05, 4.05]].forEach(([rx, rz]) => {
-        const rib = addMesh(evo, new THREE.BoxGeometry(0.38, 3.15, 0.38), silverTrim,
+        const rib = addMesh(evo, new THREE.BoxGeometry(0.42, 3.18, 0.42), steelRibMat,
           rx * Math.cos(ang) + rz * Math.sin(ang), i * 2.95 + 1.5, -rx * Math.sin(ang) + rz * Math.cos(ang), false, false);
         rib.rotation.y = ang;
       });
     }
-    const evoCrown = addMesh(evo, new THREE.TorusGeometry(4.2, 0.36, 8, 24, Math.PI), silverTrim, 0, 53.5, 0, false, false);
+    const evoCrown = addMesh(evo, new THREE.TorusGeometry(4.2, 0.38, 10, 28, Math.PI), steelRibMat, 0, 53.5, 0, false, false);
     evoCrown.rotation.y = Math.PI * 0.25;
     sibGroup.add(evo);
 
-    // OKO South & North (cut-crystal facets + mechanical belt bands + glowing sky-terrace rim!)
-    const okoS = addMesh(sibGroup, makeRoundedBox(10.5, 68, 8.2, 0.15, 1), okoMat, 31, 10, -35, false, false); okoS.rotation.y = -0.18;
-    [4, 24, 43.2].forEach(by => {
-      const b = addMesh(sibGroup, new THREE.BoxGeometry(10.8, 1.0, 8.5), by > 40 ? new THREE.MeshBasicMaterial({ color: 0xffdfad }) : silverTrim, 31, by, -35, false, false);
-      b.rotation.y = -0.18;
-    });
-    const okoN = addMesh(sibGroup, makeRoundedBox(8.6, 48, 7.6, 0.15, 1), okoMat, 36.5, 0, -45, false, false); okoN.rotation.y = 0.25;
-    addMesh(sibGroup, new THREE.BoxGeometry(8.9, 0.9, 7.9), silverTrim, 36.5, 24.0, -45, false, false).rotation.y = 0.25;
+    // OKO South & North (smooth faceted crystal glass + real 3D steel curtain mullions + glowing sky rim!)
+    const okoSGroup = new THREE.Group(); okoSGroup.position.set(31, 10, -35); okoSGroup.rotation.y = -0.18;
+    addMesh(okoSGroup, makeRoundedBox(10.5, 68, 8.2, 0.16, 1), okoGlassMat, 0, 0, 0, false, false);
+    addCurtainMullionsBox(okoSGroup, 10.5, 68, 8.2, steelRibMat, 4, 9, 0.26, 0.15, 0);
+    addMesh(okoSGroup, new THREE.BoxGeometry(10.9, 0.9, 8.6), warmStripMat, 0, 33.2, 0, false, false);
+    sibGroup.add(okoSGroup);
 
-    // Imperia Tower (curved riverfront elliptical glass + horizontal silver louver bands + stone pilasters!)
-    const imp = addMesh(sibGroup, new THREE.CylinderGeometry(5.6, 5.6, 50, 26), fedMat, -13.5, 1, -26, false, false); imp.scale.set(1.35, 1, 0.65);
-    for (let ly = -16; ly <= 24; ly += 8) {
-      addMesh(sibGroup, new THREE.CylinderGeometry(5.78, 5.78, 0.52, 26), silverTrim, -13.5, ly, -26, false, false).scale.set(1.35, 1, 0.65);
+    const okoNGroup = new THREE.Group(); okoNGroup.position.set(36.5, 0, -45); okoNGroup.rotation.y = 0.25;
+    addMesh(okoNGroup, makeRoundedBox(8.6, 48, 7.6, 0.16, 1), okoGlassMat, 0, 0, 0, false, false);
+    addCurtainMullionsBox(okoNGroup, 8.6, 48, 7.6, steelRibMat, 3, 6, 0.26, 0.14, 0);
+    sibGroup.add(okoNGroup);
+
+    // Imperia Tower (elliptical glass + silver louvers + stone pilasters)
+    const imp = addMesh(sibGroup, new THREE.CylinderGeometry(5.6, 5.6, 50, 32), fedGlassMat, -13.5, 1, -26, false, false); imp.scale.set(1.35, 1, 0.65);
+    for (let ly = -20; ly <= 25; ly += 6.4) {
+      addMesh(sibGroup, new THREE.CylinderGeometry(5.80, 5.80, 0.46, 32), steelRibMat, -13.5, ly, -26, false, false).scale.set(1.35, 1, 0.65);
     }
-    [-5.8, -2.9, 0, 2.9, 5.8].forEach(ox => addMesh(sibGroup, new THREE.BoxGeometry(0.58, 50.6, 0.45), stoneTrim, -13.5 + ox, 1, -22.3, false, false));
+    [-5.8, -2.9, 0, 2.9, 5.8].forEach(ox => addMesh(sibGroup, new THREE.BoxGeometry(0.58, 50.8, 0.48), stoneTrimMat, -13.5 + ox, 1, -22.2, false, false));
 
-    // Eurasia Tower (stepped bronze-slate skyscraper!) & Naberezhnaya Tower C
-    addMesh(sibGroup, makeRoundedBox(9.2, 62, 8.0, 0.16, 1), eurMat, 25.5, 7, -50, false, false);
-    addMesh(sibGroup, makeRoundedBox(7.2, 12, 6.4, 0.14, 1), eurMat, 25.5, 43, -50, false, false);
-    addMesh(sibGroup, new THREE.BoxGeometry(0.32, 62, 0.32), new THREE.MeshBasicMaterial({ color: 0xffd296 }), 21.0, 7, -46.0, false, false);
-    addMesh(sibGroup, makeRoundedBox(8.6, 56, 7.6, 0.20, 1), okoMat, -3.5, 4, -56, false, false);
-    addMesh(sibGroup, makeRoundedBox(6.8, 12, 6.0, 0.16, 1), okoMat, -3.5, 36, -56, false, false);
+    // Eurasia Tower & Naberezhnaya Tower C (smooth glass + real 3D bronze/steel mullions!)
+    const eurG = new THREE.Group(); eurG.position.set(25.5, 7, -50);
+    addMesh(eurG, makeRoundedBox(9.2, 62, 8.0, 0.16, 1), eurGlassMat, 0, 0, 0, false, false);
+    addCurtainMullionsBox(eurG, 9.2, 62, 8.0, copperRibMat, 3, 8, 0.26, 0.14, 0);
+    addMesh(eurG, makeRoundedBox(7.2, 12, 6.4, 0.14, 1), eurGlassMat, 0, 36, 0, false, false);
+    addMesh(eurG, new THREE.BoxGeometry(0.32, 62, 0.32), warmStripMat, -4.5, 0, 4.0, false, false);
+    sibGroup.add(eurG);
 
-    // Distant skyline flanks completing panoramic horizon view
-    [[-42, -56, 11, 46, 9, okoMat], [-11, -64, 10, 44, 8.5, fedMat], [12, -62, 9, 46, 8, okoMat], [42, -58, 12, 52, 9, evoMat], [-35, -18, 8.5, 42, 7.5, okoMat], [-39, -32, 9.5, 52, 8.2, fedMat], [24, -14, 8.5, 24, 7.5, okoMat], [-25, -12, 7.2, 22, 6.5, evoMat]].forEach(([x, z, w, h, d, m]) => {
-      addMesh(sibGroup, makeRoundedBox(w, h, d, 0.22, 1), m, x, -24 + h * 0.5, z, false, false);
+    const nabG = new THREE.Group(); nabG.position.set(-3.5, 4, -56);
+    addMesh(nabG, makeRoundedBox(8.6, 56, 7.6, 0.20, 1), okoGlassMat, 0, 0, 0, false, false);
+    addCurtainMullionsBox(nabG, 8.6, 56, 7.6, steelRibMat, 3, 7, 0.24, 0.14, 0);
+    addMesh(nabG, makeRoundedBox(6.8, 12, 6.0, 0.16, 1), okoGlassMat, 0, 32, 0, false, false);
+    sibGroup.add(nabG);
+
+    // Flank smooth architectural towers completing Moscow-City panorama
+    [
+      [-42, -56, 11, 46, 9, okoGlassMat], [-11, -64, 10, 44, 8.5, fedGlassMat],
+      [12, -62, 9, 46, 8, okoGlassMat], [42, -58, 12, 52, 9, evoGlassMat],
+      [-35, -18, 8.5, 42, 7.5, okoGlassMat], [-39, -32, 9.5, 52, 8.2, fedGlassMat],
+      [24, -14, 8.5, 24, 7.5, okoGlassMat], [-25, -12, 7.2, 22, 6.5, evoGlassMat]
+    ].forEach(([x, z, w, h, d, m]) => {
+      const g = new THREE.Group(); g.position.set(x, -24 + h * 0.5, z);
+      addMesh(g, makeRoundedBox(w, h, d, 0.20, 1), m, 0, 0, 0, false, false);
+      addCurtainMullionsBox(g, w, h, d, steelRibMat, 0, Math.max(4, Math.round(h / 7.5)), 0.28, 0.14, 0);
+      sibGroup.add(g);
     });
 
     groundGroup.add(sibGroup);
     scene.add(cityGroup);
 
     return {
-      cityGroup, heroGroup, groundGroup, sibGroup, groundPlane, river, bridge, boatGroup, cars,
+      cityGroup, heroGroup, groundGroup, sibGroup, groundPlane, groundMat, river, bridge, boatGroup, cars,
       coreMesh, buildLevels, formwork, hoistCab, hoistRail, crownGroup,
       floorBands, rayTargets, floorLight, beaconMat, cranes,
-      mercuryGlassMat, bronzeMetalMat, champagneTrimMat, slabH, totalLevels
+      mercuryGlassMat, bronzeMetalMat: bronzeRibMat, champagneTrimMat: copperRibMat, steelRibMat, slabH, totalLevels
     };
   }
 
   function buildPottedPlant(parent, x, z, scale = 1, potMat) {
     const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(scale);
-    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x3b3835, roughness: 0.88 });
-    const leafMat1 = new THREE.MeshStandardMaterial({ color: 0x3f4c3d, roughness: 0.68 });
-    const leafMat2 = new THREE.MeshStandardMaterial({ color: 0x2c362a, roughness: 0.74 });
-    addMesh(g, new THREE.CylinderGeometry(0.24, 0.18, 0.44, 18), potMat, 0, 0.22, 0);
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x3b3835, roughness: 0.86 });
+    const leafMat1 = new THREE.MeshStandardMaterial({ color: 0x3e523d, roughness: 0.68 });
+    const leafMat2 = new THREE.MeshStandardMaterial({ color: 0x2b3b29, roughness: 0.74 });
+    addMesh(g, new THREE.CylinderGeometry(0.24, 0.18, 0.44, 20), potMat, 0, 0.22, 0);
     addMesh(g, new THREE.CylinderGeometry(0.028, 0.045, 0.94, 12), trunkMat, 0, 0.88, 0);
     [[0, 1.48, 0, 0.30, leafMat1], [0.16, 1.32, 0.12, 0.22, leafMat2], [-0.17, 1.36, -0.09, 0.24, leafMat1], [0.06, 1.66, -0.11, 0.20, leafMat2], [-0.10, 1.56, 0.14, 0.18, leafMat1]].forEach(([px, py, pz, r, m]) => {
       addMesh(g, new THREE.IcosahedronGeometry(r, 2), m, px, py, pz);
@@ -914,73 +820,76 @@ window.HERO_THREE = (() => {
 
   function buildBuilderFigure(x, z, rotY) {
     const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rotY;
-    const suit = new THREE.MeshStandardMaterial({ color: 0x2a2d34, roughness: 0.78 });
-    const skin = new THREE.MeshStandardMaterial({ color: 0xd4ad8f, roughness: 0.70 });
-    const hat  = new THREE.MeshStandardMaterial({ color: 0xededeb, roughness: 0.28 });
-    const vest = new THREE.MeshStandardMaterial({ color: 0xe6a11c, roughness: 0.60 });
-    addMesh(g, new THREE.CapsuleGeometry(0.082, 0.50, 4, 10), suit, -0.11, 0.38, 0);
-    addMesh(g, new THREE.CapsuleGeometry(0.082, 0.50, 4, 10), suit, 0.11, 0.38, 0);
+    const suit = new THREE.MeshStandardMaterial({ color: 0x2a2d34, roughness: 0.76 });
+    const skin = new THREE.MeshStandardMaterial({ color: 0xd4ad8f, roughness: 0.68 });
+    const hat  = new THREE.MeshStandardMaterial({ color: 0xf2f2ef, roughness: 0.26 });
+    const vest = new THREE.MeshStandardMaterial({ color: 0xeea41c, roughness: 0.56 });
+    addMesh(g, new THREE.CapsuleGeometry(0.082, 0.50, 4, 12), suit, -0.11, 0.38, 0);
+    addMesh(g, new THREE.CapsuleGeometry(0.082, 0.50, 4, 12), suit, 0.11, 0.38, 0);
     addMesh(g, makeRoundedBox(0.38, 0.56, 0.24, 0.08, 2), suit, 0, 0.98, 0);
     addMesh(g, makeRoundedBox(0.39, 0.38, 0.25, 0.07, 2), vest, 0, 1.00, 0);
-    const armL = addMesh(g, new THREE.CapsuleGeometry(0.055, 0.38, 4, 8), suit, -0.24, 1.08, 0.18); armL.rotation.x = Math.PI * 0.36;
-    const armR = addMesh(g, new THREE.CapsuleGeometry(0.055, 0.38, 4, 8), suit, 0.24, 1.08, 0.18); armR.rotation.x = Math.PI * 0.36;
-    addMesh(g, new THREE.SphereGeometry(0.15, 16, 14), skin, 0, 1.44, 0);
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.56), hat);
+    const armL = addMesh(g, new THREE.CapsuleGeometry(0.055, 0.38, 4, 10), suit, -0.24, 1.08, 0.18); armL.rotation.x = Math.PI * 0.36;
+    const armR = addMesh(g, new THREE.CapsuleGeometry(0.055, 0.38, 4, 10), suit, 0.24, 1.08, 0.18); armR.rotation.x = Math.PI * 0.36;
+    addMesh(g, new THREE.SphereGeometry(0.15, 18, 14), skin, 0, 1.44, 0);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.17, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.56), hat);
     dome.position.set(0, 1.48, 0); dome.castShadow = true; g.add(dome);
-    addMesh(g, new THREE.CylinderGeometry(0.185, 0.195, 0.028, 16), hat, 0, 1.47, 0.03);
+    addMesh(g, new THREE.CylinderGeometry(0.185, 0.195, 0.028, 18), hat, 0, 1.47, 0.03);
     return g;
   }
 
-  // ===== APARTMENT: STARTS PURE COLD GREY CONCRETE -> TRANSFORMS INTO CHIC BLACK & WHITE (Ч/Б МОНОХРОМ!) =====
-  function buildApartmentDollhouse(scene, tex, towerMats) {
+  // ===== APARTMENT: RAW SMOOTH CONCRETE BOX -> CHIC BLACK & WHITE (Ч/Б) INTERIOR (ZERO CanvasTexture!) =====
+  function buildApartmentDollhouse(scene, towerMats) {
     const apt = new THREE.Group();
     const W = 11.4, D = 8.4, H = 2.72, WT = 0.22;
 
-    // Attached lower Mercury City Tower shaft right underneath apartment slab!
+    // Attached Mercury City Tower shaft right underneath apartment slab
     const shaftGroup = new THREE.Group();
     const shaftH = 26.0;
     addMesh(shaftGroup, makeRoundedBox(W + 0.9, shaftH, D + 0.9, 0.14, 1), towerMats.mercuryGlassMat, 0, -shaftH * 0.5 - 0.56, 0, false, true);
+    addCurtainMullionsBox(shaftGroup, W + 0.92, shaftH, D + 0.92, towerMats.champagneTrimMat, 4, 6, 0.26, 0.16, -shaftH * 0.5 - 0.56);
     addMesh(shaftGroup, makeRoundedBox(W + 1.38, 0.34, D + 1.38, 0.06, 2), towerMats.champagneTrimMat, 0, -0.48, 0, false, true);
     addMesh(shaftGroup, makeRoundedBox(W + 1.24, 0.26, D + 1.24, 0.05, 1), towerMats.bronzeMetalMat, 0, -0.18, 0, false, true);
-    [[-W*0.5-0.44, -D*0.5-0.44], [W*0.5+0.44, -D*0.5-0.44], [-W*0.5-0.44, D*0.5+0.44], [W*0.5+0.44, D*0.5+0.44], [0, D*0.5+0.44], [-W*0.5-0.44, 0]].forEach(([px, pz]) => {
-      addMesh(shaftGroup, makeRoundedBox(0.32, shaftH + 0.7, 0.32, 0.04, 1), towerMats.bronzeMetalMat, px, -shaftH * 0.5 - 0.25, pz, false, false);
-    });
-    for (let ly = -3.9; ly > -24; ly -= 3.4) addMesh(shaftGroup, makeRoundedBox(W + 1.15, 0.24, D + 1.15, 0.04, 1), towerMats.bronzeMetalMat, 0, ly, 0, false, false);
-    const railGlassMat = new THREE.MeshPhysicalMaterial({ color: 0xd0d8e2, transparent: true, opacity: 0.22, roughness: 0.08, metalness: 0.24, clearcoat: 1.0, envMapIntensity: 1.8 });
+    const railGlassMat = new THREE.MeshPhysicalMaterial({ color: 0xdcebf8, transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0.24, clearcoat: 1.0, envMapIntensity: 2.0 });
     addMesh(shaftGroup, new THREE.BoxGeometry(W + 1.0, 0.06, 0.06), towerMats.bronzeMetalMat, 0, 0.96, D * 0.5 + 0.56, false, false);
     shaftGroup.add(addMesh(shaftGroup, new THREE.BoxGeometry(W + 0.9, 0.94, 0.03), railGlassMat, 0, 0.48, D * 0.5 + 0.56, false, false));
     addMesh(shaftGroup, new THREE.BoxGeometry(0.06, 0.06, D + 1.0), towerMats.bronzeMetalMat, W * 0.5 + 0.56, 0.96, 0, false, false);
     shaftGroup.add(addMesh(shaftGroup, new THREE.BoxGeometry(0.03, 0.94, D + 0.9), railGlassMat, W * 0.5 + 0.56, 0.48, 0, false, false));
     apt.add(shaftGroup);
 
-    // ===== PURE BLACK & WHITE (Ч/Б МОНОХРОМ!) + RAW GREY CONCRETE PBR MATERIALS =====
-    const floorMat = new THREE.MeshStandardMaterial({ map: tex.concrete, normalMap: tex.concreteNormal, normalScale: new THREE.Vector2(0.75, 0.75), color: 0x8b8e93, roughness: 0.88, metalness: 0.03 });
-    const bathFloorMat = new THREE.MeshStandardMaterial({ map: tex.concrete, normalMap: tex.concreteNormal, normalScale: new THREE.Vector2(0.60, 0.60), color: 0x909398, roughness: 0.80, metalness: 0.04 });
-    const wallMainMat = new THREE.MeshStandardMaterial({ map: tex.concrete, normalMap: tex.concreteNormal, normalScale: new THREE.Vector2(0.45, 0.45), color: 0x909398, roughness: 0.90 });
-    const wallCapMat = new THREE.MeshStandardMaterial({ color: 0x16171a, roughness: 0.62, metalness: 0.25 });
-    const slabEdgeMat = new THREE.MeshStandardMaterial({ color: 0xd0d2d6, roughness: 0.72 });
+    // ===== CLEAN, SMOOTH, HIGH-CONTRAST BLACK & WHITE PBR MATERIALS =====
+    const floorMat      = new THREE.MeshStandardMaterial({ color: 0x8b8f96, roughness: 0.88, metalness: 0.04, envMapIntensity: 0.7 });
+    const bathFloorMat  = new THREE.MeshStandardMaterial({ color: 0x92969c, roughness: 0.82, metalness: 0.04, envMapIntensity: 0.8 });
+    const wallMainMat   = new THREE.MeshStandardMaterial({ color: 0x92969d, roughness: 0.90, metalness: 0.02 });
+    const wallCapMat    = new THREE.MeshStandardMaterial({ color: 0x16171a, roughness: 0.52, metalness: 0.35 });
+    const slabEdgeMat   = new THREE.MeshStandardMaterial({ color: 0xd8dade, roughness: 0.58 });
 
-    // Chic monochrome palette (pure matte white + obsidian matte black + Statuario marble + neutral 4000K LEDs!)
-    const whiteMatteMat = new THREE.MeshStandardMaterial({ color: 0xf4f4f2, roughness: 0.36, metalness: 0.04, envMapIntensity: 0.95 });
-    const blackMatteMat = new THREE.MeshStandardMaterial({ color: 0x18191d, roughness: 0.38, metalness: 0.14, envMapIntensity: 1.05 });
-    const charcMatteMat = new THREE.MeshStandardMaterial({ color: 0x2f3137, roughness: 0.44, metalness: 0.12 });
-    const statuarioMat  = new THREE.MeshPhysicalMaterial({ map: tex.statuario, roughnessMap: tex.marbleRough, color: 0xf8f8f6, roughness: 0.16, metalness: 0.04, clearcoat: 0.82, clearcoatRoughness: 0.10, envMapIntensity: 1.35 });
-    const whiteBoucle   = new THREE.MeshStandardMaterial({ normalMap: tex.fabricNorm, normalScale: new THREE.Vector2(0.55, 0.55), color: 0xefeff0, roughness: 0.92, envMapIntensity: 0.55 });
-    const greyFabric    = new THREE.MeshStandardMaterial({ normalMap: tex.fabricNorm, normalScale: new THREE.Vector2(0.45, 0.45), color: 0x45484f, roughness: 0.90 });
-    const steelMat      = new THREE.MeshStandardMaterial({ color: 0xbac0c8, metalness: 0.90, roughness: 0.22, envMapIntensity: 1.6 });
-    const blackMetal    = new THREE.MeshStandardMaterial({ color: 0x141518, metalness: 0.82, roughness: 0.26, envMapIntensity: 1.5 });
-    const ledWhiteMat   = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xeef2fa, emissiveIntensity: 0.0, roughness: 0.18 });
-    const darkScreenMat = new THREE.MeshPhysicalMaterial({ color: 0x0e0f12, roughness: 0.12, metalness: 0.6, clearcoat: 1.0, envMapIntensity: 1.5 });
-    const ceramicWhite  = new THREE.MeshPhysicalMaterial({ color: 0xf6f6f4, roughness: 0.14, metalness: 0.04, clearcoat: 0.78, envMapIntensity: 1.2 });
-    const isMobMat      = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
-    const glassMat      = isMobMat
-      ? new THREE.MeshPhysicalMaterial({ color: 0xd8eaf8, transparent: true, opacity: 0.20, roughness: 0.04, metalness: 0.18, clearcoat: 1.0, envMapIntensity: 1.9 })
-      : new THREE.MeshPhysicalMaterial({ color: 0xeaf4ff, transmission: 0.90, ior: 1.5, thickness: 0.06, reflectivity: 1.0, roughness: 0.04, metalness: 0.0, clearcoat: 1.0, clearcoatRoughness: 0.03, envMapIntensity: 1.95 });
-    const sheerWhite    = new THREE.MeshStandardMaterial({ color: 0xf0f1f4, transparent: true, opacity: 0.58, roughness: 0.94, side: THREE.DoubleSide });
+    const whiteMatteMat = new THREE.MeshStandardMaterial({ color: 0xf4f4f2, roughness: 0.34, metalness: 0.04, envMapIntensity: 1.05 });
+    const blackMatteMat = new THREE.MeshStandardMaterial({ color: 0x17181c, roughness: 0.36, metalness: 0.16, envMapIntensity: 1.15 });
+    const charcMatteMat = new THREE.MeshStandardMaterial({ color: 0x2e3138, roughness: 0.44, metalness: 0.14 });
+    const lightStoneMat = new THREE.MeshPhysicalMaterial({ color: 0xf6f6f3, roughness: 0.12, metalness: 0.03, clearcoat: 0.88, clearcoatRoughness: 0.08, envMapIntensity: 1.55 });
+    const whiteBoucle   = new THREE.MeshStandardMaterial({ color: 0xf0f0ee, roughness: 0.90, metalness: 0.0, envMapIntensity: 0.65 });
+    const greyFabric    = new THREE.MeshStandardMaterial({ color: 0x454850, roughness: 0.88, metalness: 0.0 });
+    const graphiteMat   = new THREE.MeshStandardMaterial({ color: 0x3a3e46, metalness: 0.90, roughness: 0.14, envMapIntensity: 1.75 });
+    const steelMat      = new THREE.MeshStandardMaterial({ color: 0xc8cfd8, metalness: 0.90, roughness: 0.12, envMapIntensity: 1.85 });
+    const blackMetal    = new THREE.MeshStandardMaterial({ color: 0x16171b, metalness: 0.86, roughness: 0.20, envMapIntensity: 1.65 });
+    const ledWarmMat    = new THREE.MeshStandardMaterial({ color: 0xfff5e4, emissive: 0xffd29a, emissiveIntensity: 0.0, roughness: 0.18 });
+    const ledWhiteMat   = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xf6f8fc, emissiveIntensity: 0.0, roughness: 0.18 });
+    const darkScreenMat = new THREE.MeshPhysicalMaterial({ color: 0x0e0f13, roughness: 0.08, metalness: 0.72, clearcoat: 1.0, clearcoatRoughness: 0.04, envMapIntensity: 1.9 });
+    const ceramicWhite  = new THREE.MeshPhysicalMaterial({ color: 0xf8f8f6, roughness: 0.12, metalness: 0.04, clearcoat: 0.85, envMapIntensity: 1.3 });
+    const glassMat      = new THREE.MeshPhysicalMaterial({ color: 0xe6f2ff, transparent: true, opacity: 0.18, roughness: 0.04, metalness: 0.22, ior: 1.5, reflectivity: 1.0, clearcoat: 1.0, clearcoatRoughness: 0.03, envMapIntensity: 2.1 });
+    const sheerWhite    = new THREE.MeshStandardMaterial({ color: 0xf4f5f7, transparent: true, opacity: 0.62, roughness: 0.92, side: THREE.DoubleSide });
 
     addMesh(apt, makeRoundedBox(W + 0.92, 0.26, D + 0.92, 0.06, 2), slabEdgeMat, 0, -0.14, 0, false, true);
     addMesh(apt, new THREE.BoxGeometry(W, 0.06, D), floorMat, 0, 0.0, 0, false, true);
     addMesh(apt, new THREE.BoxGeometry(3.25, 0.066, 3.4), bathFloorMat, 4.08, 0.004, -2.5, false, true);
+
+    // Subtle geometric architectural floor stone slab seam grooves (oversized clean slabs, zero moiré!)
+    const floorSeams = new THREE.Group();
+    const seamMat = new THREE.MeshBasicMaterial({ color: 0xd0d2d6, transparent: true, opacity: 0.55 });
+    for (let sx = -4.2; sx <= 4.2; sx += 2.1) addMesh(floorSeams, new THREE.BoxGeometry(0.018, 0.008, D - 0.15), seamMat, sx, 0.034, 0, false, false);
+    for (let sz = -2.8; sz <= 2.8; sz += 2.1) addMesh(floorSeams, new THREE.BoxGeometry(W - 0.15, 0.008, 0.018), seamMat, 0, 0.034, sz, false, false);
+    floorSeams.visible = false;
+    apt.add(floorSeams);
 
     function addWall(w, h, d, x, y, z) {
       addMesh(apt, makeRoundedBox(w, h, d, 0.02, 1), wallMainMat, x, y, z, true, true);
@@ -996,23 +905,23 @@ window.HERO_THREE = (() => {
     addMesh(apt, makeRoundedBox(0.46, H + 0.04, 0.46, 0.04, 1), blackMetal, -W * 0.5, H * 0.5, -D * 0.5);
     addMesh(apt, makeRoundedBox(0.46, H + 0.04, 0.46, 0.04, 1), blackMetal, -W * 0.5, H * 0.5,  D * 0.5);
 
-    // Panoramic corner glass wall + convectors
+    // Panoramic corner glass wall + steel floor convector
     const winGroup = new THREE.Group(), wx = -W * 0.5;
     addMesh(winGroup, new THREE.BoxGeometry(0.10, 0.10, D), blackMetal, wx, 0.05, 0, false, false);
     addMesh(winGroup, new THREE.BoxGeometry(0.10, 0.10, D), blackMetal, wx, H - 0.04, 0, false, false);
     [-4.1, -2.05, 0.0, 2.05, 4.1].forEach(pz => addMesh(winGroup, new THREE.BoxGeometry(0.09, H, 0.09), blackMetal, wx, H * 0.5, pz, false, false));
     const gp = new THREE.Mesh(new THREE.PlaneGeometry(D - 0.1, H - 0.15), glassMat); gp.rotation.y = Math.PI * 0.5; gp.position.set(wx, H * 0.5, 0); winGroup.add(gp);
-    addMesh(winGroup, new THREE.BoxGeometry(0.24, 0.025, D - 0.4), steelMat, wx + 0.22, 0.04, 0, false, true);
+    addMesh(winGroup, new THREE.BoxGeometry(0.24, 0.025, D - 0.4), graphiteMat, wx + 0.22, 0.04, 0, false, true);
     addMesh(winGroup, new THREE.BoxGeometry(3.4, 0.09, 0.09), blackMetal, -W * 0.5 + 1.7, 0.05, D * 0.5, false, false);
     addMesh(winGroup, new THREE.BoxGeometry(3.4, 0.09, 0.09), blackMetal, -W * 0.5 + 1.7, H - 0.04, D * 0.5, false, false);
     addMesh(winGroup, new THREE.BoxGeometry(0.09, H, 0.09), blackMetal, -W * 0.5 + 3.4, H * 0.5, D * 0.5, false, false);
     apt.add(winGroup);
 
-    // ===== STEP 0: PURE GREY CONCRETE CONSTRUCTION BOX & CREW =====
+    // ===== STEP 0: RAW CONCRETE CONSTRUCTION CREW =====
     const buildGroup = new THREE.Group();
-    const toolMat = new THREE.MeshStandardMaterial({ color: 0x24262b, roughness: 0.52 });
-    const yellowCable = new THREE.MeshStandardMaterial({ color: 0xf0b318, roughness: 0.56 });
-    const drywallMat = new THREE.MeshStandardMaterial({ color: 0xd0d2d6, roughness: 0.90 });
+    const toolMat = new THREE.MeshStandardMaterial({ color: 0x24262b, roughness: 0.48 });
+    const yellowCable = new THREE.MeshStandardMaterial({ color: 0xf2b418, roughness: 0.50 });
+    const drywallMat = new THREE.MeshStandardMaterial({ color: 0xd6d8dc, roughness: 0.88 });
     const laserMat = new THREE.MeshBasicMaterial({ color: 0xff3b2c });
 
     const builder1 = buildBuilderFigure(0.55, 0.65, -0.55);
@@ -1030,9 +939,16 @@ window.HERO_THREE = (() => {
     const laserBeam = addMesh(tripod, new THREE.BoxGeometry(5.6, 0.024, 0.024), laserMat, 1.2, 1.30, -3.05, false, false); laserBeam.castShadow = false;
     buildGroup.add(tripod);
 
+    // Drafting blueprint table using clean 3D CAD border strips (no CanvasTexture!)
     const bpTable = new THREE.Group(); bpTable.position.set(-0.2, 0, 2.65); bpTable.rotation.y = 0.22;
     addMesh(bpTable, makeRoundedBox(1.5, 0.05, 0.85, 0.01, 1), drywallMat, 0, 0.78, 0);
-    addMesh(bpTable, new THREE.PlaneGeometry(0.95, 0.62), new THREE.MeshStandardMaterial({ map: tex.blueprint, roughness: 0.85 }), 0, 0.81, 0, false, true).rotation.x = -Math.PI * 0.5;
+    addMesh(bpTable, new THREE.BoxGeometry(0.95, 0.012, 0.62), new THREE.MeshStandardMaterial({ color: 0xf4f3ef, roughness: 0.85 }), 0, 0.812, 0, false, true);
+    const cadBlue = new THREE.MeshBasicMaterial({ color: 0x264b75 });
+    addMesh(bpTable, new THREE.BoxGeometry(0.84, 0.015, 0.018), cadBlue, 0, 0.818, -0.24, false, false);
+    addMesh(bpTable, new THREE.BoxGeometry(0.84, 0.015, 0.018), cadBlue, 0, 0.818,  0.24, false, false);
+    addMesh(bpTable, new THREE.BoxGeometry(0.018, 0.015, 0.48), cadBlue, -0.42, 0.818, 0, false, false);
+    addMesh(bpTable, new THREE.BoxGeometry(0.018, 0.015, 0.48), cadBlue,  0.42, 0.818, 0, false, false);
+    addMesh(bpTable, new THREE.BoxGeometry(0.016, 0.015, 0.48), cadBlue,  0.02, 0.818, 0, false, false);
     [-0.55, 0.55].forEach(tx => addMesh(bpTable, makeRoundedBox(0.08, 0.76, 0.68, 0.01, 1), steelMat, tx, 0.38, 0));
     buildGroup.add(bpTable);
     addMesh(buildGroup, new THREE.TorusGeometry(0.24, 0.028, 8, 22), yellowCable, 2.2, 0.06, 2.8).rotation.x = Math.PI * 0.5;
@@ -1041,105 +957,108 @@ window.HERO_THREE = (() => {
     addMesh(buildGroup, makeRoundedBox(0.08, 1.95, 1.15, 0.01, 1), drywallMat, 5.28, 0.96, 1.3).rotation.z = 0.12;
     apt.add(buildGroup);
 
-    // ===== 7-STEP BLACK & WHITE (Ч/Б МОНОХРОМ) FIT-OUT =====
+    // ===== 7-STEP BLACK & WHITE (Ч/Б) FIT-OUT =====
     const growItems = [];
     function makeGrow(x = 0, z = 0, stepStart = 0.28, dur = 0.14, fromTop = false) {
       const g = new THREE.Group(); g.position.set(x, 0, z); g.userData = { start: stepStart, dur, fromTop }; apt.add(g); growItems.push(g); return g;
     }
 
-    // STEP 2 (0.28–0.42): Pure white walls, black baseboards, door frames, sheer white curtains & matte black TV slats!
+    // STEP 2: White walls, matte black baseboards, door frames, sheer white curtains, black TV slats
     const gTrim = makeGrow(0, 0, 0.28, 0.14);
     addMesh(gTrim, new THREE.BoxGeometry(W - 0.3, 0.09, 0.04), blackMetal, 0, 0.075, -D * 0.5 + 0.13, false, false);
     addMesh(gTrim, new THREE.BoxGeometry(0.04, 0.09, D * 0.5), blackMetal, W * 0.5 - 0.13, 0.075, -D * 0.24, false, false);
     [[-0.5, -0.45], [2.42, -0.45]].forEach(([dx, dz]) => addMesh(gTrim, makeRoundedBox(0.28, 2.24, 0.08, 0.01, 1), blackMetal, dx, 1.14, dz - 0.22));
-    addMesh(gTrim, new THREE.BoxGeometry(0.06, 0.02, 3.3), blackMetal, 2.46, 0.038, -2.5, false, false);
-    [-3.7, 3.65].forEach(cz => { for (let f = 0; f < 4; f++) addMesh(gTrim, new THREE.CylinderGeometry(0.09, 0.11, H - 0.16, 10), sheerWhite, -W * 0.5 + 0.20, H * 0.5, cz + (f - 1.5) * 0.15, false, false).scale.set(0.65, 1, 1); });
+    addMesh(gTrim, new THREE.BoxGeometry(0.06, 0.02, 3.3), graphiteMat, 2.46, 0.038, -2.5, false, false);
+    [-3.7, 3.65].forEach(cz => { for (let f = 0; f < 4; f++) addMesh(gTrim, new THREE.CylinderGeometry(0.09, 0.11, H - 0.16, 12), sheerWhite, -W * 0.5 + 0.20, H * 0.5, cz + (f - 1.5) * 0.15, false, false).scale.set(0.65, 1, 1); });
 
     const gTv = makeGrow(-2.35, -0.58, 0.30, 0.14);
-    for (let i = 0; i < 18; i++) addMesh(gTv, makeRoundedBox(0.058, 2.42, 0.075, 0.012, 1), blackMatteMat, -1.55 + i * 0.18, 1.24, 0.02);
-    addMesh(gTv, new THREE.BoxGeometry(3.25, 0.03, 0.03), ledWhiteMat, 0, 2.44, 0.05, false, false);
+    for (let i = 0; i < 16; i++) addMesh(gTv, makeRoundedBox(0.068, 2.42, 0.08, 0.012, 1), blackMatteMat, -1.50 + i * 0.20, 1.24, 0.02);
+    addMesh(gTv, new THREE.BoxGeometry(3.25, 0.036, 0.036), ledWarmMat, 0, 2.44, 0.06, false, false);
     addMesh(gTv, makeRoundedBox(2.28, 0.38, 0.44, 0.03, 2), whiteMatteMat, 0, 0.46, 0.24);
-    [-0.76, 0, 0.76].forEach(cx => addMesh(gTv, new THREE.BoxGeometry(0.012, 0.32, 0.02), blackMatteMat, cx, 0.46, 0.46, false, false));
+    [-0.76, 0, 0.76].forEach(cx => addMesh(gTv, new THREE.BoxGeometry(0.016, 0.32, 0.022), graphiteMat, cx, 0.46, 0.46, false, false));
     addMesh(gTv, makeRoundedBox(1.66, 0.98, 0.05, 0.02, 1), blackMetal, 0, 1.44, 0.08);
-    gTv.add(addMesh(gTv, new THREE.PlaneGeometry(1.56, 0.88), new THREE.MeshStandardMaterial({ map: tex.bwTv, emissive: 0x3a3e48, emissiveIntensity: 0.30, roughness: 0.18 }), 0, 1.44, 0.11, false, false));
-    addMesh(gTv, makeRoundedBox(0.95, 0.06, 0.09, 0.015, 1), blackMetal, 0, 0.72, 0.22);
+    gTv.add(addMesh(gTv, new THREE.PlaneGeometry(1.56, 0.88), darkScreenMat, 0, 1.44, 0.11, false, false));
+    addMesh(gTv, makeRoundedBox(0.95, 0.06, 0.09, 0.015, 1), graphiteMat, 0, 0.72, 0.22);
 
-    // STEP 3 (0.42–0.57): Iconic Ч/Б Kitchen! Matte white uppers & tall units, deep obsidian-black lowers w/ Gola, Statuario backsplash!
+    // STEP 3: Iconic B&W Kitchen (matte white uppers, matte black lowers, graphite Gola hardware, smooth white stone, hidden warm LED!)
     const gKitBack = makeGrow(2.55, -0.25, 0.42, 0.15);
-    addMesh(gKitBack, makeRoundedBox(3.7, 2.60, 0.08, 0.02, 1), statuarioMat, 0, 1.30, -0.34, false, true);
-    addMesh(gKitBack, new THREE.BoxGeometry(3.52, 0.10, 0.56), blackMetal, 0, 0.07, -0.04, false, true);
+    addMesh(gKitBack, makeRoundedBox(3.7, 2.60, 0.08, 0.02, 1), lightStoneMat, 0, 1.30, -0.34, false, true);
+    addMesh(gKitBack, new THREE.BoxGeometry(3.52, 0.10, 0.56), graphiteMat, 0, 0.07, -0.04, false, true);
     addMesh(gKitBack, makeRoundedBox(0.76, 2.50, 0.66, 0.022, 2), whiteMatteMat, -1.44, 1.30, 0.0);
-    addMesh(gKitBack, new THREE.BoxGeometry(0.022, 2.40, 0.02), blackMetal, -1.07, 1.30, 0.33, false, false);
+    addMesh(gKitBack, new THREE.BoxGeometry(0.024, 2.40, 0.022), graphiteMat, -1.07, 1.30, 0.33, false, false);
     addMesh(gKitBack, makeRoundedBox(0.74, 2.50, 0.66, 0.022, 2), whiteMatteMat, 1.44, 1.30, 0.0);
     addMesh(gKitBack, makeRoundedBox(0.60, 0.58, 0.05, 0.016, 1), darkScreenMat, 1.44, 1.18, 0.33);
-    addMesh(gKitBack, new THREE.BoxGeometry(0.46, 0.02, 0.03), steelMat, 1.44, 1.39, 0.37, false, false);
+    addMesh(gKitBack, new THREE.BoxGeometry(0.46, 0.022, 0.032), graphiteMat, 1.44, 1.39, 0.37, false, false);
     addMesh(gKitBack, makeRoundedBox(0.60, 0.36, 0.05, 0.016, 1), darkScreenMat, 1.44, 1.72, 0.33);
     for (let i = 0; i < 3; i++) {
       const lx = -0.70 + i * 0.70;
       addMesh(gKitBack, makeRoundedBox(0.68, 0.78, 0.64, 0.02, 2), blackMatteMat, lx, 0.49, 0.0);
-      addMesh(gKitBack, new THREE.BoxGeometry(0.66, 0.015, 0.02), steelMat, lx, 0.52, 0.325, false, false);
-      addMesh(gKitBack, new THREE.BoxGeometry(0.66, 0.025, 0.025), steelMat, lx, 0.87, 0.32, false, false);
+      addMesh(gKitBack, new THREE.BoxGeometry(0.66, 0.018, 0.024), graphiteMat, lx, 0.52, 0.326, false, false);
+      addMesh(gKitBack, new THREE.BoxGeometry(0.66, 0.028, 0.028), graphiteMat, lx, 0.87, 0.322, false, false);
     }
-    addMesh(gKitBack, makeRoundedBox(2.14, 0.055, 0.68, 0.012, 2), statuarioMat, 0, 0.91, 0.02);
+    addMesh(gKitBack, makeRoundedBox(2.14, 0.055, 0.68, 0.012, 2), lightStoneMat, 0, 0.91, 0.02);
     addMesh(gKitBack, makeRoundedBox(0.66, 0.018, 0.46, 0.008, 1), darkScreenMat, 0, 0.945, 0.02);
     [[-0.16, -0.09], [0.16, -0.09], [-0.16, 0.09], [0.16, 0.09]].forEach(([rx, rz]) => {
-      const ring = new THREE.Mesh(new THREE.RingGeometry(0.055, 0.068, 18), new THREE.MeshBasicMaterial({ color: 0xbac0c8, side: THREE.DoubleSide }));
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.055, 0.068, 22), new THREE.MeshBasicMaterial({ color: 0xc2c8d0, side: THREE.DoubleSide }));
       ring.rotation.x = -Math.PI * 0.5; ring.position.set(rx, 0.958, rz + 0.02); gKitBack.add(ring);
     });
     for (let i = 0; i < 3; i++) addMesh(gKitBack, makeRoundedBox(0.68, 0.90, 0.40, 0.02, 2), whiteMatteMat, -0.70 + i * 0.70, 2.02, -0.10);
-    addMesh(gKitBack, new THREE.BoxGeometry(2.06, 0.028, 0.04), ledWhiteMat, 0, 1.56, -0.22, false, false);
-    addMesh(gKitBack, new THREE.BoxGeometry(0.56, 0.02, 0.24), steelMat, 0, 1.56, -0.06, false, false);
+    // Hidden warm 3000K LED strip under upper cabinets!
+    addMesh(gKitBack, new THREE.BoxGeometry(2.06, 0.032, 0.045), ledWarmMat, 0, 1.56, -0.22, false, false);
+    addMesh(gKitBack, new THREE.BoxGeometry(0.56, 0.02, 0.24), graphiteMat, 0, 1.56, -0.06, false, false);
 
-    // STEP 4 (0.57–0.71): Fluted Obsidian Black Waterfall Island + Statuario Top + B&W Dining + B&W Spa Bath!
+    // STEP 4: Fluted Obsidian Waterfall Island + Hidden Warm LED Plinth + B&W Dining + Spa Bath
     const gIsland = makeGrow(2.35, 1.48, 0.57, 0.14);
-    addMesh(gIsland, new THREE.BoxGeometry(2.26, 0.08, 0.86), blackMetal, 0, 0.06, 0.04, false, true);
+    addMesh(gIsland, new THREE.BoxGeometry(2.26, 0.08, 0.86), graphiteMat, 0, 0.06, 0.04, false, true);
     addMesh(gIsland, makeRoundedBox(2.32, 0.82, 0.92, 0.025, 2), blackMatteMat, 0, 0.49, 0.04);
-    for (let i = 0; i < 16; i++) addMesh(gIsland, new THREE.BoxGeometry(0.045, 0.80, 0.03), charcMatteMat, -1.05 + i * 0.14, 0.49, 0.51, false, false);
-    addMesh(gIsland, makeRoundedBox(2.50, 0.09, 1.06, 0.022, 2), statuarioMat, 0, 0.92, 0);
-    addMesh(gIsland, makeRoundedBox(0.09, 0.93, 1.06, 0.02, 2), statuarioMat, -1.21, 0.465, 0);
-    addMesh(gIsland, makeRoundedBox(0.09, 0.93, 1.06, 0.02, 2), statuarioMat, 1.21, 0.465, 0);
+    for (let i = 0; i < 14; i++) addMesh(gIsland, new THREE.BoxGeometry(0.055, 0.80, 0.032), charcMatteMat, -1.04 + i * 0.16, 0.49, 0.51, false, false);
+    addMesh(gIsland, makeRoundedBox(2.50, 0.09, 1.06, 0.022, 2), lightStoneMat, 0, 0.92, 0);
+    addMesh(gIsland, makeRoundedBox(0.09, 0.93, 1.06, 0.02, 2), lightStoneMat, -1.21, 0.465, 0);
+    addMesh(gIsland, makeRoundedBox(0.09, 0.93, 1.06, 0.02, 2), lightStoneMat, 1.21, 0.465, 0);
     addMesh(gIsland, makeRoundedBox(0.56, 0.025, 0.42, 0.01, 1), darkScreenMat, -0.45, 0.96, -0.06);
-    addMesh(gIsland, new THREE.CylinderGeometry(0.02, 0.022, 0.34, 12), blackMetal, -0.45, 1.12, -0.32);
-    const fArc = addMesh(gIsland, new THREE.TorusGeometry(0.11, 0.018, 10, 20, Math.PI), blackMetal, -0.45, 1.28, -0.21); fArc.rotation.y = Math.PI * 0.5;
-    addMesh(gIsland, new THREE.BoxGeometry(2.26, 0.036, 0.05), ledWhiteMat, 0, 0.08, 0.50, false, false);
+    addMesh(gIsland, new THREE.CylinderGeometry(0.02, 0.022, 0.34, 14), graphiteMat, -0.45, 1.12, -0.32);
+    const fArc = addMesh(gIsland, new THREE.TorusGeometry(0.11, 0.018, 10, 22, Math.PI), graphiteMat, -0.45, 1.28, -0.21); fArc.rotation.y = Math.PI * 0.5;
+    addMesh(gIsland, new THREE.BoxGeometry(2.26, 0.04, 0.05), ledWarmMat, 0, 0.08, 0.50, false, false);
     [-0.74, 0.0, 0.74].forEach(sx => {
-      addMesh(gIsland, new THREE.CylinderGeometry(0.20, 0.19, 0.09, 18), whiteBoucle, sx, 0.68, 0.78);
+      addMesh(gIsland, new THREE.CylinderGeometry(0.20, 0.19, 0.09, 20), whiteBoucle, sx, 0.68, 0.78);
       addMesh(gIsland, makeRoundedBox(0.38, 0.22, 0.09, 0.04, 2), whiteBoucle, sx, 0.80, 0.94);
-      addMesh(gIsland, new THREE.CylinderGeometry(0.022, 0.025, 0.66, 12), blackMetal, sx, 0.33, 0.78);
-      const foot = addMesh(gIsland, new THREE.TorusGeometry(0.15, 0.012, 8, 22), steelMat, sx, 0.22, 0.78, false, false); foot.rotation.x = Math.PI * 0.5;
-      addMesh(gIsland, new THREE.CylinderGeometry(0.18, 0.18, 0.024, 18), blackMetal, sx, 0.02, 0.78);
+      addMesh(gIsland, new THREE.CylinderGeometry(0.022, 0.025, 0.66, 12), graphiteMat, sx, 0.33, 0.78);
+      const foot = addMesh(gIsland, new THREE.TorusGeometry(0.15, 0.013, 8, 22), steelMat, sx, 0.22, 0.78, false, false); foot.rotation.x = Math.PI * 0.5;
+      addMesh(gIsland, new THREE.CylinderGeometry(0.18, 0.18, 0.024, 20), blackMetal, sx, 0.02, 0.78);
     });
 
     const gDining = makeGrow(3.65, 3.05, 0.60, 0.14);
-    addMesh(gDining, makeRoundedBox(1.94, 0.08, 1.00, 0.03, 2), statuarioMat, 0, 0.76, 0);
+    addMesh(gDining, makeRoundedBox(1.94, 0.08, 1.00, 0.03, 2), lightStoneMat, 0, 0.76, 0);
     addMesh(gDining, makeRoundedBox(0.16, 0.72, 0.62, 0.03, 2), blackMatteMat, -0.62, 0.36, 0);
     addMesh(gDining, makeRoundedBox(0.16, 0.72, 0.62, 0.03, 2), blackMatteMat, 0.62, 0.36, 0);
     [[-0.46, -0.68, 0], [0.46, -0.68, 0], [-0.46, 0.68, Math.PI], [0.46, 0.68, Math.PI]].forEach(([cx, cz, ry]) => {
       const ch = new THREE.Group(); ch.position.set(cx, 0, cz); ch.rotation.y = ry;
       addMesh(ch, makeRoundedBox(0.46, 0.07, 0.44, 0.03, 1), whiteBoucle, 0, 0.45, 0);
       addMesh(ch, makeRoundedBox(0.46, 0.34, 0.07, 0.03, 1), blackMatteMat, 0, 0.66, -0.19);
-      [[-0.17, -0.16], [0.17, -0.16], [-0.17, 0.16], [0.17, 0.16]].forEach(([lx, lz]) => addMesh(ch, new THREE.CylinderGeometry(0.02, 0.018, 0.44, 8), blackMetal, lx, 0.22, lz));
+      [[-0.17, -0.16], [0.17, -0.16], [-0.17, 0.16], [0.17, 0.16]].forEach(([lx, lz]) => addMesh(ch, new THREE.CylinderGeometry(0.02, 0.018, 0.44, 10), graphiteMat, lx, 0.22, lz));
       gDining.add(ch);
     });
 
     const gBath = makeGrow(4.08, -2.5, 0.62, 0.14);
     addMesh(gBath, makeRoundedBox(0.84, 0.62, 1.66, 0.26, 3), ceramicWhite, 0.62, 0.34, -0.42);
-    addMesh(gBath, makeRoundedBox(0.64, 0.20, 1.44, 0.18, 2), new THREE.MeshPhysicalMaterial({ color: 0xdce2e8, roughness: 0.10, clearcoat: 1.0 }), 0.62, 0.56, -0.42, false, false);
-    addMesh(gBath, new THREE.CylinderGeometry(0.024, 0.028, 0.86, 12), blackMetal, 0.62, 0.43, -1.32);
+    addMesh(gBath, makeRoundedBox(0.64, 0.20, 1.44, 0.18, 2), new THREE.MeshPhysicalMaterial({ color: 0xe2eaf2, roughness: 0.06, clearcoat: 1.0 }), 0.62, 0.56, -0.42, false, false);
+    addMesh(gBath, new THREE.CylinderGeometry(0.024, 0.028, 0.86, 12), graphiteMat, 0.62, 0.43, -1.32);
     gBath.add(addMesh(gBath, new THREE.BoxGeometry(0.03, 2.15, 0.95), railGlassMat, 0.05, 1.10, -1.10, false, false));
-    addMesh(gBath, new THREE.BoxGeometry(0.04, 2.16, 0.04), blackMetal, 0.05, 1.10, -0.62, false, false);
-    addMesh(gBath, new THREE.CylinderGeometry(0.02, 0.02, 2.05, 8), blackMetal, 1.25, 1.05, -1.55, false, false);
-    addMesh(gBath, new THREE.CylinderGeometry(0.14, 0.14, 0.02, 16), blackMetal, 1.05, 2.08, -1.55, false, false);
+    addMesh(gBath, new THREE.BoxGeometry(0.04, 2.16, 0.04), graphiteMat, 0.05, 1.10, -0.62, false, false);
+    addMesh(gBath, new THREE.CylinderGeometry(0.02, 0.02, 2.05, 10), graphiteMat, 1.25, 1.05, -1.55, false, false);
+    addMesh(gBath, new THREE.CylinderGeometry(0.14, 0.14, 0.02, 18), graphiteMat, 1.05, 2.08, -1.55, false, false);
     addMesh(gBath, makeRoundedBox(0.52, 0.46, 1.42, 0.03, 2), blackMatteMat, -1.28, 0.64, -0.32);
-    addMesh(gBath, makeRoundedBox(0.56, 0.06, 1.48, 0.02, 2), statuarioMat, -1.28, 0.89, -0.32);
-    addMesh(gBath, new THREE.CylinderGeometry(0.16, 0.14, 0.10, 18), ceramicWhite, -1.26, 0.96, -0.68);
-    addMesh(gBath, new THREE.CylinderGeometry(0.16, 0.14, 0.10, 18), ceramicWhite, -1.26, 0.96, 0.04);
-    addMesh(gBath, makeRoundedBox(0.04, 0.94, 1.24, 0.02, 1), ledWhiteMat, -1.52, 1.56, -0.32, false, false);
-    addMesh(gBath, makeRoundedBox(0.05, 0.82, 1.12, 0.02, 1), new THREE.MeshPhysicalMaterial({ color: 0xd4dde6, metalness: 0.92, roughness: 0.06, envMapIntensity: 1.8 }), -1.50, 1.56, -0.32, false, false);
+    addMesh(gBath, makeRoundedBox(0.56, 0.06, 1.48, 0.02, 2), lightStoneMat, -1.28, 0.89, -0.32);
+    addMesh(gBath, new THREE.CylinderGeometry(0.16, 0.14, 0.10, 20), ceramicWhite, -1.26, 0.96, -0.68);
+    addMesh(gBath, new THREE.CylinderGeometry(0.16, 0.14, 0.10, 20), ceramicWhite, -1.26, 0.96, 0.04);
+    addMesh(gBath, makeRoundedBox(0.04, 0.94, 1.24, 0.02, 1), ledWarmMat, -1.52, 1.56, -0.32, false, false);
+    addMesh(gBath, makeRoundedBox(0.05, 0.82, 1.12, 0.02, 1), new THREE.MeshPhysicalMaterial({ color: 0xd8e2ec, metalness: 0.92, roughness: 0.05, envMapIntensity: 2.0 }), -1.50, 1.56, -0.32, false, false);
 
-    // STEP 5 (0.71–0.84): White Boucle Sofa, Charcoal Rug, Black Pillows & Obsidian Bedroom!
+    // STEP 5: Clean Solid Bordered Rug, White Boucle Sofa & Obsidian Bedroom (zero CanvasTexture!)
     const gRug = makeGrow(-2.85, 1.35, 0.71, 0.12);
-    addMesh(gRug, makeRoundedBox(3.6, 0.03, 2.5, 0.012, 1), new THREE.MeshStandardMaterial({ map: tex.bwRug, roughness: 0.96 }), 0, 0.045, 0, false, true);
+    addMesh(gRug, makeRoundedBox(3.6, 0.026, 2.5, 0.012, 1), new THREE.MeshStandardMaterial({ color: 0xd0d2d6, roughness: 0.94 }), 0, 0.044, 0, false, true);
+    addMesh(gRug, new THREE.BoxGeometry(3.3, 0.029, 2.2), new THREE.MeshStandardMaterial({ color: 0x202227, roughness: 0.94 }), 0, 0.044, 0, false, true);
+    addMesh(gRug, new THREE.BoxGeometry(3.16, 0.031, 2.06), new THREE.MeshStandardMaterial({ color: 0xe6e7ea, roughness: 0.94 }), 0, 0.044, 0, false, true);
 
     const gSofa = makeGrow(-3.65, 1.65, 0.73, 0.14);
     addMesh(gSofa, makeRoundedBox(1.05, 0.36, 2.55, 0.12, 2), whiteBoucle, 0, 0.22, 0);
@@ -1152,14 +1071,14 @@ window.HERO_THREE = (() => {
     addMesh(gSofa, makeRoundedBox(0.14, 0.30, 0.30, 0.06, 2), ceramicWhite, -0.16, 0.52, 0.36).rotation.z = -0.20;
 
     const gCoffee = makeGrow(-2.15, 1.55, 0.76, 0.12);
-    addMesh(gCoffee, makeRoundedBox(0.92, 0.09, 1.38, 0.03, 2), statuarioMat, 0, 0.36, 0);
-    addMesh(gCoffee, new THREE.CylinderGeometry(0.12, 0.15, 0.34, 18), blackMatteMat, 0, 0.17, -0.35);
-    addMesh(gCoffee, new THREE.CylinderGeometry(0.12, 0.15, 0.34, 18), blackMatteMat, 0, 0.17, 0.35);
+    addMesh(gCoffee, makeRoundedBox(0.92, 0.09, 1.38, 0.03, 2), lightStoneMat, 0, 0.36, 0);
+    addMesh(gCoffee, new THREE.CylinderGeometry(0.12, 0.15, 0.34, 20), blackMatteMat, 0, 0.17, -0.35);
+    addMesh(gCoffee, new THREE.CylinderGeometry(0.12, 0.15, 0.34, 20), blackMatteMat, 0, 0.17, 0.35);
 
     const gChair = makeGrow(-2.15, 3.05, 0.78, 0.12); gChair.rotation.y = -2.45;
     addMesh(gChair, makeRoundedBox(0.76, 0.26, 0.72, 0.10, 2), greyFabric, 0, 0.34, 0);
     addMesh(gChair, makeRoundedBox(0.22, 0.54, 0.72, 0.09, 2), blackMatteMat, -0.32, 0.56, 0);
-    [[-0.26, -0.24], [-0.26, 0.24], [0.26, -0.24], [0.26, 0.24]].forEach(([lx, lz]) => addMesh(gChair, new THREE.CylinderGeometry(0.028, 0.022, 0.24, 10), blackMetal, lx, 0.12, lz));
+    [[-0.26, -0.24], [-0.26, 0.24], [0.26, -0.24], [0.26, 0.24]].forEach(([lx, lz]) => addMesh(gChair, new THREE.CylinderGeometry(0.028, 0.022, 0.24, 10), graphiteMat, lx, 0.12, lz));
 
     const gBed = makeGrow(-3.25, -2.55, 0.75, 0.14);
     addMesh(gBed, makeRoundedBox(1.92, 0.30, 2.18, 0.07, 2), blackMatteMat, 0, 0.22, 0);
@@ -1170,80 +1089,93 @@ window.HERO_THREE = (() => {
     addMesh(gBed, makeRoundedBox(0.76, 0.18, 0.46, 0.06, 2), ceramicWhite, 0.44, 0.66, -0.68);
     [-1.32, 1.32].forEach(nx => {
       addMesh(gBed, makeRoundedBox(0.50, 0.42, 0.46, 0.03, 2), blackMatteMat, nx, 0.24, -0.82);
-      addMesh(gBed, new THREE.CylinderGeometry(0.055, 0.075, 0.20, 12), blackMetal, nx, 0.55, -0.82);
-      addMesh(gBed, new THREE.SphereGeometry(0.10, 14, 12), ledWhiteMat, nx, 0.69, -0.82, false, false);
+      addMesh(gBed, new THREE.CylinderGeometry(0.055, 0.075, 0.20, 14), graphiteMat, nx, 0.55, -0.82);
+      addMesh(gBed, new THREE.SphereGeometry(0.10, 16, 12), ledWarmMat, nx, 0.69, -0.82, false, false);
     });
 
-    // STEP 6 (0.84–1.00): Matte Black Halo Ring Chandelier, 4000K LED Glow, Floor Lamp, B&W Art & Props!
+    // STEP 6: Halo Ring Chandelier, Arched Lamp, 3D Sculptural B&W Gallery Art & Props
     const gHalo = makeGrow(2.35, 1.48, 0.84, 0.14, true);
     addMesh(gHalo, new THREE.TorusGeometry(0.76, 0.032, 14, 56), blackMetal, 0, 2.22, 0, false, false).rotation.x = Math.PI * 0.5;
-    addMesh(gHalo, new THREE.TorusGeometry(0.76, 0.016, 10, 56), ledWhiteMat, 0, 2.19, 0, false, false).rotation.x = Math.PI * 0.5;
+    addMesh(gHalo, new THREE.TorusGeometry(0.76, 0.017, 10, 56), ledWarmMat, 0, 2.19, 0, false, false).rotation.x = Math.PI * 0.5;
     addMesh(gHalo, new THREE.CylinderGeometry(0.006, 0.006, 0.55, 6), blackMetal, -0.52, 2.50, 0, false, false);
     addMesh(gHalo, new THREE.CylinderGeometry(0.006, 0.006, 0.55, 6), blackMetal, 0.52, 2.50, 0, false, false);
 
     const gLamp = makeGrow(-4.15, 2.95, 0.86, 0.12);
-    addMesh(gLamp, new THREE.CylinderGeometry(0.18, 0.18, 0.05, 16), statuarioMat, 0, 0.05, 0);
+    addMesh(gLamp, new THREE.CylinderGeometry(0.18, 0.18, 0.05, 18), lightStoneMat, 0, 0.05, 0);
     const archCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.05, 0), new THREE.Vector3(0, 1.65, -0.15), new THREE.Vector3(0.45, 2.02, -0.68), new THREE.Vector3(0.95, 1.88, -0.95)]);
-    addMesh(gLamp, new THREE.TubeGeometry(archCurve, 22, 0.018, 8, false), blackMetal, 0, 0, 0, false, false);
-    addMesh(gLamp, new THREE.SphereGeometry(0.11, 14, 12), ledWhiteMat, 0.95, 1.80, -0.95, false, false);
+    addMesh(gLamp, new THREE.TubeGeometry(archCurve, 24, 0.018, 10, false), blackMetal, 0, 0, 0, false, false);
+    addMesh(gLamp, new THREE.SphereGeometry(0.11, 16, 12), ledWarmMat, 0.95, 1.80, -0.95, false, false);
 
     const gProps = makeGrow(0, 0, 0.88, 0.12);
-    addMesh(gProps, makeRoundedBox(0.28, 0.30, 0.30, 0.03, 1), blackMetal, 1.82, 1.09, -0.22);
+    addMesh(gProps, makeRoundedBox(0.28, 0.30, 0.30, 0.03, 1), graphiteMat, 1.82, 1.09, -0.22);
     addMesh(gProps, new THREE.CylinderGeometry(0.04, 0.035, 0.08, 12), ceramicWhite, 1.82, 0.98, -0.02);
-    addMesh(gProps, new THREE.CylinderGeometry(0.20, 0.11, 0.08, 18), blackMatteMat, 2.75, 1.00, 1.48);
-    [[2.70, 1.06, 1.45, 0xe8e8e6], [2.80, 1.05, 1.52, 0x26282c], [2.74, 1.06, 1.56, 0x9ea2a8]].forEach(([fx, fy, fz, col]) => addMesh(gProps, new THREE.SphereGeometry(0.045, 10, 10), new THREE.MeshStandardMaterial({ color: col, roughness: 0.35 }), fx, fy, fz, false, false));
-    addMesh(gProps, new THREE.CylinderGeometry(0.08, 0.11, 0.28, 16), ceramicWhite, 3.65, 0.94, 3.05);
-    addMesh(gProps, new THREE.CylinderGeometry(0.06, 0.09, 0.22, 14), blackMatteMat, -2.10, 0.51, 1.33);
+    addMesh(gProps, new THREE.CylinderGeometry(0.20, 0.11, 0.08, 20), blackMatteMat, 2.75, 1.00, 1.48);
+    [[2.70, 1.06, 1.45, 0xf0f0ee], [2.80, 1.05, 1.52, 0x26282c], [2.74, 1.06, 1.56, 0x9ea2a8]].forEach(([fx, fy, fz, col]) => addMesh(gProps, new THREE.SphereGeometry(0.045, 12, 12), new THREE.MeshStandardMaterial({ color: col, roughness: 0.32 }), fx, fy, fz, false, false));
+    addMesh(gProps, new THREE.CylinderGeometry(0.08, 0.11, 0.28, 18), ceramicWhite, 3.65, 0.94, 3.05);
+    addMesh(gProps, new THREE.CylinderGeometry(0.06, 0.09, 0.22, 16), blackMatteMat, -2.10, 0.51, 1.33);
     addMesh(gProps, makeRoundedBox(0.28, 0.05, 0.36, 0.01, 1), blackMatteMat, -2.25, 0.43, 1.81);
     addMesh(gProps, makeRoundedBox(0.24, 0.04, 0.30, 0.01, 1), ceramicWhite, -2.25, 0.475, 1.81);
 
     const gTree1 = makeGrow(-4.65, -0.15, 0.86, 0.14); buildPottedPlant(gTree1, 0, 0, 1.08, blackMatteMat);
+
+    // 3D Sculptural B&W Minimalist Relief Artwork (ZERO CanvasTexture!)
     const gArt = makeGrow(0.92, -4.06, 0.88, 0.12);
-    addMesh(gArt, makeRoundedBox(1.22, 1.56, 0.05, 0.018, 1), blackMetal, 0, 1.48, 0);
-    gArt.add(addMesh(gArt, new THREE.PlaneGeometry(1.10, 1.44), new THREE.MeshStandardMaterial({ map: tex.bwArt, roughness: 0.72 }), 0, 1.48, 0.03, false, false));
+    addMesh(gArt, makeRoundedBox(1.24, 1.58, 0.055, 0.018, 1), blackMetal, 0, 1.48, 0);
+    addMesh(gArt, new THREE.BoxGeometry(1.10, 1.44, 0.03), whiteMatteMat, 0, 1.48, 0.02, false, true);
+    const artCircle = addMesh(gArt, new THREE.CylinderGeometry(0.32, 0.32, 0.022, 32), blackMatteMat, -0.10, 1.62, 0.04, false, false);
+    artCircle.rotation.x = Math.PI * 0.5;
+    addMesh(gArt, new THREE.BoxGeometry(0.42, 0.54, 0.024), charcMatteMat, 0.18, 1.18, 0.04, false, false);
     const gTree2 = makeGrow(0.32, -3.55, 0.90, 0.10); buildPottedPlant(gTree2, 0, 0, 0.78, blackMatteMat);
 
-    // Subtle crisp ice-white scan wave sweeping grey box -> B&W interior!
-    const scanWaveMat = new THREE.MeshBasicMaterial({ color: 0xeaf2ff, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    // Crisp ice-white scan wave sweeping grey concrete -> B&W interior
+    const scanWaveMat = new THREE.MeshBasicMaterial({ color: 0xffe8c8, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
     const scanWave = new THREE.Mesh(new THREE.PlaneGeometry(0.26, D + 1.4), scanWaveMat);
     scanWave.rotation.y = Math.PI * 0.5; scanWave.position.set(-W * 0.55, 1.38, 0); apt.add(scanWave);
-    const scanFloorMat = new THREE.MeshBasicMaterial({ color: 0xe2ecff, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    const scanFloorMat = new THREE.MeshBasicMaterial({ color: 0xffdfba, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
     const scanFloor = new THREE.Mesh(new THREE.PlaneGeometry(0.62, D + 1.2), scanFloorMat);
     scanFloor.rotation.x = -Math.PI * 0.5; scanFloor.position.set(-W * 0.55, 0.055, 0); apt.add(scanFloor);
 
-    // Neutral crisp architectural 4000K PointLights!
-    const kitLight  = new THREE.PointLight(0xf6f8fc, 0, 12.0, 1.6); kitLight.position.set(2.35, 2.25, 1.2); apt.add(kitLight);
-    const livLight  = new THREE.PointLight(0xeef2f8, 0, 10.5, 1.6); livLight.position.set(-2.6, 2.30, 1.3); apt.add(livLight);
-    const backLight = new THREE.PointLight(0xf2f4f8, 0, 9.5, 1.6);  backLight.position.set(0.8, 2.25, -2.5); apt.add(backLight);
+    // Warm hidden architectural interior PointLights!
+    const kitLight  = new THREE.PointLight(0xffdfba, 0, 12.5, 1.5); kitLight.position.set(2.35, 2.25, 1.2); apt.add(kitLight);
+    const livLight  = new THREE.PointLight(0xffe8cc, 0, 11.0, 1.5); livLight.position.set(-2.6, 2.30, 1.3); apt.add(livLight);
+    const backLight = new THREE.PointLight(0xffe2be, 0, 10.0, 1.5); backLight.position.set(0.8, 2.25, -2.5); apt.add(backLight);
 
-    // ===== SMART ANIMATED CEILING SLAB (CLOSED when inside entry/walkthrough, smoothly LIFTS OPEN during cutaway!) =====
+    // Smart Animated Ceiling Slab (closed during fly-in & walkthrough, opens smoothly on cutaway!)
     const ceilGroup = new THREE.Group();
-    const ceilMat = new THREE.MeshStandardMaterial({
-      color: 0x909398, roughness: 0.86, transparent: true, opacity: 1.0
-    });
-    const ceilSlab = addMesh(ceilGroup, new THREE.BoxGeometry(W + 0.3, 0.16, D + 0.3), ceilMat, 0, H + 0.09, 0, false, true);
-    // Matte black architectural recessed magnetic track lighting rails + glowing 4000K LED strips + spotlights!
+    const ceilMat = new THREE.MeshStandardMaterial({ color: 0x90949a, roughness: 0.84, transparent: true, opacity: 1.0 });
+    addMesh(ceilGroup, new THREE.BoxGeometry(W + 0.3, 0.16, D + 0.3), ceilMat, 0, H + 0.09, 0, false, true);
     [-2.4, 2.4].forEach(tx => {
       addMesh(ceilGroup, new THREE.BoxGeometry(0.08, 0.04, D - 1.2), blackMetal, tx, H - 0.01, 0, false, false);
-      [-2.2, 0.0, 2.2].forEach(tz => addMesh(ceilGroup, new THREE.CylinderGeometry(0.06, 0.06, 0.04, 12), ledWhiteMat, tx, H - 0.025, tz, false, false));
+      [-2.2, 0.0, 2.2].forEach(tz => addMesh(ceilGroup, new THREE.CylinderGeometry(0.06, 0.06, 0.04, 14), ledWhiteMat, tx, H - 0.025, tz, false, false));
     });
-    // Perimeter floating LED shadow-gap cove strips along the ceiling edge!
-    addMesh(ceilGroup, new THREE.BoxGeometry(W - 0.8, 0.025, 0.05), ledWhiteMat, 0, H - 0.005, -D * 0.5 + 0.32, false, false);
-    addMesh(ceilGroup, new THREE.BoxGeometry(0.05, 0.025, D - 0.8), ledWhiteMat, -W * 0.5 + 0.32, H - 0.005, 0, false, false);
-    addMesh(ceilGroup, new THREE.BoxGeometry(0.05, 0.025, D - 0.8), ledWhiteMat,  W * 0.5 - 0.32, H - 0.005, 0, false, false);
-    // Dark bronze recessed curtain slot pocket right over the panoramic window!
+    // Hidden warm perimeter floating LED shadow-gap coves!
+    addMesh(ceilGroup, new THREE.BoxGeometry(W - 0.8, 0.025, 0.05), ledWarmMat, 0, H - 0.005, -D * 0.5 + 0.32, false, false);
+    addMesh(ceilGroup, new THREE.BoxGeometry(0.05, 0.025, D - 0.8), ledWarmMat, -W * 0.5 + 0.32, H - 0.005, 0, false, false);
+    addMesh(ceilGroup, new THREE.BoxGeometry(0.05, 0.025, D - 0.8), ledWarmMat,  W * 0.5 - 0.32, H - 0.005, 0, false, false);
     addMesh(ceilGroup, new THREE.BoxGeometry(0.32, 0.06, D - 0.2), blackMetal, -W * 0.5 + 0.24, H - 0.02, 0, false, false);
     apt.add(ceilGroup);
 
     scene.add(apt);
 
     return {
-      apt, ceilGroup, ceilMat, buildGroup, builder1, builder2, laserBeam, growItems,
+      apt, ceilGroup, ceilMat, floorSeams, buildGroup, builder1, builder2, laserBeam, growItems,
       scanWave, scanWaveMat, scanFloor, scanFloorMat,
-      mats: { floorMat, bathFloorMat, wallMainMat, ledWhiteMat },
-      lights: { kitLight, livLight, backLight },
-      tex
+      mats: { floorMat, bathFloorMat, wallMainMat, ledWarmMat, ledWhiteMat },
+      lights: { kitLight, livLight, backLight }
     };
+  }
+
+  function applyAnisotropyRecursive(root, maxAniso) {
+    const A = Math.min(16, maxAniso || 16);
+    root.traverse(obj => {
+      if (!obj.isMesh || !obj.material) return;
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      mats.forEach(m => {
+        ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap'].forEach(k => {
+          if (m[k]) { m[k].anisotropy = A; m[k].needsUpdate = true; }
+        });
+      });
+    });
   }
 
   function sampleCam(p, activeFloorWorldY) {
@@ -1273,93 +1205,141 @@ window.HERO_THREE = (() => {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.04;
+    renderer.toneMappingExposure = 1.06;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-    const maxAniso = renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 16;
+    const maxAniso = renderer.capabilities.getMaxAnisotropy ? Math.min(16, renderer.capabilities.getMaxAnisotropy()) : 16;
     const scene = new THREE.Scene();
-    const fogPink = new THREE.Color(0xe6b6c2);
-    const fogBlue = new THREE.Color(0xbad8f2);
-    scene.fog = new THREE.FogExp2(fogPink.getHex(), 0.0056);
-    const camera = new THREE.PerspectiveCamera(48, 16 / 9, 0.15, 280);
 
-    const tex = buildTextures(isMobile, maxAniso);
-    const envPink = buildEnvMap(renderer, tex.skyPink, 0xffd2be, 0xc8a4c2);
-    const envBlue = buildEnvMap(renderer, tex.skyBlue, 0xfff6e4, 0x8cc2f2);
-    scene.environment = envPink;
-    let usingBlueEnv = false;
+    // Horizon-matched FogExp2 colors — guaranteed seamless infinite horizon!
+    const fogPink = new THREE.Color(0xf4cbd0);
+    const fogBlue = new THREE.Color(0xd6ecfc);
+    scene.background = fogPink.clone();
+    scene.fog = new THREE.FogExp2(fogPink.getHex(), 0.0036);
 
-    // GLSL ES 1.00 safe dual-sky dome blending smoothly from rose-pink sunset (0) -> bright clear light-blue sky (1)!
+    const camera = new THREE.PerspectiveCamera(48, 16 / 9, 0.15, 1600);
+
     const skyUniforms = {
-      uPink: { value: tex.skyPink },
-      uBlue: { value: tex.skyBlue },
-      uBlend: { value: 0.0 },
-      uGammaIn: { value: 1.0 }
+      uBlend:       { value: 0.0 },
+      uPinkZenith:  { value: new THREE.Color(0x463264) },
+      uPinkMid:     { value: new THREE.Color(0xb6698e) },
+      uPinkHorizon: { value: fogPink.clone() },
+      uBlueZenith:  { value: new THREE.Color(0x2a70c4) },
+      uBlueMid:     { value: new THREE.Color(0x66b0ea) },
+      uBlueHorizon: { value: fogBlue.clone() },
+      uSunDirPink:  { value: new THREE.Vector3(-0.45, 0.24, -0.86).normalize() },
+      uSunDirBlue:  { value: new THREE.Vector3(-0.36, 0.56, -0.74).normalize() },
+      uSunColPink:  { value: new THREE.Color(0xffd2b8) },
+      uSunColBlue:  { value: new THREE.Color(0xfff6e4) }
     };
     const skyDome = new THREE.Mesh(
-      new THREE.SphereGeometry(190, 28, 18),
-      new THREE.ShaderMaterial({
-        uniforms: skyUniforms,
-        side: THREE.BackSide,
-        depthWrite: false,
-        fog: false,
-        vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-        fragmentShader: 'uniform sampler2D uPink; uniform sampler2D uBlue; uniform float uBlend; uniform float uGammaIn; varying vec2 vUv; void main() { vec3 a = pow(max(texture2D(uPink, vUv).rgb, vec3(0.0001)), vec3(uGammaIn)); vec3 b = pow(max(texture2D(uBlue, vUv).rgb, vec3(0.0001)), vec3(uGammaIn)); gl_FragColor = vec4(mix(a, b, uBlend), 1.0); }'
-      })
+      new THREE.SphereGeometry(1100, 40, 24),
+      createSkyDomeShader(skyUniforms)
     );
     scene.add(skyDome);
 
-    const hemi = new THREE.HemisphereLight(0xf6c2cc, 0x5c4f66, 0.72);
-    scene.add(hemi);
-    const sun = new THREE.DirectionalLight(0xffcfad, 1.62);
-    sun.position.set(-15, 24, 16);
-    sun.castShadow = true; sun.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048);
-    sun.shadow.camera.near = 2; sun.shadow.camera.far = 65;
-    const sc = 11.0; sun.shadow.camera.left = -sc; sun.shadow.camera.right = sc; sun.shadow.camera.top = sc; sun.shadow.camera.bottom = -sc;
-    sun.shadow.bias = -0.0004; sun.shadow.radius = 2.6; scene.add(sun);
-    const fill = new THREE.DirectionalLight(0x8bc2f5, 0.56); fill.position.set(16, 14, -14); scene.add(fill);
+    // Dual smooth PMREM environment maps (zero CanvasTexture!)
+    const envPink = buildSmoothEnvMap(renderer, { ...skyUniforms, uBlend: { value: 0.0 } }, 0xb59aa6, 0xffe0df, [-28, 18, -44]);
+    const envBlue = buildSmoothEnvMap(renderer, { ...skyUniforms, uBlend: { value: 1.0 } }, 0x8ea6bc, 0xf6f9ff, [-24, 34, -40]);
+    let customEnvTex = null;
+    scene.environment = envPink;
+    let usingBlueEnv = false;
 
-    // Light subtle EffectComposer + UnrealBloomPass (desktop + WebGL2 safe try/catch!)
-    let composer = null, bloomPass = null;
-    if (!isMobile && typeof THREE.EffectComposer === 'function' && typeof THREE.RenderPass === 'function' && typeof THREE.UnrealBloomPass === 'function' && typeof THREE.ShaderPass === 'function') {
-      try {
-        const w0 = Math.max(240, window.innerWidth), h0 = Math.max(240, window.innerHeight);
-        composer = new THREE.EffectComposer(renderer);
-        composer.addPass(new THREE.RenderPass(scene, camera));
-        bloomPass = new THREE.UnrealBloomPass(new THREE.Vector2(w0, h0), 0.22, 0.34, 0.94);
-        composer.addPass(bloomPass);
-        // Compact ACESFilmic + linear->sRGB final pass (sharp Octane Render contrast, zero washed-out bloom!)
-        const outShader = {
-          uniforms: { tDiffuse: { value: null } },
-          vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-          fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0);} void main(){ vec4 c = texture2D(tDiffuse, vUv); vec3 col = pow(aces(max(c.rgb * 1.02, vec3(0.0))), vec3(1.0/2.2)); gl_FragColor = vec4(col, 1.0); }'
-        };
-        const outPass = new THREE.ShaderPass(outShader);
-        outPass.renderToScreen = true;
-        composer.addPass(outPass);
-        skyUniforms.uGammaIn.value = 2.2;
-      } catch (e) {
-        console.warn('EffectComposer disabled, falling back to renderer:', e);
-        composer = null; bloomPass = null;
+    const hemi = new THREE.HemisphereLight(0xf6cad2, 0x706c7a, 0.78);
+    scene.add(hemi);
+    const sun = new THREE.DirectionalLight(0xffd2b0, 1.65);
+    sun.position.set(-16, 26, 18);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048);
+    sun.shadow.camera.near = 2; sun.shadow.camera.far = 70;
+    const sc = 11.5;
+    sun.shadow.camera.left = -sc; sun.shadow.camera.right = sc; sun.shadow.camera.top = sc; sun.shadow.camera.bottom = -sc;
+    sun.shadow.bias = -0.0004; sun.shadow.radius = 2.6;
+    scene.add(sun);
+    const fill = new THREE.DirectionalLight(0x90c6f8, 0.62);
+    fill.position.set(16, 14, -16);
+    scene.add(fill);
+
+    const cHemiPink = new THREE.Color(0xf6cad2), cHemiBlue = new THREE.Color(0xdaf0ff);
+    const cSunPink  = new THREE.Color(0xffd2b0), cSunBlue  = new THREE.Color(0xfff6e8);
+    const cGndPink  = new THREE.Color(0x9e8c9b), cGndBlue  = new THREE.Color(0xa6b2be);
+    const cClTopP = new THREE.Color(0xffe4e4), cClTopB = new THREE.Color(0xffffff);
+    const cClMidP = new THREE.Color(0xe6a6b4), cClMidB = new THREE.Color(0xe4effa);
+    const cClLowP = new THREE.Color(0xaa8aa8), cClLowB = new THREE.Color(0xb6cde4);
+
+    const clouds = buildArchitecturalClouds(scene);
+    const city = buildMoscowCityWorld(scene);
+    const apt = buildApartmentDollhouse(scene, city);
+
+    // ===== EXTERNAL GLTFLoader / RGBELoader SUPPORT (public/models/*.glb & public/hdri/*.hdr) =====
+    const externalCityGroup = new THREE.Group(); externalCityGroup.visible = false; scene.add(externalCityGroup);
+    const externalAptGroup = new THREE.Group();  externalAptGroup.visible = false;  scene.add(externalAptGroup);
+
+    function loadCustomModels(cfg = {}) {
+      if (cfg.hdrUrl && typeof THREE.RGBELoader === 'function') {
+        try {
+          const rgbe = new THREE.RGBELoader();
+          const pmrem = new THREE.PMREMGenerator(renderer);
+          pmrem.compileEquirectangularShader();
+          rgbe.load(cfg.hdrUrl, hdrTex => {
+            const rt = pmrem.fromEquirectangular(hdrTex);
+            customEnvTex = rt.texture;
+            scene.environment = customEnvTex;
+            hdrTex.dispose();
+            pmrem.dispose();
+          }, undefined, err => console.warn('RGBELoader skipped:', err));
+        } catch (err) { console.warn('RGBELoader error:', err); }
+      }
+      if (typeof THREE.GLTFLoader === 'function') {
+        const gltf = new THREE.GLTFLoader();
+        if (cfg.cityUrl) {
+          gltf.load(cfg.cityUrl, res => {
+            externalCityGroup.clear();
+            const root = res.scene;
+            root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+            applyAnisotropyRecursive(root, maxAniso);
+            externalCityGroup.add(root);
+            externalCityGroup.visible = true;
+            city.sibGroup.visible = false;
+          }, undefined, err => console.warn('moscow_city.glb skipped:', err));
+        }
+        if (cfg.aptUrl) {
+          gltf.load(cfg.aptUrl, res => {
+            externalAptGroup.clear();
+            const root = res.scene;
+            root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+            applyAnisotropyRecursive(root, maxAniso);
+            externalAptGroup.add(root);
+            externalAptGroup.visible = true;
+          }, undefined, err => console.warn('apartment_bw.glb skipped:', err));
+        }
       }
     }
 
-    const cHemiPink = new THREE.Color(0xf6c2cc), cHemiBlue = new THREE.Color(0xd2e8ff);
-    const cSunPink  = new THREE.Color(0xffcfad), cSunBlue  = new THREE.Color(0xfff5e4);
-    const cClTopP = new THREE.Color(0xf2c8c8), cClTopB = new THREE.Color(0xffffff);
-    const cClMidP = new THREE.Color(0xd8a6b4), cClMidB = new THREE.Color(0xddeaf6);
-    const cClLowP = new THREE.Color(0x9a7a92), cClLowB = new THREE.Color(0xa6c2db);
+    // Opt-in manifest check (returns 200 OK with zero 404 console errors when unused!)
+    if (window.HERO_ASSETS && window.HERO_ASSETS.enabled) {
+      loadCustomModels(window.HERO_ASSETS);
+    } else if (typeof fetch === 'function') {
+      fetch('public/assets-manifest.json', { cache: 'no-cache' })
+        .then(r => (r.ok ? r.json() : null))
+        .then(data => {
+          if (data && data.enabled) {
+            loadCustomModels({
+              cityUrl: data.moscow_city || null,
+              aptUrl: data.apartment_bw || null,
+              hdrUrl: data.sky_sunset_hdr || null
+            });
+          }
+        })
+        .catch(() => {});
+    }
 
-    const clouds = buildArchitecturalClouds(scene);
-    const city = buildMoscowCityWorld(scene, tex);
-    const apt = buildApartmentDollhouse(scene, tex, city);
-
-    const cGreyConcrete = new THREE.Color(0x8b8e93);
-    const cAshWhite     = new THREE.Color(0xebebea);
-    const cBathGrey     = new THREE.Color(0x909398);
-    const cBathWhite    = new THREE.Color(0xf6f6f5);
-    const cWallGrey     = new THREE.Color(0x909398);
+    const cGreyConcrete = new THREE.Color(0x8b8f96);
+    const cStoneWhite   = new THREE.Color(0xf0f0ee);
+    const cBathGrey     = new THREE.Color(0x92969c);
+    const cBathWhite    = new THREE.Color(0xf8f8f6);
+    const cWallGrey     = new THREE.Color(0x92969d);
     const cWallWhite    = new THREE.Color(0xf4f4f2);
 
     let activeTierId = opts.initialTier || 'city';
@@ -1368,8 +1348,7 @@ window.HERO_THREE = (() => {
     let lastStageIdx = -1, lastBuildStep = -1, lastTowerStep = -1;
     let mouseX = 0, mouseY = 0, smMouseX = 0, smMouseY = 0;
     let raf = 0, lastNow = performance.now();
-    let swappedToAsh = false, swappedToStatuario = false, swappedWallsWhite = false, camInitialized = false;
-    let curCityDrop = 0;
+    let camInitialized = false, curCityDrop = 0;
 
     const camPos = new THREE.Vector3(), camTgt = new THREE.Vector3(), desPos = new THREE.Vector3(), desTgt = new THREE.Vector3();
     const projV = new THREE.Vector3(), raycaster = new THREE.Raycaster(), pointerNDC = new THREE.Vector2(-9, -9);
@@ -1378,9 +1357,8 @@ window.HERO_THREE = (() => {
     function resize() {
       const w = Math.max(240, window.innerWidth), h = Math.max(240, window.innerHeight);
       renderer.setSize(w, h, false);
-      if (composer) composer.setSize(w, h);
-      if (bloomPass) bloomPass.setSize(w, h);
-      camera.aspect = w / h; camera.updateProjectionMatrix();
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
     }
     resize(); window.addEventListener('resize', resize);
 
@@ -1409,33 +1387,34 @@ window.HERO_THREE = (() => {
     function updateScene(p, elapsed, dt) {
       const tier = getTierObj(activeTierId);
 
-      // Smooth sky transition: rose-pink sunset (0..18%) -> clean bright light-blue sky (26..100%)!
+      // Smooth sky transition: rose-pink sunset (0..16%) -> clean bright light-blue sky (26..100%)
       const skyBlend = smooth(clamp((p - 0.10) / 0.16, 0, 1));
       skyUniforms.uBlend.value = skyBlend;
       scene.fog.color.copy(fogPink).lerp(fogBlue, skyBlend);
+      scene.background.copy(scene.fog.color);
       hemi.color.copy(cHemiPink).lerp(cHemiBlue, skyBlend);
       sun.color.copy(cSunPink).lerp(cSunBlue, skyBlend);
+      city.groundMat.color.copy(cGndPink).lerp(cGndBlue, skyBlend);
       clouds.matTop.color.copy(cClTopP).lerp(cClTopB, skyBlend);
       clouds.matMid.color.copy(cClMidP).lerp(cClMidB, skyBlend);
       clouds.matLow.color.copy(cClLowP).lerp(cClLowB, skyBlend);
-      if (skyBlend > 0.45 && !usingBlueEnv) { scene.environment = envBlue; usingBlueEnv = true; }
-      else if (skyBlend < 0.35 && usingBlueEnv) { scene.environment = envPink; usingBlueEnv = false; }
+      if (!customEnvTex) {
+        if (skyBlend > 0.45 && !usingBlueEnv) { scene.environment = envBlue; usingBlueEnv = true; }
+        else if (skyBlend < 0.35 && usingBlueEnv) { scene.environment = envPink; usingBlueEnv = false; }
+      }
 
-      // Blinking aviation beacons on Mercury crown & yellow crane tips
       const blink = Math.sin(elapsed * 3.2) > 0.30;
       city.beaconMat.color.setRGB(1.0, blink ? 0.28 : 0.04, blink ? 0.22 : 0.03);
 
-      // ===== ACT 2: REAL-TIME ANIMATED TOWER CONSTRUCTION (p 0.16..0.38!) =====
+      // ===== ACT 2: ANIMATED FLOOR-BY-FLOOR MERCURY CONSTRUCTION =====
       const buildP = clamp((p - 0.14) / 0.22, 0, 1);
       const tStep = buildP < 0.22 ? 0 : (buildP < 0.55 ? 1 : (buildP < 0.86 ? 2 : 3));
       if (tStep !== lastTowerStep) { lastTowerStep = tStep; if (opts.onTowerStep) opts.onTowerStep(tStep, buildP); }
 
-      // Concrete core grows first (0.00 -> 0.42)
       const coreScale = Math.max(0.08, easeOutCubic(clamp(buildP / 0.42, 0, 1)));
       city.coreMesh.scale.y = coreScale;
       city.coreMesh.position.y = (coreScale * 66.0) * 0.5;
 
-      // 14 concrete floor slabs + glass curtain-wall rows zip upward floor by floor!
       let topDeckY = 6.0;
       city.buildLevels.forEach((lvl, i) => {
         const fStart = 0.08 + (i / city.totalLevels) * 0.48;
@@ -1452,14 +1431,12 @@ window.HERO_THREE = (() => {
         }
       });
 
-      // Climbing ACS formwork shroud rides active pouring floor, hides cleanly when done
       const fwVis = buildP > 0.06 && buildP < 0.94;
       city.formwork.visible = fwVis;
       if (fwVis) {
         city.formwork.position.y = lerp(6.0, city.totalLevels * city.slabH - 2.0, clamp(buildP / 0.85, 0, 1));
         city.formwork.scale.setScalar(1.0 - easeInQuad(clamp((buildP - 0.84) / 0.10, 0, 1)));
       }
-      // Orange exterior hoist elevator slides smoothly up & down during construction!
       city.hoistCab.visible = buildP > 0.10 && buildP < 0.96;
       city.hoistRail.visible = buildP > 0.06 && buildP < 0.96;
       if (city.hoistCab.visible) {
@@ -1467,7 +1444,6 @@ window.HERO_THREE = (() => {
         city.hoistCab.position.y = 4 + (0.5 + 0.5 * Math.sin(elapsed * 0.75)) * maxH;
       }
 
-      // Iconic crown snaps in cleanly at end of build
       const crT = clamp((buildP - 0.84) / 0.14, 0, 1);
       city.crownGroup.visible = crT > 0.01;
       if (city.crownGroup.visible) {
@@ -1475,7 +1451,7 @@ window.HERO_THREE = (() => {
         city.crownGroup.position.y = lerp(6.0, 0.0, easeOutCubic(crT));
       }
 
-      // 3 YELLOW TOWER CRANES slew, slide trolleys, hoist swinging copper glass panels, then smoothly retract once tower completes!
+      // 3 YELLOW TOWER CRANES slew, slide trolleys, hoist copper panels, then retract once built
       const craneExit = smooth(clamp((p - 0.36) / 0.055, 0, 1));
       city.cranes.forEach((cr, idx) => {
         const craneScale = Math.max(0.001, 1.0 - craneExit);
@@ -1493,26 +1469,22 @@ window.HERO_THREE = (() => {
         cr.collar.position.y = Math.min(54, Math.max(12, topDeckY * 0.72));
       });
 
-      // Animate Moskva River cruise boat & highway car traffic streaks continuously!
       const bX = -60 + ((elapsed * 3.8) % 120);
       const bZ = -1 + Math.sin(bX * 0.03) * 5.0 - bX * 0.10;
       city.boatGroup.position.set(bX, -23.36, bZ);
       city.boatGroup.rotation.y = Math.atan2(0.10 - Math.cos(bX * 0.03) * 5.0 * 0.03, 1);
       city.cars.forEach(c => {
         c.x += c.dir * c.speed * dt;
-        if (c.x > 78) c.x = -78;
-        if (c.x < -78) c.x = 78;
+        if (c.x > 88) c.x = -88;
+        if (c.x < -88) c.x = 88;
         c.mesh.position.set(c.x, -23.42, c.baseZ - c.x * c.slope + c.lane);
       });
 
-      // Logical elevation shift of surrounding city when inside the apartment
       const inApt = smooth((p - 0.52) / 0.08);
       curCityDrop += ((inApt * tier.cityDrop) - curCityDrop) * Math.min(1, dt * 4);
       city.groundGroup.position.y = curCityDrop;
       city.groundPlane.position.y = -24 + curCityDrop;
 
-      // Smart Ceiling Slab: CLOSED on deep window entry (p<0.58) & INSIDE walkthrough (0.76..0.945),
-      // smoothly lifts open during cutaway dollhouse views (0.58..0.76 & 0.945..1.0)!
       const openCutaway = smooth(clamp((p - 0.57) / 0.035, 0, 1)) * (1.0 - smooth(clamp((p - 0.75) / 0.035, 0, 1)));
       const openFinale  = smooth(clamp((p - 0.945) / 0.035, 0, 1));
       const ceilOpen = Math.max(openCutaway, openFinale);
@@ -1521,11 +1493,13 @@ window.HERO_THREE = (() => {
       apt.ceilMat.opacity = Math.max(0.0, 1.0 - ceilOpen * 1.15);
       apt.ceilMat.color.copy(cWallGrey).lerp(cWallWhite, easeOutCubic(clamp((p - 0.65) / 0.08, 0, 1)));
 
-      // Keep hero tower visible all the way THROUGH the deep fly-in (0.48 -> 0.56)!
       city.heroGroup.visible = p < 0.57;
       apt.apt.visible = p > 0.535;
+      externalCityGroup.visible = externalCityGroup.children.length > 0 && p < 0.57;
+      externalAptGroup.visible  = externalAptGroup.children.length > 0 && p > 0.535;
 
-      scene.fog.density = lerp(0.0056, 0.0032, inApt);
+      // Soft horizon fog matching sky color (slightly denser high up, crisp inside apartment!)
+      scene.fog.density = lerp(0.0036, 0.0024, inApt);
 
       clouds.group.visible = p < 0.60;
       const cloudFade = 1.0 - smooth((p - 0.42) / 0.14);
@@ -1536,7 +1510,7 @@ window.HERO_THREE = (() => {
         cl.scale.setScalar(Math.max(0.001, lerp(1, 0.01, 1 - cloudFade)));
       });
 
-      // Click-only glowing floor bands on finished Mercury Tower (0.36..0.55)
+      // Click-only glowing floor bands on Mercury Tower
       const focusFloorAmt = smooth((p - 0.35) / 0.06) * (1.0 - smooth((p - 0.54) / 0.04));
       FLOOR_TIERS.forEach(ft => {
         const fb = city.floorBands[ft.id];
@@ -1548,13 +1522,13 @@ window.HERO_THREE = (() => {
         fb.rimCur += (rimTgt - fb.rimCur) * Math.min(1, dt * 6);
         fb.glowMat.emissiveIntensity = fb.cur * 1.85;
         fb.glowMat.opacity = Math.min(0.68, fb.cur * 0.58);
-        fb.spMat.opacity = Math.min(0.76, fb.cur * 0.64);
+        fb.haloMat.uniforms.uOpacity.value = Math.min(0.76, fb.cur * 0.64);
         fb.rimMat.opacity = Math.min(0.95, fb.rimCur);
       });
       city.floorLight.position.y += ((tier.y - city.heroGroup.position.y) - city.floorLight.position.y) * Math.min(1, dt * 5);
       city.floorLight.intensity = focusFloorAmt * 3.0;
 
-      // ===== STAGE 4 (0.55..0.75): PURE GREY BOX -> 7-STEP BLACK & WHITE (Ч/Б) RENOVATION! =====
+      // ===== STAGE 4: RAW GREY BOX -> 7-STEP BLACK & WHITE (Ч/Б) INTERIOR =====
       const transP = clamp((p - 0.58) / 0.16, 0, 1);
 
       let bStep = 0;
@@ -1577,25 +1551,16 @@ window.HERO_THREE = (() => {
       apt.scanWave.position.x = wx; apt.scanFloor.position.x = wx;
       apt.scanWaveMat.opacity = waveEnv * 0.44; apt.scanFloorMat.opacity = waveEnv * 0.56;
 
-      // Floor swaps from COLD GREY CONCRETE -> PALE ASH WOOD (normalMap + roughnessMap!) & STATUARIO MARBLE
-      if (waveP >= 0.34 && !swappedToAsh) {
-        apt.mats.floorMat.map = apt.tex.ashFloor; apt.mats.floorMat.normalMap = apt.tex.floorNormal; apt.mats.floorMat.roughnessMap = apt.tex.floorRough; apt.mats.floorMat.roughness = 0.52; apt.mats.floorMat.needsUpdate = true; swappedToAsh = true;
-      } else if (waveP < 0.30 && swappedToAsh) {
-        apt.mats.floorMat.map = apt.tex.concrete; apt.mats.floorMat.normalMap = apt.tex.concreteNormal; apt.mats.floorMat.roughnessMap = null; apt.mats.floorMat.roughness = 0.88; apt.mats.floorMat.needsUpdate = true; swappedToAsh = false;
-      }
-      if (waveP >= 0.62 && !swappedToStatuario) {
-        apt.mats.bathFloorMat.map = apt.tex.statuario; apt.mats.bathFloorMat.normalMap = null; apt.mats.bathFloorMat.roughnessMap = apt.tex.marbleRough; apt.mats.bathFloorMat.roughness = 0.20; apt.mats.bathFloorMat.needsUpdate = true; swappedToStatuario = true;
-      } else if (waveP < 0.58 && swappedToStatuario) {
-        apt.mats.bathFloorMat.map = apt.tex.concrete; apt.mats.bathFloorMat.normalMap = apt.tex.concreteNormal; apt.mats.bathFloorMat.roughnessMap = null; apt.mats.bathFloorMat.roughness = 0.80; apt.mats.bathFloorMat.needsUpdate = true; swappedToStatuario = false;
-      }
-      if (transP >= 0.28 && !swappedWallsWhite) {
-        apt.mats.wallMainMat.map = null; apt.mats.wallMainMat.normalMap = null; apt.mats.wallMainMat.roughness = 0.66; apt.mats.wallMainMat.needsUpdate = true; swappedWallsWhite = true;
-      } else if (transP < 0.24 && swappedWallsWhite) {
-        apt.mats.wallMainMat.map = apt.tex.concrete; apt.mats.wallMainMat.normalMap = apt.tex.concreteNormal; apt.mats.wallMainMat.roughness = 0.90; apt.mats.wallMainMat.needsUpdate = true; swappedWallsWhite = false;
-      }
-      apt.mats.floorMat.color.copy(cGreyConcrete).lerp(cAshWhite, easeOutCubic(clamp((waveP - 0.15) / 0.55, 0, 1)));
+      // Smooth architectural transition: raw concrete -> clean bright light stone/marble!
+      apt.floorSeams.visible = waveP >= 0.34;
+      const stoneBlend = easeOutCubic(clamp((waveP - 0.15) / 0.55, 0, 1));
+      apt.mats.floorMat.color.copy(cGreyConcrete).lerp(cStoneWhite, stoneBlend);
+      apt.mats.floorMat.roughness = lerp(0.88, 0.26, stoneBlend);
       apt.mats.bathFloorMat.color.copy(cBathGrey).lerp(cBathWhite, easeOutCubic(clamp((waveP - 0.40) / 0.45, 0, 1)));
-      apt.mats.wallMainMat.color.copy(cWallGrey).lerp(cWallWhite, easeOutCubic(clamp((transP - 0.24) / 0.18, 0, 1)));
+      apt.mats.bathFloorMat.roughness = lerp(0.82, 0.14, stoneBlend);
+      const wallBlend = easeOutCubic(clamp((transP - 0.24) / 0.18, 0, 1));
+      apt.mats.wallMainMat.color.copy(cWallGrey).lerp(cWallWhite, wallBlend);
+      apt.mats.wallMainMat.roughness = lerp(0.90, 0.58, wallBlend);
 
       apt.growItems.forEach(g => {
         const lt = clamp((transP - g.userData.start) / g.userData.dur, 0, 1);
@@ -1607,11 +1572,12 @@ window.HERO_THREE = (() => {
         }
       });
 
-      const lightAmt = smoother(clamp((transP - 0.78) / 0.22, 0, 1));
-      apt.mats.ledWhiteMat.emissiveIntensity = lightAmt * 1.75;
-      apt.lights.kitLight.intensity = lightAmt * 1.90;
-      apt.lights.livLight.intensity = lightAmt * 1.50;
-      apt.lights.backLight.intensity = lightAmt * 1.25;
+      const lightAmt = smoother(clamp((transP - 0.72) / 0.28, 0, 1));
+      apt.mats.ledWarmMat.emissiveIntensity = lightAmt * 1.95;
+      apt.mats.ledWhiteMat.emissiveIntensity = lightAmt * 1.55;
+      apt.lights.kitLight.intensity = lightAmt * 2.05;
+      apt.lights.livLight.intensity = lightAmt * 1.65;
+      apt.lights.backLight.intensity = lightAmt * 1.35;
 
       // Damped cinema-crane camera lerp (~0.05/frame)
       const camLerp = 1.0 - Math.pow(0.95, Math.min(3.0, dt * 60.0));
@@ -1622,9 +1588,18 @@ window.HERO_THREE = (() => {
       const s = sampleCam(p, tier.y);
       desPos.set(s.pos[0] + smMouseX * pxScale, s.pos[1] - smMouseY * pxScale * 0.6, s.pos[2]);
       desTgt.set(s.tgt[0], s.tgt[1], s.tgt[2]);
-      if (!camInitialized) { camPos.copy(desPos); camTgt.copy(desTgt); camera.fov = s.fov; camera.updateProjectionMatrix(); camInitialized = true; }
-      else { camPos.lerp(desPos, camLerp); camTgt.lerp(desTgt, camLerp); if (Math.abs(camera.fov - s.fov) > 0.02) { camera.fov = lerp(camera.fov, s.fov, camLerp); camera.updateProjectionMatrix(); } }
-      camera.position.copy(camPos); camera.lookAt(camTgt); skyDome.position.copy(camera.position);
+      if (!camInitialized) {
+        camPos.copy(desPos); camTgt.copy(desTgt);
+        camera.fov = s.fov; camera.updateProjectionMatrix();
+        camInitialized = true;
+      } else {
+        camPos.lerp(desPos, camLerp);
+        camTgt.lerp(desTgt, camLerp);
+        if (Math.abs(camera.fov - s.fov) > 0.02) { camera.fov = lerp(camera.fov, s.fov, camLerp); camera.updateProjectionMatrix(); }
+      }
+      camera.position.copy(camPos);
+      camera.lookAt(camTgt);
+      skyDome.position.copy(camera.position);
 
       if (opts.onHotspots) {
         const vw = window.innerWidth, vh = window.innerHeight;
@@ -1663,8 +1638,7 @@ window.HERO_THREE = (() => {
         progress += (targetProgress - progress) * pLerp;
         if (Math.abs(targetProgress - progress) < 0.00025) progress = targetProgress;
         updateScene(progress, now * 0.001, dt);
-        if (composer) composer.render();
-        else renderer.render(scene, camera);
+        renderer.render(scene, camera);
       }
       raf = requestAnimationFrame(loop);
     }
@@ -1674,14 +1648,28 @@ window.HERO_THREE = (() => {
       FLOOR_TIERS, STAGES, TOWER_STEPS, BUILD_STEPS, HOTSPOTS,
       setProgress(p) { targetProgress = clamp(p, 0, 1); },
       getProgress() { return targetProgress; },
-      goStage(idx) { const i = Math.max(0, Math.min(STAGES.length - 1, idx)); playing = false; const st = STAGES[i]; targetProgress = i === 0 ? 0.01 : clamp((st.t0 + Math.min(1, st.t1)) * 0.5, 0, 1); },
+      goStage(idx) {
+        const i = Math.max(0, Math.min(STAGES.length - 1, idx));
+        playing = false;
+        const st = STAGES[i];
+        targetProgress = i === 0 ? 0.01 : clamp((st.t0 + Math.min(1, st.t1)) * 0.5, 0, 1);
+      },
       setTier(id) { activeTierId = id; },
       setRepairMode(m) { repairMode = m || 'full'; },
       setActive(flag) { active = !!flag; },
+      loadCustomModels,
       play() { playing = true; if (targetProgress >= 0.97) { progress = 0; targetProgress = 0; } },
       pause() { playing = false; },
       isPlaying() { return playing; },
-      stop() { cancelAnimationFrame(raf); window.removeEventListener('resize', resize); window.removeEventListener('pointermove', onPointerMove); canvas.removeEventListener('click', onClick); envPink.dispose(); envBlue.dispose(); renderer.dispose(); }
+      stop() {
+        cancelAnimationFrame(raf);
+        window.removeEventListener('resize', resize);
+        window.removeEventListener('pointermove', onPointerMove);
+        canvas.removeEventListener('click', onClick);
+        envPink.dispose(); envBlue.dispose();
+        if (customEnvTex) customEnvTex.dispose();
+        renderer.dispose();
+      }
     };
   }
 
