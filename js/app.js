@@ -341,6 +341,7 @@
     const capEl = $('#ftCaption');
     const finaleEl = $('#h3Finale');
     const hsEl = $('#h3Hotspots');
+    const buildListEl = $('#h3BuildList');
     const floorPills = $('#tourFloorBtns');
     const dotsEl = $('#tourDots');
     const playBtn = $('#btnTourPlay');
@@ -354,11 +355,18 @@
       { tag: '01 · ОБЛАКА И ЗАКАТ',   title: 'ФАСАД',              desc: 'Стилизованный 3D-мир над закатными облаками.' },
       { tag: '02 · МЕРКУРИЙ СИТИ',    title: 'Высота вашей жизни', desc: 'Плавный спуск сквозь облака к тёплой медно-терракотовой башне в стиле «Москва-Сити».' },
       { tag: '03 · ВЫБОР ЭТАЖА',      title: 'Выберите свой этаж', desc: 'Нажмите на этаж в панели справа или прямо на 3D-башне — зажжётся тёплый свет и камера плавно приблизится.' },
-      { tag: '04 · ТРАНСФОРМАЦИЯ',    title: 'От бетона — к уюту', desc: 'Голый бетон и строители с лазерным уровнем сменяются готовой кухней, островом и тёплой подсветкой.' },
+      { tag: '04 · ПОЭТАПНЫЙ РЕМОНТ', title: 'Что сначала, что потом', desc: 'Следите справа за порядком работ: бетон → пол → стены и рейки → кухня → остров и ванная → мебель → свет и декор.' },
       { tag: '05 · ПРОГУЛКА ВНУТРИ',  title: 'Свет, дуб и мрамор', desc: 'Пролёт вдоль кухни и гостиной с карточками материалов.' },
       { tag: '06 · ВАШ ПРОЕКТ',       title: 'Создай свою кухню',  desc: 'Переходите к каталогу и 3D-конструктору с вашим выбранным этажом и стилем.' }
     ];
 
+    // Prepare animated 7-step renovation checklist («что сначала, что потом»!)
+    if (buildListEl && window.HERO_THREE.BUILD_STEPS) {
+      buildListEl.innerHTML = `<div class="h3-bl-head">ПОРЯДОК РАБОТ</div>` +
+        window.HERO_THREE.BUILD_STEPS.map((st, i) =>
+          `<div class="h3-bl-item" data-bstep="${i}"><span class="h3-bl-num">${i + 1}</span><span>${esc(st.label)}</span></div>`
+        ).join('');
+    }
     // Pooled hotspot DOM nodes (updated cleanly with translate3d!)
     const hsMap = {};
     if (hsEl) {
@@ -402,6 +410,16 @@
           }
         });
       },
+      onBuildStep: stepIdx => {
+        if (!buildListEl) return;
+        buildListEl.querySelectorAll('[data-bstep]').forEach(el => {
+          const i = +el.dataset.bstep;
+          el.classList.toggle('is-done', i < stepIdx);
+          el.classList.toggle('is-active', i === stepIdx);
+          const badge = el.querySelector('.h3-bl-num');
+          if (badge) badge.textContent = i < stepIdx ? '✓' : String(i + 1);
+        });
+      },
       onStage: idx => {
         curStage = idx;
         const c = stageCopy[idx] || stageCopy[0];
@@ -423,11 +441,12 @@
       },
       onProgress: p => {
         if (progFill) progFill.style.width = (Math.max(0.015, p) * 100).toFixed(1) + '%';
-        if (heroOv) heroOv.classList.toggle('is-hidden', p > 0.16);
-        if (floorCard) floorCard.classList.toggle('is-visible', p >= 0.30 && p < 0.56);
-        if (floorPills) floorPills.classList.toggle('is-visible', p >= 0.30 && p < 0.56);
-        if (levelHud) levelHud.classList.toggle('is-visible', p >= 0.32 && p < 0.55);
-        if (capEl) capEl.classList.toggle('is-visible', p >= 0.18 && p < 0.92);
+        if (heroOv) heroOv.classList.toggle('is-hidden', p > 0.14);
+        if (floorCard) floorCard.classList.toggle('is-visible', p >= 0.28 && p < 0.50);
+        if (floorPills) floorPills.classList.toggle('is-visible', p >= 0.28 && p < 0.50);
+        if (levelHud) levelHud.classList.toggle('is-visible', p >= 0.30 && p < 0.49);
+        if (buildListEl) buildListEl.classList.toggle('is-visible', p >= 0.51 && p < 0.77);
+        if (capEl) capEl.classList.toggle('is-visible', p >= 0.16 && p < 0.92);
         if (finaleEl) finaleEl.classList.toggle('is-visible', p >= 0.94);
       },
       onAutoEnd: () => {

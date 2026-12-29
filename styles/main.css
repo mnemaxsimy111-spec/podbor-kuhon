@@ -4290,6 +4290,104 @@ button, input, select {
   border-color: rgba(255, 232, 210, 0.28);
 }
 
+/* Stage 4: Animated 7-step renovation order timeline panel */
+.h3-build-list {
+  position: absolute;
+  right: clamp(16px, 3.5vw, 44px);
+  top: 50%;
+  z-index: 8;
+  width: 248px;
+  padding: 16px 16px 14px;
+  border-radius: 22px;
+  background: rgba(20, 18, 26, 0.62);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  border: 1px solid rgba(255, 232, 208, 0.24);
+  box-shadow: 0 22px 58px rgba(0, 0, 0, 0.36);
+  opacity: 0;
+  transform: translateY(-50%) translateX(28px);
+  pointer-events: none;
+  transition: opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.h3-build-list.is-visible {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+.h3-bl-head {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: rgba(255, 217, 150, 0.90);
+  margin-bottom: 4px;
+}
+.h3-bl-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(255, 248, 240, 0.44);
+  background: transparent;
+  transition: all 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.h3-bl-item .h3-bl-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 800;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: rgba(255, 255, 255, 0.55);
+  transition: all 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.h3-bl-item.is-done {
+  color: rgba(255, 248, 240, 0.85);
+}
+.h3-bl-item.is-done .h3-bl-num {
+  background: rgba(245, 185, 99, 0.24);
+  border-color: #f5b963;
+  color: #ffd996;
+}
+.h3-bl-item.is-active {
+  color: #fff;
+  background: rgba(255, 214, 150, 0.14);
+  transform: translateX(-4px);
+}
+.h3-bl-item.is-active .h3-bl-num {
+  background: #f5b963;
+  border-color: #f5b963;
+  color: #14141a;
+  box-shadow: 0 0 0 5px rgba(245, 185, 99, 0.28);
+  animation: h3StepPulse 1.5s ease-in-out infinite;
+}
+
+@keyframes h3StepPulse {
+  0%, 100% { box-shadow: 0 0 0 4px rgba(245, 185, 99, 0.22); }
+  50%      { box-shadow: 0 0 0 9px rgba(245, 185, 99, 0.08); }
+}
+
+/* Richer staggered entrance for hero & caption text */
+.h3-intro-card .h3-eyebrow,
+.h3-intro-card .h3-title,
+.h3-intro-card .h3-sub,
+.h3-intro-card .h3-actions {
+  animation: seqRiseIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.h3-intro-card .h3-title { animation-delay: 0.08s; }
+.h3-intro-card .h3-sub { animation-delay: 0.16s; }
+.h3-intro-card .h3-actions { animation-delay: 0.24s; }
+
 /* Stage 5: 3D-projected material callout cards */
 .h3-hotspots {
   position: absolute;
@@ -4414,7 +4512,7 @@ button, input, select {
   .h3-intro {
     padding: 72px 16px 116px;
   }
-  .h3-floor-side {
+  .h3-floor-side, .h3-build-list {
     display: none;
   }
   .h3-hs-body {
