@@ -353,14 +353,12 @@
 
     let curStage = 0;
     const stageCopy = [
-      { tag: '01 · НЕБО И ОБЛАКА',    title: 'ФАСАД',                    desc: 'Рассветные облака над Москва-Сити и Москвой-рекой.' },
-      { tag: '02 · СТРОЙКА БАШНИ',    title: 'Как строят небоскрёб',     desc: 'Ядро, перекрытия, синяя опалубка и 3 жёлтых башенных крана монтируют медный фасад «Меркурий Сити».' },
-      { tag: '03 · МОСКВА-СИТИ',      title: 'Выберите свой этаж',       desc: 'Федерация, Эволюция (90°), ОКО, Империя, мост Багратион и река. Кликните этаж на панели или прямо на башне.' },
-      { tag: '04 · ВХОД В КВАРТИРУ',  title: 'Погружение прямо внутрь',  desc: 'Камера проходит сквозь панорамное окно выбранного этажа внутрь квартиры.' },
-      { tag: '05 · СЕРАЯ КОРОБКА',    title: 'Сначала голый бетон',      desc: 'Полностью серая черновая коробка, бригада строителей, чертёжный стол и красная линия лазерного уровня.' },
-      { tag: '06 · Ч/Б РЕМОНТ',       title: 'Потом чёрно-белый ремонт', desc: '7 шагов сборки: светлый ясень, белый мрамор Statuario, матовые белые и чёрные фасады, свет 4000K.' },
-      { tag: '07 · ПРОГУЛКА Ч/Б',     title: 'Чёрно-белый монохром',     desc: 'Кухня, остров, гостиная и панорама построенного Москва-Сити за стеклом.' },
-      { tag: '08 · ВАШ ПРОЕКТ',       title: 'Создай свою кухню',        desc: 'Переходите к каталогу и 3D-конструктору с готовым образцом №01 (Сканди-Монохром Ч/Б).' }
+      { tag: '01 · РОЗОВОЕ НЕБО',    title: 'ФАСАД',                    desc: 'Объёмные розово-закатные облака плавно открывают чистое светло-голубое небо над Москвой.' },
+      { tag: '02 · СТРОЙКА СИТИ',    title: 'Москва-Сити и краны',      desc: 'Башни, река, парки, Афимолл и 3 жёлтых башенных крана возводят медный фасад «Меркурий Сити».' },
+      { tag: '03 · ВЫБОР ЭТАЖА',     title: 'Выберите свой этаж',       desc: 'Только по клику: нажмите кнопку справа или сам этаж на 3D-башне — загорится тёплый свет.' },
+      { tag: '04 · ТРАНСФОРМАЦИЯ',   title: 'От серого бетона к Ч/Б',   desc: 'Голая коробка, строители и лазер сменяются 7-шаговым чёрно-белым ремонтом.' },
+      { tag: '05 · ПРОГУЛКА Ч/Б',    title: 'Монохром, свет и панорама',desc: 'Плавный пролёт внутри кухни и гостиной под закрытым потолком со спотами и треком.' },
+      { tag: '06 · ВАШ ПРОЕКТ',      title: 'Создай свою кухню',        desc: 'Переходите к каталогу и 3D-конструктору с готовым образцом №01 (Сканди-Монохром Ч/Б).' }
     ];
 
     if (towerListEl && window.HERO_THREE.TOWER_STEPS) {
@@ -445,11 +443,11 @@
         const c = stageCopy[idx] || stageCopy[0];
         if (dotsEl) dotsEl.querySelectorAll('.tour-dot').forEach((d, i) => d.classList.toggle('active', i === idx));
         if ($('#tourTag')) $('#tourTag').textContent = c.tag;
-        if ($('#tourTitle')) $('#tourTitle').textContent = (idx === 4 && state.repairMode === 'refresh') ? 'Освежение без сноса и пыли' : c.title;
-        if ($('#tourDesc')) $('#tourDesc').textContent = (idx === 4 && state.repairMode === 'refresh') ? 'Обновляем фасады, столешницу, свет и мебель без черновых работ.' : c.desc;
+        if ($('#tourTitle')) $('#tourTitle').textContent = (idx === 3 && state.repairMode === 'refresh') ? 'Освежение без сноса и пыли' : c.title;
+        if ($('#tourDesc')) $('#tourDesc').textContent = (idx === 3 && state.repairMode === 'refresh') ? 'Обновляем фасады, столешницу, свет и мебель без черновых работ.' : c.desc;
         const btn = $('#tourRoomBtn');
         if (btn) {
-          if (idx === 6) {
+          if (idx === 4) {
             btn.classList.remove('hidden');
             btn.textContent = 'Перейти к каталогу кухонь →';
             btn.dataset.openRoom = '__catalog';
@@ -461,13 +459,14 @@
       },
       onProgress: p => {
         if (progFill) progFill.style.width = (Math.max(0.015, p) * 100).toFixed(1) + '%';
-        if (heroOv) heroOv.classList.toggle('is-hidden', p > 0.10);
-        if (towerListEl) towerListEl.classList.toggle('is-visible', p >= 0.11 && p < 0.31);
-        if (floorCard) floorCard.classList.toggle('is-visible', p >= 0.32 && p < 0.47);
-        if (floorPills) floorPills.classList.toggle('is-visible', p >= 0.32 && p < 0.47);
-        if (levelHud) levelHud.classList.toggle('is-visible', p >= 0.33 && p < 0.46);
-        if (buildListEl) buildListEl.classList.toggle('is-visible', p >= 0.56 && p < 0.84);
-        if (capEl) capEl.classList.toggle('is-visible', p >= 0.11 && p < 0.92);
+        if (cv) cv.classList.toggle('is-floor-pick', p >= 0.36 && p <= 0.56);
+        if (heroOv) heroOv.classList.toggle('is-hidden', p > 0.16);
+        if (towerListEl) towerListEl.classList.toggle('is-visible', p >= 0.18 && p < 0.36);
+        if (floorCard) floorCard.classList.toggle('is-visible', p >= 0.38 && p < 0.55);
+        if (floorPills) floorPills.classList.toggle('is-visible', p >= 0.38 && p < 0.55);
+        if (levelHud) levelHud.classList.toggle('is-visible', p >= 0.40 && p < 0.54);
+        if (buildListEl) buildListEl.classList.toggle('is-visible', p >= 0.57 && p < 0.75);
+        if (capEl) capEl.classList.toggle('is-visible', p >= 0.18 && p < 0.92);
         if (finaleEl) finaleEl.classList.toggle('is-visible', p >= 0.94);
       },
       onAutoEnd: () => {

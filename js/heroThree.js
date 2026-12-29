@@ -29,14 +29,12 @@ window.HERO_THREE = (() => {
   ];
 
   const STAGES = [
-    { id: 'clouds',    t0: 0.00, t1: 0.11, tag: '01 · НЕБО И ОБЛАКА',     title: 'ФАСАД' },
-    { id: 'construct', t0: 0.11, t1: 0.32, tag: '02 · СТРОЙКА БАШНИ',     title: 'Возведение небоскрёба' },
-    { id: 'city',      t0: 0.32, t1: 0.47, tag: '03 · МОСКВА-СИТИ',       title: 'Выберите свой этаж' },
-    { id: 'dive',      t0: 0.47, t1: 0.56, tag: '04 · ВХОД В КВАРТИРУ',   title: 'Погружение на этаж' },
-    { id: 'grey',      t0: 0.56, t1: 0.69, tag: '05 · СЕРАЯ КОРОБКА',     title: 'Черновой бетон и лазер' },
-    { id: 'bwbuild',   t0: 0.69, t1: 0.82, tag: '06 · Ч/Б РЕМОНТ',        title: 'Из серого — в чёрно-белый' },
-    { id: 'walk',      t0: 0.82, t1: 0.94, tag: '07 · ПРОГУЛКА Ч/Б',      title: 'Монохром, свет и панорама' },
-    { id: 'finale',    t0: 0.94, t1: 1.01, tag: '08 · ВАШ ПРОЕКТ',        title: 'Создай свою кухню' }
+    { id: 'clouds',  t0: 0.00, t1: 0.20, tag: '01 · НЕБО И ОБЛАКА',    title: 'ФАСАД' },
+    { id: 'city',    t0: 0.20, t1: 0.40, tag: '02 · СТРОЙКА СИТИ',     title: 'Москва-Сити и краны' },
+    { id: 'floor',   t0: 0.40, t1: 0.55, tag: '03 · ВЫБОР ЭТАЖА',      title: 'Выберите свой этаж' },
+    { id: 'cutaway', t0: 0.55, t1: 0.75, tag: '04 · ТРАНСФОРМАЦИЯ',    title: 'От серого бетона к Ч/Б' },
+    { id: 'walk',    t0: 0.75, t1: 0.95, tag: '05 · ПРОГУЛКА Ч/Б',     title: 'Монохром, свет и панорама' },
+    { id: 'finale',  t0: 0.95, t1: 1.01, tag: '06 · ВАШ ПРОЕКТ',       title: 'Создай свою кухню' }
   ];
 
   const TOWER_STEPS = [
@@ -47,7 +45,7 @@ window.HERO_THREE = (() => {
   ];
 
   const BUILD_STEPS = [
-    { id: 0, label: 'Серая коробка и лазер',    t0: 0.00, t1: 0.14 },
+    { id: 0, label: 'Серая коробка и лазер',       t0: 0.00, t1: 0.14 },
     { id: 1, label: 'Пол: светлый ясень / камень', t0: 0.14, t1: 0.28 },
     { id: 2, label: 'Белые стены и чёрные рейки',  t0: 0.28, t1: 0.42 },
     { id: 3, label: 'Кухня Ч/Б и техника',         t0: 0.42, t1: 0.57 },
@@ -57,37 +55,34 @@ window.HERO_THREE = (() => {
   ];
 
   const HOTSPOTS = [
-    { id: 'hs_counter', title: 'Остров Ч/Б',      desc: 'Чёрные рейки и белый мрамор Statuario',          pos: [2.30, 1.05, 0.95], t0: 0.82, t1: 0.89 },
-    { id: 'hs_facade',  title: 'Фасады Ч/Б',      desc: 'Матовый белый верх, чёрный низ и Gola-профиль',  pos: [3.20, 1.52, -0.60], t0: 0.83, t1: 0.90 },
-    { id: 'hs_light',   title: 'Свет 4000K',      desc: 'Чёрное кольцо-люстра и чистый LED-контур',       pos: [2.35, 2.08, 1.48], t0: 0.84, t1: 0.91 },
-    { id: 'hs_living',  title: 'Гостиная Ч/Б',    desc: 'Белое букле, чёрные рейки ТВ и панорама Сити',   pos: [-2.85, 1.12, 0.55], t0: 0.88, t1: 0.94 }
+    { id: 'hs_counter', title: 'Остров Ч/Б',   desc: 'Чёрные рейки и белый мрамор Statuario',          pos: [2.30, 1.05, 0.95], t0: 0.76, t1: 0.87 },
+    { id: 'hs_facade',  title: 'Фасады Ч/Б',   desc: 'Матовый белый верх, чёрный низ и Gola-профиль',  pos: [3.20, 1.52, -0.60], t0: 0.78, t1: 0.89 },
+    { id: 'hs_light',   title: 'Свет 4000K',   desc: 'Чёрное кольцо-люстра и чистый LED-контур',       pos: [2.35, 2.08, 1.48], t0: 0.79, t1: 0.90 },
+    { id: 'hs_living',  title: 'Гостиная Ч/Б', desc: 'Белое букле, чёрные рейки ТВ и панорама Сити',   pos: [-2.85, 1.12, 0.55], t0: 0.86, t1: 0.94 }
   ];
 
-  // Continuous cinema-crane trajectory: wide aerial Moscow-City panorama (river, bridge, green parks, Afimall, Evolution, Federation, Mercury!) -> floor zoom -> deep fly-in -> grey box -> B&W build -> walkthrough -> finale!
+  // Camera path aligned cleanly to exact 0-20 / 20-40 / 40-55 / 55-75 / 75-95 / 95-100 timeline!
+  // Wide pullback at 0.34-0.39 frames ALL tower crowns/masts, Evolution crown arch, Eurasia, Afimall, river, bridge, parks & traffic!
   const CAM_KEYS = [
-    { t: 0.00, pos: [-18.0, 52.0, 38.0],  tgt: [0.0, 32.0, -30.0], fov: 50 },
-    { t: 0.11, pos: [34.0,  34.0, 30.0],  tgt: [0.0,  8.0, -32.0], fov: 50 },
-    { t: 0.22, pos: [32.0,  26.0, 26.0],  tgt: [0.0,  8.0, -30.0], fov: 49 },
-    // Wide breathtaking Moscow-City hero panorama revealing Moskva River bend, Bagration Bridge, green parks, 180+ trees, traffic, Afimall dome & ALL towers + crowns!
-    { t: 0.33, pos: [-18.0, 30.0, 44.0],  tgt: [2.0,  1.0, -24.0], fov: 52 },
-    { t: 0.39, pos: [-6.0,  24.0, 34.0],  tgt: [0.0,  4.0, -28.0], fov: 50 },
-    { t: 0.43, pos: [14.0,  16.8,  8.0],  tgt: [0.0, 14.0, -32.0], fov: 45, trackFloor: 1 },
-    // Deep dive STRAIGHT toward and through the selected glowing window glass on Mercury City Tower!
-    { t: 0.48, pos: [5.0,   14.8, -12.0], tgt: [0.0, 14.0, -32.0], fov: 44, trackFloor: 1 },
-    { t: 0.525,pos: [0.8,   14.2, -24.5], tgt: [0.0, 14.0, -32.0], fov: 56, trackFloor: 1 },
-    // Burst inside the attached apartment floor (ceiling CLOSED overhead!)
-    { t: 0.56, pos: [-1.4,   1.85, 3.6],  tgt: [0.5,  1.25, -2.0], fov: 58 },
-    // Cutaway overview (ceiling smoothly lifts OPEN!) showing grey box + tower shaft + greener city below!
-    { t: 0.62, pos: [-10.4, 11.2, 12.6],  tgt: [-0.2, -0.4, 0.2],  fov: 43 },
-    { t: 0.69, pos: [-9.2,  10.2, 11.4],  tgt: [0.0,  0.20, 0.2],  fov: 42 },
-    // Orbit as 7-step B&W designer renovation builds!
-    { t: 0.78, pos: [8.8,    8.8, 11.2],  tgt: [-0.1, 0.55, 0.0],  fov: 41 },
-    // Smooth walkthrough inside finished B&W kitchen, island & living room (ceiling CLOSED overhead!)
-    { t: 0.84, pos: [4.65,   1.88, 3.65], tgt: [1.75, 1.28, -0.5], fov: 55 },
-    { t: 0.89, pos: [0.65,   1.74, 2.90], tgt: [2.25, 1.32,  0.8], fov: 55 },
-    { t: 0.92, pos: [-0.35,  1.66, 2.45], tgt: [-3.3, 1.15, -0.8], fov: 54 },
-    { t: 0.95, pos: [-2.10,  1.62, 1.75], tgt: [0.2,  1.22, -2.5], fov: 52 },
-    // Grand pullback showing B&W penthouse seated atop Mercury Tower over Moscow-City & river!
+    { t: 0.00, pos: [-16.0, 50.0, 36.0],  tgt: [0.0, 36.0, -30.0], fov: 48 },
+    { t: 0.16, pos: [26.0,  36.0, 34.0],  tgt: [0.0, 14.0, -30.0], fov: 50 },
+    { t: 0.28, pos: [28.0,  30.0, 42.0],  tgt: [0.0,  8.0, -28.0], fov: 52 },
+    { t: 0.37, pos: [-24.0, 36.0, 58.0],  tgt: [1.5,  3.5, -24.0], fov: 54 },
+    { t: 0.43, pos: [14.5,  17.5, 10.5],  tgt: [0.0, 14.0, -32.0], fov: 45, trackFloor: 1 },
+    { t: 0.50, pos: [5.5,   14.8, -11.0], tgt: [0.0, 14.0, -32.0], fov: 44, trackFloor: 1 },
+    { t: 0.545,pos: [0.8,   14.2, -24.5], tgt: [0.0, 14.0, -32.0], fov: 55, trackFloor: 1 },
+    // Enter attached skyscraper apartment (ceiling closed!)
+    { t: 0.57, pos: [-1.4,   1.85, 3.6],  tgt: [0.5,  1.25, -2.0], fov: 58 },
+    // Cutaway grey box (ceiling lifts open!) -> 7-step B&W transformation
+    { t: 0.61, pos: [-10.4, 11.2, 12.6],  tgt: [-0.2, -0.3, 0.2],  fov: 43 },
+    { t: 0.68, pos: [-9.2,  10.2, 11.4],  tgt: [0.0,  0.20, 0.2],  fov: 42 },
+    { t: 0.74, pos: [8.6,    8.8, 11.2],  tgt: [-0.1, 0.55, 0.0],  fov: 41 },
+    // Smooth walkthrough inside finished B&W kitchen & living room (ceiling CLOSED!)
+    { t: 0.79, pos: [4.65,   1.88, 3.65], tgt: [1.75, 1.28, -0.5], fov: 55 },
+    { t: 0.85, pos: [0.65,   1.74, 2.90], tgt: [2.25, 1.32,  0.8], fov: 55 },
+    { t: 0.90, pos: [-0.35,  1.66, 2.45], tgt: [-3.3, 1.15, -0.8], fov: 54 },
+    { t: 0.94, pos: [-2.10,  1.62, 1.75], tgt: [0.2,  1.22, -2.5], fov: 52 },
+    // Finale overview atop Mercury Tower against bright blue sky!
     { t: 1.00, pos: [10.8,   8.4, 13.0],  tgt: [0.0,  0.25, -0.4], fov: 44 }
   ];
 
@@ -113,17 +108,53 @@ window.HERO_THREE = (() => {
     return geo;
   }
 
-  function makeTex(size, drawFn, rx = 1, ry = 1, isSRGB = true) {
+  function makeTex(size, drawFn, rx = 1, ry = 1, isSRGB = true, maxAniso = 16) {
     const c = document.createElement('canvas'); c.width = c.height = size;
     drawFn(c.getContext('2d'), size);
     const t = new THREE.CanvasTexture(c);
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry);
     if (isSRGB) t.encoding = THREE.sRGBEncoding;
-    t.anisotropy = 4; return t;
+    t.anisotropy = maxAniso;
+    return t;
   }
 
-  function buildTextures(isMobile) {
+  // Sobel height-to-tangent-space Normal Map generator (crisp UE5/Octane relief!)
+  function heightToNormal(heightTex, strength = 2.6, rx = 1, ry = 1, maxAniso = 16) {
+    const src = heightTex.image;
+    const sz = src.width;
+    const sCtx = src.getContext('2d');
+    const data = sCtx.getImageData(0, 0, sz, sz).data;
+    const c = document.createElement('canvas'); c.width = c.height = sz;
+    const ctx = c.getContext('2d');
+    const out = ctx.createImageData(sz, sz);
+    const o = out.data;
+    const lum = (x, y) => {
+      const ix = ((x % sz) + sz) % sz, iy = ((y % sz) + sz) % sz;
+      return data[(iy * sz + ix) * 4] / 255.0;
+    };
+    for (let y = 0; y < sz; y++) {
+      for (let x = 0; x < sz; x++) {
+        const dx = (lum(x + 1, y - 1) + 2 * lum(x + 1, y) + lum(x + 1, y + 1)) - (lum(x - 1, y - 1) + 2 * lum(x - 1, y) + lum(x - 1, y + 1));
+        const dy = (lum(x - 1, y + 1) + 2 * lum(x, y + 1) + lum(x + 1, y + 1)) - (lum(x - 1, y - 1) + 2 * lum(x, y - 1) + lum(x + 1, y - 1));
+        let nx = -dx * strength, ny = -dy * strength, nz = 1.0;
+        const len = Math.hypot(nx, ny, nz) || 1.0;
+        const idx = (y * sz + x) * 4;
+        o[idx]     = Math.round(((nx / len) * 0.5 + 0.5) * 255);
+        o[idx + 1] = Math.round(((ny / len) * 0.5 + 0.5) * 255);
+        o[idx + 2] = Math.round(((nz / len) * 0.5 + 0.5) * 255);
+        o[idx + 3] = 255;
+      }
+    }
+    ctx.putImageData(out, 0, 0);
+    const nt = new THREE.CanvasTexture(c);
+    nt.wrapS = nt.wrapT = THREE.RepeatWrapping; nt.repeat.set(rx, ry);
+    nt.anisotropy = maxAniso;
+    return nt;
+  }
+
+  function buildTextures(isMobile, maxAniso) {
     const S = isMobile ? 256 : 512;
+    const A = Math.min(16, maxAniso || 16);
 
     // 1. Pale Scandinavian Ash / Cool Light-Grey Wood Parquet (for B&W interior!)
     const ashFloor = makeTex(S, (ctx, sz) => {
@@ -145,7 +176,7 @@ window.HERO_THREE = (() => {
           ctx.strokeRect(x + 0.5, y + 0.5, cw - 1, rh - 1);
         }
       }
-    }, 3.6, 2.8, true);
+    }, 3.6, 2.8, true, A);
 
     const floorBump = makeTex(S, (ctx, sz) => {
       ctx.fillStyle = '#c8c8c8'; ctx.fillRect(0, 0, sz, sz);
@@ -157,7 +188,16 @@ window.HERO_THREE = (() => {
           ctx.strokeRect(c * cw + ox + 0.5, r * rh + 0.5, cw - 1, rh - 1);
         }
       }
-    }, 3.6, 2.8, false);
+    }, 3.6, 2.8, false, A);
+    const floorNormal = heightToNormal(floorBump, 2.2, 3.6, 2.8, A);
+    const floorRough = makeTex(S, (ctx, sz) => {
+      ctx.fillStyle = '#767676'; ctx.fillRect(0, 0, sz, sz);
+      const cols = 8, rows = 16, cw = sz / cols, rh = sz / rows;
+      for (let r = 0; r < rows; r++) for (let c = -1; c <= cols; c++) {
+        const v = Math.round(98 + hash(r * 19 + c * 31) * 44);
+        ctx.fillStyle = `rgb(${v},${v},${v})`; ctx.fillRect(c * cw + (r % 2) * (cw * 0.5) + 1, r * rh + 1, cw - 2, rh - 2);
+      }
+    }, 3.6, 2.8, false, A);
 
     // 2. High-Contrast Statuario White/Black-Vein Marble (B&W luxury!)
     const statuario = makeTex(S, (ctx, sz) => {
@@ -181,11 +221,11 @@ window.HERO_THREE = (() => {
         ctx.lineWidth = (sz / 256) * (0.9 + (i % 3) * 1.25);
         ctx.stroke();
       }
-    }, 1.35, 1.35, true);
+    }, 1.35, 1.35, true, A);
 
     const marbleRough = makeTex(S, (ctx, sz) => {
-      ctx.fillStyle = '#282828'; ctx.fillRect(0, 0, sz, sz);
-    }, 1.35, 1.35, false);
+      ctx.fillStyle = '#242424'; ctx.fillRect(0, 0, sz, sz);
+    }, 1.35, 1.35, false, A);
 
     // 3. Raw Cold Grey Poured Concrete (grey box apartment + tower core!)
     const concrete = makeTex(S, (ctx, sz) => {
@@ -209,7 +249,7 @@ window.HERO_THREE = (() => {
         ctx.arc(px * step + step * 0.78, py * step + step * 0.78, 2.2 * (sz / 256), 0, Math.PI * 2);
         ctx.fill();
       }
-    }, 2.4, 1.8, true);
+    }, 2.4, 1.8, true, A);
 
     const concreteBump = makeTex(S, (ctx, sz) => {
       ctx.fillStyle = '#a0a0a0'; ctx.fillRect(0, 0, sz, sz);
@@ -223,7 +263,8 @@ window.HERO_THREE = (() => {
         ctx.beginPath(); ctx.moveTo(g, 0); ctx.lineTo(g, sz); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(0, g); ctx.lineTo(sz, g); ctx.stroke();
       }
-    }, 2.4, 1.8, false);
+    }, 2.4, 1.8, false, A);
+    const concreteNormal = heightToNormal(concreteBump, 2.4, 2.4, 1.8, A);
 
     // 4. B&W Geometric Gallery Art & TV Screen & Woven Rug & Blueprint
     const bwArt = makeTex(256, (ctx, sz) => {
@@ -300,18 +341,20 @@ window.HERO_THREE = (() => {
     const evoPal  = { base: '#3c536d', lit: '#c5d7e8', mid: '#587696', dark: '#223347', rib: '#cfd6de', emHot: '#ffebd0', emWarm: '#8faac4' };
     const okoPal  = { base: '#2c3646', lit: '#b8c4d4', mid: '#414f64', dark: '#1a212d', rib: '#1e2530', emHot: '#ffe6c2', emWarm: '#7f8fa6' };
 
-    const mercuryGlass = makeTex(S, drawFacade(mercPal, 'color', 10, 16), 1, 1, true);
-    const mercuryEm    = makeTex(S, drawFacade(mercPal, 'emissive', 10, 16), 1, 1, true);
-    const mercuryRough = makeTex(S, drawFacade(mercPal, 'rough', 10, 16), 1, 1, false);
+    const mercuryGlass = makeTex(S, drawFacade(mercPal, 'color', 10, 16), 1, 1, true, A);
+    const mercuryEm    = makeTex(S, drawFacade(mercPal, 'emissive', 10, 16), 1, 1, true, A);
+    const mercuryRough = makeTex(S, drawFacade(mercPal, 'rough', 10, 16), 1, 1, false, A);
+    const mercuryNorm  = heightToNormal(mercuryRough, 2.8, 1, 1, A);
+    const fabricNorm   = heightToNormal(fabricBump, 1.6, 5, 5, A);
 
-    const fedGlass = makeTex(S, drawFacade(fedPal, 'color', 10, 20), 1, 2.4, true);
-    const fedEm    = makeTex(S, drawFacade(fedPal, 'emissive', 10, 20), 1, 2.4, true);
-    const evoGlass = makeTex(S, drawFacade(evoPal, 'color', 8, 12), 1, 1, true);
-    const evoEm    = makeTex(S, drawFacade(evoPal, 'emissive', 8, 12), 1, 1, true);
-    const okoGlass = makeTex(S, drawFacade(okoPal, 'color', 10, 18), 1, 2.2, true);
-    const okoEm    = makeTex(S, drawFacade(okoPal, 'emissive', 10, 18), 1, 2.2, true);
+    const fedGlass = makeTex(S, drawFacade(fedPal, 'color', 10, 20), 1, 2.4, true, A);
+    const fedEm    = makeTex(S, drawFacade(fedPal, 'emissive', 10, 20), 1, 2.4, true, A);
+    const evoGlass = makeTex(S, drawFacade(evoPal, 'color', 8, 12), 1, 1, true, A);
+    const evoEm    = makeTex(S, drawFacade(evoPal, 'emissive', 8, 12), 1, 1, true, A);
+    const okoGlass = makeTex(S, drawFacade(okoPal, 'color', 10, 18), 1, 2.2, true, A);
+    const okoEm    = makeTex(S, drawFacade(okoPal, 'emissive', 10, 18), 1, 2.2, true, A);
 
-    // 6. Illuminated City Grid + Sky Dome + Glow
+    // 6. Illuminated City Grid + Sky Texture (rose-pink sunset & bright light-blue day!) + Glow
     const cityGround = makeTex(S, (ctx, sz) => {
       ctx.fillStyle = '#121621'; ctx.fillRect(0, 0, sz, sz);
       ctx.strokeStyle = 'rgba(235,176,104,0.46)'; ctx.lineWidth = 3 * (sz / 512);
@@ -324,43 +367,58 @@ window.HERO_THREE = (() => {
         ctx.fillStyle = i % 3 === 0 ? 'rgba(255,214,154,0.72)' : (i % 3 === 1 ? 'rgba(182,202,240,0.42)' : 'rgba(255,134,88,0.46)');
         ctx.fillRect(hash(i * 19.3) * sz, hash(i * 31.7) * sz, 2.2 * (sz / 512), 2.2 * (sz / 512));
       }
-    }, 6, 6, true);
+    }, 6, 6, true, A);
 
-    const sky = makeTex(512, (ctx, sz) => {
+    // Rose-pink sunset HDR-like texture (high in clouds!)
+    const skyPink = makeTex(512, (ctx, sz) => {
       const g = ctx.createLinearGradient(0, 0, 0, sz);
-      g.addColorStop(0.00, '#0f1626'); g.addColorStop(0.28, '#26344e');
-      g.addColorStop(0.49, '#6a586b'); g.addColorStop(0.61, '#c89586');
-      g.addColorStop(0.69, '#ebd0b3'); g.addColorStop(0.79, '#7a6f7e');
-      g.addColorStop(1.00, '#1e2432');
+      g.addColorStop(0.00, '#3a2d5c'); g.addColorStop(0.28, '#9c5a7e');
+      g.addColorStop(0.49, '#e68c94'); g.addColorStop(0.62, '#ffc6a8');
+      g.addColorStop(0.72, '#ffe8d2'); g.addColorStop(1.00, '#d8b2be');
       ctx.fillStyle = g; ctx.fillRect(0, 0, sz, sz);
-      const rg = ctx.createRadialGradient(sz * 0.56, sz * 0.63, 4, sz * 0.56, sz * 0.63, sz * 0.22);
-      rg.addColorStop(0.0, 'rgba(255,244,224,0.88)'); rg.addColorStop(0.35, 'rgba(235,184,136,0.34)'); rg.addColorStop(1.0, 'rgba(210,150,120,0.0)');
+      const rg = ctx.createRadialGradient(sz * 0.56, sz * 0.62, 6, sz * 0.56, sz * 0.62, sz * 0.24);
+      rg.addColorStop(0.0, 'rgba(255,250,235,0.95)'); rg.addColorStop(0.35, 'rgba(255,190,150,0.45)'); rg.addColorStop(1.0, 'rgba(255,160,150,0.0)');
       ctx.fillStyle = rg; ctx.fillRect(0, 0, sz, sz);
-    }, 1, 1, true);
+    }, 1, 1, true, 4);
+
+    // Clean bright light-blue sky HDR-like texture (closer to ground / Moscow-City!)
+    const skyBlue = makeTex(512, (ctx, sz) => {
+      const g = ctx.createLinearGradient(0, 0, 0, sz);
+      g.addColorStop(0.00, '#2a6cb8'); g.addColorStop(0.32, '#5ba0df');
+      g.addColorStop(0.58, '#9fd0f5'); g.addColorStop(0.72, '#dcf0ff');
+      g.addColorStop(1.00, '#c6dff2');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, sz, sz);
+      const rg = ctx.createRadialGradient(sz * 0.58, sz * 0.54, 6, sz * 0.58, sz * 0.54, sz * 0.22);
+      rg.addColorStop(0.0, 'rgba(255,252,240,1.0)'); rg.addColorStop(0.32, 'rgba(255,244,214,0.46)'); rg.addColorStop(1.0, 'rgba(220,240,255,0.0)');
+      ctx.fillStyle = rg; ctx.fillRect(0, 0, sz, sz);
+    }, 1, 1, true, 4);
 
     const glow = makeTex(128, (ctx, sz) => {
       const rg = ctx.createRadialGradient(sz / 2, sz / 2, 2, sz / 2, sz / 2, sz / 2);
       rg.addColorStop(0.0, 'rgba(255,232,184,0.86)'); rg.addColorStop(0.42, 'rgba(235,168,88,0.32)'); rg.addColorStop(1.0, 'rgba(220,130,60,0.0)');
       ctx.fillStyle = rg; ctx.fillRect(0, 0, sz, sz);
-    }, 1, 1, true);
+    }, 1, 1, true, 4);
 
     return {
-      ashFloor, floorBump, statuario, marbleRough, concrete, concreteBump,
-      bwArt, bwTv, bwRug, fabricBump, blueprint,
-      mercuryGlass, mercuryEm, mercuryRough, fedGlass, fedEm, evoGlass, evoEm, okoGlass, okoEm,
-      cityGround, sky, glow
+      ashFloor, floorBump, floorNormal, floorRough,
+      statuario, marbleRough, concrete, concreteBump, concreteNormal,
+      bwArt, bwTv, bwRug, fabricBump, fabricNorm, blueprint,
+      mercuryGlass, mercuryEm, mercuryRough, mercuryNorm,
+      fedGlass, fedEm, evoGlass, evoEm, okoGlass, okoEm,
+      cityGround, skyPink, skyBlue, glow
     };
   }
 
-  function buildEnvMap(renderer, skyTex) {
+  // Dual high-contrast PMREMGenerator HDR-like environment maps (pink sunset + crisp bright blue sky!)
+  function buildEnvMap(renderer, skyTex, sunColorHex, fillColorHex) {
     const pmrem = new THREE.PMREMGenerator(renderer); pmrem.compileEquirectangularShader();
     const envScene = new THREE.Scene();
     envScene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 24, 16), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide })));
-    const warmBox = new THREE.Mesh(new THREE.PlaneGeometry(24, 12), new THREE.MeshBasicMaterial({ color: 0xffd2a4, side: THREE.DoubleSide }));
+    const warmBox = new THREE.Mesh(new THREE.PlaneGeometry(26, 14), new THREE.MeshBasicMaterial({ color: sunColorHex, side: THREE.DoubleSide }));
     warmBox.position.set(-22, 16, 18); warmBox.lookAt(0, 0, 0); envScene.add(warmBox);
-    const coolBox = new THREE.Mesh(new THREE.PlaneGeometry(30, 14), new THREE.MeshBasicMaterial({ color: 0x9ab4da, side: THREE.DoubleSide }));
-    coolBox.position.set(24, 20, -16); coolBox.lookAt(0, 0, 0); envScene.add(coolBox);
-    const envRT = pmrem.fromScene(envScene, 0.04); pmrem.dispose();
+    const coolBox = new THREE.Mesh(new THREE.PlaneGeometry(34, 16), new THREE.MeshBasicMaterial({ color: fillColorHex, side: THREE.DoubleSide }));
+    coolBox.position.set(24, 22, -16); coolBox.lookAt(0, 0, 0); envScene.add(coolBox);
+    const envRT = pmrem.fromScene(envScene, 0.03); pmrem.dispose();
     return envRT.texture;
   }
 
@@ -492,7 +550,7 @@ window.HERO_THREE = (() => {
       group.add(cluster); clouds.push(cluster);
     });
     scene.add(group);
-    return { group, clouds };
+    return { group, clouds, matTop, matMid, matLow };
   }
 
   // ===== FULL DETAILED MOSCOW-CITY SKYLINE + ANIMATED MERCURY CONSTRUCTION + RIVER + BAGRATION BRIDGE =====
@@ -503,12 +561,12 @@ window.HERO_THREE = (() => {
 
     const bronzeMetalMat = new THREE.MeshStandardMaterial({ color: 0x3b2d26, metalness: 0.86, roughness: 0.28, envMapIntensity: 1.4 });
     const champagneTrimMat = new THREE.MeshStandardMaterial({ color: 0xa47049, metalness: 0.86, roughness: 0.24, envMapIntensity: 1.6 });
-    const rawCoreMat = new THREE.MeshStandardMaterial({ map: tex.concrete, bumpMap: tex.concreteBump, bumpScale: 0.02, color: 0x8d9095, roughness: 0.90 });
+    const rawCoreMat = new THREE.MeshStandardMaterial({ map: tex.concrete, normalMap: tex.concreteNormal, normalScale: new THREE.Vector2(0.85, 0.85), color: 0x8d9095, roughness: 0.90 });
     const mercuryGlassMat = new THREE.MeshPhysicalMaterial({
-      map: tex.mercuryGlass, roughnessMap: tex.mercuryRough,
-      emissive: 0xffb36c, emissiveMap: tex.mercuryEm, emissiveIntensity: 0.68,
-      color: 0xd9a17a, metalness: 0.44, roughness: 0.11,
-      clearcoat: 1.0, clearcoatRoughness: 0.05, reflectivity: 0.96, envMapIntensity: 1.80
+      map: tex.mercuryGlass, roughnessMap: tex.mercuryRough, normalMap: tex.mercuryNorm, normalScale: new THREE.Vector2(0.55, 0.55),
+      emissive: 0xffb36c, emissiveMap: tex.mercuryEm, emissiveIntensity: 0.62,
+      color: 0xe3a87c, metalness: 0.42, roughness: 0.10,
+      ior: 1.5, reflectivity: 1.0, clearcoat: 1.0, clearcoatRoughness: 0.04, envMapIntensity: 2.15
     });
     const beaconMat = new THREE.MeshBasicMaterial({ color: 0xff4234 });
 
@@ -896,9 +954,9 @@ window.HERO_THREE = (() => {
     apt.add(shaftGroup);
 
     // ===== PURE BLACK & WHITE (Ч/Б МОНОХРОМ!) + RAW GREY CONCRETE PBR MATERIALS =====
-    const floorMat = new THREE.MeshStandardMaterial({ map: tex.concrete, bumpMap: tex.concreteBump, bumpScale: 0.018, color: 0x8b8e93, roughness: 0.88, metalness: 0.03 });
-    const bathFloorMat = new THREE.MeshStandardMaterial({ map: tex.concrete, bumpMap: tex.concreteBump, bumpScale: 0.014, color: 0x909398, roughness: 0.80, metalness: 0.04 });
-    const wallMainMat = new THREE.MeshStandardMaterial({ map: tex.concrete, bumpMap: tex.concreteBump, bumpScale: 0.010, color: 0x909398, roughness: 0.90 });
+    const floorMat = new THREE.MeshStandardMaterial({ map: tex.concrete, normalMap: tex.concreteNormal, normalScale: new THREE.Vector2(0.75, 0.75), color: 0x8b8e93, roughness: 0.88, metalness: 0.03 });
+    const bathFloorMat = new THREE.MeshStandardMaterial({ map: tex.concrete, normalMap: tex.concreteNormal, normalScale: new THREE.Vector2(0.60, 0.60), color: 0x909398, roughness: 0.80, metalness: 0.04 });
+    const wallMainMat = new THREE.MeshStandardMaterial({ map: tex.concrete, normalMap: tex.concreteNormal, normalScale: new THREE.Vector2(0.45, 0.45), color: 0x909398, roughness: 0.90 });
     const wallCapMat = new THREE.MeshStandardMaterial({ color: 0x16171a, roughness: 0.62, metalness: 0.25 });
     const slabEdgeMat = new THREE.MeshStandardMaterial({ color: 0xd0d2d6, roughness: 0.72 });
 
@@ -907,14 +965,17 @@ window.HERO_THREE = (() => {
     const blackMatteMat = new THREE.MeshStandardMaterial({ color: 0x18191d, roughness: 0.38, metalness: 0.14, envMapIntensity: 1.05 });
     const charcMatteMat = new THREE.MeshStandardMaterial({ color: 0x2f3137, roughness: 0.44, metalness: 0.12 });
     const statuarioMat  = new THREE.MeshPhysicalMaterial({ map: tex.statuario, roughnessMap: tex.marbleRough, color: 0xf8f8f6, roughness: 0.16, metalness: 0.04, clearcoat: 0.82, clearcoatRoughness: 0.10, envMapIntensity: 1.35 });
-    const whiteBoucle   = new THREE.MeshStandardMaterial({ bumpMap: tex.fabricBump, bumpScale: 0.010, color: 0xefeff0, roughness: 0.92, envMapIntensity: 0.55 });
-    const greyFabric    = new THREE.MeshStandardMaterial({ bumpMap: tex.fabricBump, bumpScale: 0.008, color: 0x45484f, roughness: 0.90 });
+    const whiteBoucle   = new THREE.MeshStandardMaterial({ normalMap: tex.fabricNorm, normalScale: new THREE.Vector2(0.55, 0.55), color: 0xefeff0, roughness: 0.92, envMapIntensity: 0.55 });
+    const greyFabric    = new THREE.MeshStandardMaterial({ normalMap: tex.fabricNorm, normalScale: new THREE.Vector2(0.45, 0.45), color: 0x45484f, roughness: 0.90 });
     const steelMat      = new THREE.MeshStandardMaterial({ color: 0xbac0c8, metalness: 0.90, roughness: 0.22, envMapIntensity: 1.6 });
     const blackMetal    = new THREE.MeshStandardMaterial({ color: 0x141518, metalness: 0.82, roughness: 0.26, envMapIntensity: 1.5 });
     const ledWhiteMat   = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xeef2fa, emissiveIntensity: 0.0, roughness: 0.18 });
     const darkScreenMat = new THREE.MeshPhysicalMaterial({ color: 0x0e0f12, roughness: 0.12, metalness: 0.6, clearcoat: 1.0, envMapIntensity: 1.5 });
     const ceramicWhite  = new THREE.MeshPhysicalMaterial({ color: 0xf6f6f4, roughness: 0.14, metalness: 0.04, clearcoat: 0.78, envMapIntensity: 1.2 });
-    const glassMat      = new THREE.MeshPhysicalMaterial({ color: 0xd8dfe8, transparent: true, opacity: 0.20, roughness: 0.06, metalness: 0.22, clearcoat: 1.0, envMapIntensity: 1.85 });
+    const isMobMat      = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+    const glassMat      = isMobMat
+      ? new THREE.MeshPhysicalMaterial({ color: 0xd8eaf8, transparent: true, opacity: 0.20, roughness: 0.04, metalness: 0.18, clearcoat: 1.0, envMapIntensity: 1.9 })
+      : new THREE.MeshPhysicalMaterial({ color: 0xeaf4ff, transmission: 0.90, ior: 1.5, thickness: 0.06, reflectivity: 1.0, roughness: 0.04, metalness: 0.0, clearcoat: 1.0, clearcoatRoughness: 0.03, envMapIntensity: 1.95 });
     const sheerWhite    = new THREE.MeshStandardMaterial({ color: 0xf0f1f4, transparent: true, opacity: 0.58, roughness: 0.94, side: THREE.DoubleSide });
 
     addMesh(apt, makeRoundedBox(W + 0.92, 0.26, D + 0.92, 0.06, 2), slabEdgeMat, 0, -0.14, 0, false, true);
@@ -1209,32 +1270,86 @@ window.HERO_THREE = (() => {
     try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' }); }
     catch (err) { console.warn('Hero Three.js WebGL unavailable:', err); return null; }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.00;
+    renderer.toneMappingExposure = 1.04;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
+    const maxAniso = renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 16;
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x6c6272, 0.0062);
-    const camera = new THREE.PerspectiveCamera(48, 16 / 9, 0.15, 250);
+    const fogPink = new THREE.Color(0xe6b6c2);
+    const fogBlue = new THREE.Color(0xbad8f2);
+    scene.fog = new THREE.FogExp2(fogPink.getHex(), 0.0056);
+    const camera = new THREE.PerspectiveCamera(48, 16 / 9, 0.15, 280);
 
-    const tex = buildTextures(isMobile);
-    const envMap = buildEnvMap(renderer, tex.sky);
-    scene.environment = envMap;
+    const tex = buildTextures(isMobile, maxAniso);
+    const envPink = buildEnvMap(renderer, tex.skyPink, 0xffd2be, 0xc8a4c2);
+    const envBlue = buildEnvMap(renderer, tex.skyBlue, 0xfff6e4, 0x8cc2f2);
+    scene.environment = envPink;
+    let usingBlueEnv = false;
 
-    const skyDome = new THREE.Mesh(new THREE.SphereGeometry(175, 28, 18), new THREE.MeshBasicMaterial({ map: tex.sky, side: THREE.BackSide, fog: false }));
+    // GLSL ES 1.00 safe dual-sky dome blending smoothly from rose-pink sunset (0) -> bright clear light-blue sky (1)!
+    const skyUniforms = {
+      uPink: { value: tex.skyPink },
+      uBlue: { value: tex.skyBlue },
+      uBlend: { value: 0.0 },
+      uGammaIn: { value: 1.0 }
+    };
+    const skyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(190, 28, 18),
+      new THREE.ShaderMaterial({
+        uniforms: skyUniforms,
+        side: THREE.BackSide,
+        depthWrite: false,
+        fog: false,
+        vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: 'uniform sampler2D uPink; uniform sampler2D uBlue; uniform float uBlend; uniform float uGammaIn; varying vec2 vUv; void main() { vec3 a = pow(max(texture2D(uPink, vUv).rgb, vec3(0.0001)), vec3(uGammaIn)); vec3 b = pow(max(texture2D(uBlue, vUv).rgb, vec3(0.0001)), vec3(uGammaIn)); gl_FragColor = vec4(mix(a, b, uBlend), 1.0); }'
+      })
+    );
     scene.add(skyDome);
 
-    scene.add(new THREE.HemisphereLight(0xcdd4e6, 0x454050, 0.62));
-    const sun = new THREE.DirectionalLight(0xffd6ad, 1.52);
-    sun.position.set(-15, 22, 14);
+    const hemi = new THREE.HemisphereLight(0xf6c2cc, 0x5c4f66, 0.72);
+    scene.add(hemi);
+    const sun = new THREE.DirectionalLight(0xffcfad, 1.62);
+    sun.position.set(-15, 24, 16);
     sun.castShadow = true; sun.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048);
-    sun.shadow.camera.near = 2; sun.shadow.camera.far = 60;
-    const sc = 10.5; sun.shadow.camera.left = -sc; sun.shadow.camera.right = sc; sun.shadow.camera.top = sc; sun.shadow.camera.bottom = -sc;
+    sun.shadow.camera.near = 2; sun.shadow.camera.far = 65;
+    const sc = 11.0; sun.shadow.camera.left = -sc; sun.shadow.camera.right = sc; sun.shadow.camera.top = sc; sun.shadow.camera.bottom = -sc;
     sun.shadow.bias = -0.0004; sun.shadow.radius = 2.6; scene.add(sun);
-    const fill = new THREE.DirectionalLight(0x88a8dc, 0.48); fill.position.set(16, 12, -12); scene.add(fill);
+    const fill = new THREE.DirectionalLight(0x8bc2f5, 0.56); fill.position.set(16, 14, -14); scene.add(fill);
+
+    // Light subtle EffectComposer + UnrealBloomPass (desktop + WebGL2 safe try/catch!)
+    let composer = null, bloomPass = null;
+    if (!isMobile && typeof THREE.EffectComposer === 'function' && typeof THREE.RenderPass === 'function' && typeof THREE.UnrealBloomPass === 'function' && typeof THREE.ShaderPass === 'function') {
+      try {
+        const w0 = Math.max(240, window.innerWidth), h0 = Math.max(240, window.innerHeight);
+        composer = new THREE.EffectComposer(renderer);
+        composer.addPass(new THREE.RenderPass(scene, camera));
+        bloomPass = new THREE.UnrealBloomPass(new THREE.Vector2(w0, h0), 0.22, 0.34, 0.94);
+        composer.addPass(bloomPass);
+        // Compact ACESFilmic + linear->sRGB final pass (sharp Octane Render contrast, zero washed-out bloom!)
+        const outShader = {
+          uniforms: { tDiffuse: { value: null } },
+          vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+          fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0);} void main(){ vec4 c = texture2D(tDiffuse, vUv); vec3 col = pow(aces(max(c.rgb * 1.02, vec3(0.0))), vec3(1.0/2.2)); gl_FragColor = vec4(col, 1.0); }'
+        };
+        const outPass = new THREE.ShaderPass(outShader);
+        outPass.renderToScreen = true;
+        composer.addPass(outPass);
+        skyUniforms.uGammaIn.value = 2.2;
+      } catch (e) {
+        console.warn('EffectComposer disabled, falling back to renderer:', e);
+        composer = null; bloomPass = null;
+      }
+    }
+
+    const cHemiPink = new THREE.Color(0xf6c2cc), cHemiBlue = new THREE.Color(0xd2e8ff);
+    const cSunPink  = new THREE.Color(0xffcfad), cSunBlue  = new THREE.Color(0xfff5e4);
+    const cClTopP = new THREE.Color(0xf2c8c8), cClTopB = new THREE.Color(0xffffff);
+    const cClMidP = new THREE.Color(0xd8a6b4), cClMidB = new THREE.Color(0xddeaf6);
+    const cClLowP = new THREE.Color(0x9a7a92), cClLowB = new THREE.Color(0xa6c2db);
 
     const clouds = buildArchitecturalClouds(scene);
     const city = buildMoscowCityWorld(scene, tex);
@@ -1260,20 +1375,26 @@ window.HERO_THREE = (() => {
     const projV = new THREE.Vector3(), raycaster = new THREE.Raycaster(), pointerNDC = new THREE.Vector2(-9, -9);
 
     function getTierObj(id) { return FLOOR_TIERS.find(f => f.id === id) || FLOOR_TIERS[1]; }
-    function resize() { const w = Math.max(240, window.innerWidth), h = Math.max(240, window.innerHeight); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+    function resize() {
+      const w = Math.max(240, window.innerWidth), h = Math.max(240, window.innerHeight);
+      renderer.setSize(w, h, false);
+      if (composer) composer.setSize(w, h);
+      if (bloomPass) bloomPass.setSize(w, h);
+      camera.aspect = w / h; camera.updateProjectionMatrix();
+    }
     resize(); window.addEventListener('resize', resize);
 
     function onPointerMove(e) {
       mouseX = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
       mouseY = (e.clientY / Math.max(1, window.innerHeight)) * 2 - 1;
       pointerNDC.set(mouseX, -mouseY);
-      if (progress > 0.30 && progress < 0.48) {
+      if (progress > 0.36 && progress < 0.56) {
         raycaster.setFromCamera(pointerNDC, camera);
         canvas.style.cursor = raycaster.intersectObjects(city.rayTargets, false).length ? 'pointer' : 'default';
       } else canvas.style.cursor = 'default';
     }
     function onClick(e) {
-      if (progress <= 0.30 || progress >= 0.48) return;
+      if (progress <= 0.36 || progress >= 0.56) return;
       const nx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1, ny = -(e.clientY / Math.max(1, window.innerHeight)) * 2 + 1;
       raycaster.setFromCamera(new THREE.Vector2(nx, ny), camera);
       const hits = raycaster.intersectObjects(city.rayTargets, false);
@@ -1288,12 +1409,24 @@ window.HERO_THREE = (() => {
     function updateScene(p, elapsed, dt) {
       const tier = getTierObj(activeTierId);
 
+      // Smooth sky transition: rose-pink sunset (0..18%) -> clean bright light-blue sky (26..100%)!
+      const skyBlend = smooth(clamp((p - 0.10) / 0.16, 0, 1));
+      skyUniforms.uBlend.value = skyBlend;
+      scene.fog.color.copy(fogPink).lerp(fogBlue, skyBlend);
+      hemi.color.copy(cHemiPink).lerp(cHemiBlue, skyBlend);
+      sun.color.copy(cSunPink).lerp(cSunBlue, skyBlend);
+      clouds.matTop.color.copy(cClTopP).lerp(cClTopB, skyBlend);
+      clouds.matMid.color.copy(cClMidP).lerp(cClMidB, skyBlend);
+      clouds.matLow.color.copy(cClLowP).lerp(cClLowB, skyBlend);
+      if (skyBlend > 0.45 && !usingBlueEnv) { scene.environment = envBlue; usingBlueEnv = true; }
+      else if (skyBlend < 0.35 && usingBlueEnv) { scene.environment = envPink; usingBlueEnv = false; }
+
       // Blinking aviation beacons on Mercury crown & yellow crane tips
       const blink = Math.sin(elapsed * 3.2) > 0.30;
       city.beaconMat.color.setRGB(1.0, blink ? 0.28 : 0.04, blink ? 0.22 : 0.03);
 
-      // ===== ACT 2: REAL-TIME ANIMATED TOWER CONSTRUCTION (p 0.10..0.32!) =====
-      const buildP = clamp((p - 0.10) / 0.22, 0, 1);
+      // ===== ACT 2: REAL-TIME ANIMATED TOWER CONSTRUCTION (p 0.16..0.38!) =====
+      const buildP = clamp((p - 0.14) / 0.22, 0, 1);
       const tStep = buildP < 0.22 ? 0 : (buildP < 0.55 ? 1 : (buildP < 0.86 ? 2 : 3));
       if (tStep !== lastTowerStep) { lastTowerStep = tStep; if (opts.onTowerStep) opts.onTowerStep(tStep, buildP); }
 
@@ -1343,7 +1476,7 @@ window.HERO_THREE = (() => {
       }
 
       // 3 YELLOW TOWER CRANES slew, slide trolleys, hoist swinging copper glass panels, then smoothly retract once tower completes!
-      const craneExit = smooth(clamp((p - 0.30) / 0.055, 0, 1));
+      const craneExit = smooth(clamp((p - 0.36) / 0.055, 0, 1));
       city.cranes.forEach((cr, idx) => {
         const craneScale = Math.max(0.001, 1.0 - craneExit);
         cr.root.visible = craneScale > 0.02;
@@ -1378,24 +1511,24 @@ window.HERO_THREE = (() => {
       city.groundGroup.position.y = curCityDrop;
       city.groundPlane.position.y = -24 + curCityDrop;
 
-      // Smart Ceiling Slab: CLOSED on deep window entry (p<0.58) & INSIDE walkthrough (0.81..0.945),
-      // smoothly lifts open during cutaway dollhouse views (0.58..0.81 & 0.945..1.0)!
-      const openCutaway = smooth(clamp((p - 0.57) / 0.04, 0, 1)) * (1.0 - smooth(clamp((p - 0.80) / 0.04, 0, 1)));
+      // Smart Ceiling Slab: CLOSED on deep window entry (p<0.58) & INSIDE walkthrough (0.76..0.945),
+      // smoothly lifts open during cutaway dollhouse views (0.58..0.76 & 0.945..1.0)!
+      const openCutaway = smooth(clamp((p - 0.57) / 0.035, 0, 1)) * (1.0 - smooth(clamp((p - 0.75) / 0.035, 0, 1)));
       const openFinale  = smooth(clamp((p - 0.945) / 0.035, 0, 1));
       const ceilOpen = Math.max(openCutaway, openFinale);
       apt.ceilGroup.visible = ceilOpen < 0.98;
       apt.ceilGroup.position.y = ceilOpen * 3.8;
       apt.ceilMat.opacity = Math.max(0.0, 1.0 - ceilOpen * 1.15);
-      apt.ceilMat.color.copy(cWallGrey).lerp(cWallWhite, easeOutCubic(clamp((p - 0.70) / 0.08, 0, 1)));
+      apt.ceilMat.color.copy(cWallGrey).lerp(cWallWhite, easeOutCubic(clamp((p - 0.65) / 0.08, 0, 1)));
 
-      // Keep hero tower visible all the way THROUGH the deep fly-in (0.47 -> 0.555)!
-      city.heroGroup.visible = p < 0.56;
-      apt.apt.visible = p > 0.525;
+      // Keep hero tower visible all the way THROUGH the deep fly-in (0.48 -> 0.56)!
+      city.heroGroup.visible = p < 0.57;
+      apt.apt.visible = p > 0.535;
 
-      scene.fog.density = lerp(0.0062, 0.0036, inApt);
+      scene.fog.density = lerp(0.0056, 0.0032, inApt);
 
       clouds.group.visible = p < 0.60;
-      const cloudFade = 1.0 - smooth((p - 0.40) / 0.14);
+      const cloudFade = 1.0 - smooth((p - 0.42) / 0.14);
       clouds.clouds.forEach(cl => {
         const ud = cl.userData;
         cl.position.y = ud.baseY + Math.sin(elapsed * ud.speed + ud.phase) * 0.42;
@@ -1403,8 +1536,8 @@ window.HERO_THREE = (() => {
         cl.scale.setScalar(Math.max(0.001, lerp(1, 0.01, 1 - cloudFade)));
       });
 
-      // Click-only glowing floor bands on finished Mercury Tower (0.32..0.54)
-      const focusFloorAmt = smooth((p - 0.30) / 0.06) * (1.0 - smooth((p - 0.52) / 0.04));
+      // Click-only glowing floor bands on finished Mercury Tower (0.36..0.55)
+      const focusFloorAmt = smooth((p - 0.35) / 0.06) * (1.0 - smooth((p - 0.54) / 0.04));
       FLOOR_TIERS.forEach(ft => {
         const fb = city.floorBands[ft.id];
         const isSel = ft.id === activeTierId;
@@ -1421,8 +1554,8 @@ window.HERO_THREE = (() => {
       city.floorLight.position.y += ((tier.y - city.heroGroup.position.y) - city.floorLight.position.y) * Math.min(1, dt * 5);
       city.floorLight.intensity = focusFloorAmt * 3.0;
 
-      // ===== ACT 5 -> 6: PURE GREY BOX -> 7-STEP BLACK & WHITE (Ч/Б) RENOVATION! =====
-      const transP = clamp((p - 0.66) / 0.18, 0, 1);
+      // ===== STAGE 4 (0.55..0.75): PURE GREY BOX -> 7-STEP BLACK & WHITE (Ч/Б) RENOVATION! =====
+      const transP = clamp((p - 0.58) / 0.16, 0, 1);
 
       let bStep = 0;
       for (let i = 0; i < BUILD_STEPS.length; i++) if (transP >= BUILD_STEPS[i].t0) bStep = i;
@@ -1430,7 +1563,7 @@ window.HERO_THREE = (() => {
 
       const rawBuild = repairMode === 'refresh' ? 0.35 : 1.0;
       const buildScale = rawBuild > 0 ? Math.max(0, 1.0 - easeInQuad(clamp((transP - 0.08) / 0.16, 0, 1))) : 0;
-      apt.buildGroup.visible = buildScale > 0.02 && p < 0.78;
+      apt.buildGroup.visible = buildScale > 0.02 && p < 0.72;
       if (apt.buildGroup.visible) {
         apt.buildGroup.scale.setScalar(buildScale);
         apt.builder1.position.y = Math.abs(Math.sin(elapsed * 2.2)) * 0.028;
@@ -1444,21 +1577,21 @@ window.HERO_THREE = (() => {
       apt.scanWave.position.x = wx; apt.scanFloor.position.x = wx;
       apt.scanWaveMat.opacity = waveEnv * 0.44; apt.scanFloorMat.opacity = waveEnv * 0.56;
 
-      // Floor swaps from COLD GREY CONCRETE -> PALE ASH WOOD & STATUARIO WHITE MARBLE
+      // Floor swaps from COLD GREY CONCRETE -> PALE ASH WOOD (normalMap + roughnessMap!) & STATUARIO MARBLE
       if (waveP >= 0.34 && !swappedToAsh) {
-        apt.mats.floorMat.map = apt.tex.ashFloor; apt.mats.floorMat.bumpMap = apt.tex.floorBump; apt.mats.floorMat.roughness = 0.48; apt.mats.floorMat.needsUpdate = true; swappedToAsh = true;
+        apt.mats.floorMat.map = apt.tex.ashFloor; apt.mats.floorMat.normalMap = apt.tex.floorNormal; apt.mats.floorMat.roughnessMap = apt.tex.floorRough; apt.mats.floorMat.roughness = 0.52; apt.mats.floorMat.needsUpdate = true; swappedToAsh = true;
       } else if (waveP < 0.30 && swappedToAsh) {
-        apt.mats.floorMat.map = apt.tex.concrete; apt.mats.floorMat.bumpMap = apt.tex.concreteBump; apt.mats.floorMat.roughness = 0.88; apt.mats.floorMat.needsUpdate = true; swappedToAsh = false;
+        apt.mats.floorMat.map = apt.tex.concrete; apt.mats.floorMat.normalMap = apt.tex.concreteNormal; apt.mats.floorMat.roughnessMap = null; apt.mats.floorMat.roughness = 0.88; apt.mats.floorMat.needsUpdate = true; swappedToAsh = false;
       }
       if (waveP >= 0.62 && !swappedToStatuario) {
-        apt.mats.bathFloorMat.map = apt.tex.statuario; apt.mats.bathFloorMat.roughnessMap = apt.tex.marbleRough; apt.mats.bathFloorMat.roughness = 0.20; apt.mats.bathFloorMat.needsUpdate = true; swappedToStatuario = true;
+        apt.mats.bathFloorMat.map = apt.tex.statuario; apt.mats.bathFloorMat.normalMap = null; apt.mats.bathFloorMat.roughnessMap = apt.tex.marbleRough; apt.mats.bathFloorMat.roughness = 0.20; apt.mats.bathFloorMat.needsUpdate = true; swappedToStatuario = true;
       } else if (waveP < 0.58 && swappedToStatuario) {
-        apt.mats.bathFloorMat.map = apt.tex.concrete; apt.mats.bathFloorMat.roughnessMap = null; apt.mats.bathFloorMat.roughness = 0.80; apt.mats.bathFloorMat.needsUpdate = true; swappedToStatuario = false;
+        apt.mats.bathFloorMat.map = apt.tex.concrete; apt.mats.bathFloorMat.normalMap = apt.tex.concreteNormal; apt.mats.bathFloorMat.roughnessMap = null; apt.mats.bathFloorMat.roughness = 0.80; apt.mats.bathFloorMat.needsUpdate = true; swappedToStatuario = false;
       }
       if (transP >= 0.28 && !swappedWallsWhite) {
-        apt.mats.wallMainMat.map = null; apt.mats.wallMainMat.bumpMap = null; apt.mats.wallMainMat.roughness = 0.68; apt.mats.wallMainMat.needsUpdate = true; swappedWallsWhite = true;
+        apt.mats.wallMainMat.map = null; apt.mats.wallMainMat.normalMap = null; apt.mats.wallMainMat.roughness = 0.66; apt.mats.wallMainMat.needsUpdate = true; swappedWallsWhite = true;
       } else if (transP < 0.24 && swappedWallsWhite) {
-        apt.mats.wallMainMat.map = apt.tex.concrete; apt.mats.wallMainMat.bumpMap = apt.tex.concreteBump; apt.mats.wallMainMat.roughness = 0.90; apt.mats.wallMainMat.needsUpdate = true; swappedWallsWhite = false;
+        apt.mats.wallMainMat.map = apt.tex.concrete; apt.mats.wallMainMat.normalMap = apt.tex.concreteNormal; apt.mats.wallMainMat.roughness = 0.90; apt.mats.wallMainMat.needsUpdate = true; swappedWallsWhite = false;
       }
       apt.mats.floorMat.color.copy(cGreyConcrete).lerp(cAshWhite, easeOutCubic(clamp((waveP - 0.15) / 0.55, 0, 1)));
       apt.mats.bathFloorMat.color.copy(cBathGrey).lerp(cBathWhite, easeOutCubic(clamp((waveP - 0.40) / 0.45, 0, 1)));
@@ -1530,7 +1663,8 @@ window.HERO_THREE = (() => {
         progress += (targetProgress - progress) * pLerp;
         if (Math.abs(targetProgress - progress) < 0.00025) progress = targetProgress;
         updateScene(progress, now * 0.001, dt);
-        renderer.render(scene, camera);
+        if (composer) composer.render();
+        else renderer.render(scene, camera);
       }
       raf = requestAnimationFrame(loop);
     }
@@ -1547,7 +1681,7 @@ window.HERO_THREE = (() => {
       play() { playing = true; if (targetProgress >= 0.97) { progress = 0; targetProgress = 0; } },
       pause() { playing = false; },
       isPlaying() { return playing; },
-      stop() { cancelAnimationFrame(raf); window.removeEventListener('resize', resize); window.removeEventListener('pointermove', onPointerMove); canvas.removeEventListener('click', onClick); envMap.dispose(); renderer.dispose(); }
+      stop() { cancelAnimationFrame(raf); window.removeEventListener('resize', resize); window.removeEventListener('pointermove', onPointerMove); canvas.removeEventListener('click', onClick); envPink.dispose(); envBlue.dispose(); renderer.dispose(); }
     };
   }
 
