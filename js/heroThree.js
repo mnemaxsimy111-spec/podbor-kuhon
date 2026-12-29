@@ -595,72 +595,243 @@ window.HERO_THREE = (() => {
     ];
     cranes.forEach(c => cityGroup.add(c.root));
 
-    // ===== GROUND GRID, MOSKVA RIVER, BAGRATION BRIDGE & REAL RECOGNIZABLE MOSCOW-CITY TOWERS! =====
-    const groundPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(260, 260),
-      new THREE.MeshStandardMaterial({ map: tex.cityGround, emissive: 0xffb36c, emissiveMap: tex.cityGround, emissiveIntensity: 0.45, color: 0x1e222e, roughness: 0.90, metalness: 0.15 })
-    );
+    // ===== GROUND, CURVING MOSKVA RIVER, GREENERY, AFIMALL DOME, TRAFFIC & DETAILED MOSCOW-CITY! =====
+    const groundMat = new THREE.MeshStandardMaterial({
+      map: tex.cityGround, emissive: 0xffb36c, emissiveMap: tex.cityGround, emissiveIntensity: 0.32,
+      color: 0x20262e, roughness: 0.92, metalness: 0.08
+    });
+    const groundPlane = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), groundMat);
     groundPlane.rotation.x = -Math.PI * 0.5; groundPlane.position.set(0, -24, -22); cityGroup.add(groundPlane);
 
-    // Reflective Moskva River curving gently along the front of Moscow-City!
-    const river = new THREE.Mesh(
-      new THREE.PlaneGeometry(220, 26),
-      new THREE.MeshPhysicalMaterial({ color: 0x172436, metalness: 0.35, roughness: 0.10, clearcoat: 1.0, clearcoatRoughness: 0.08, envMapIntensity: 1.95 })
-    );
-    river.rotation.x = -Math.PI * 0.5; river.position.set(0, -23.72, -10); river.rotation.z = 0.08;
-    cityGroup.add(river);
-    // Warm embankment promenade lights along both banks
+    // Group for urban ground elements that shift logically with chosen floor (12/18/28/42)
+    const groundGroup = new THREE.Group();
+    cityGroup.add(groundGroup);
+
+    // 1. Curving Moskva River bend wrapped in granite embankments!
+    const riverShape = new THREE.Shape();
+    riverShape.moveTo(-140, -14);
+    riverShape.bezierCurveTo(-65, -24, -20, -20, 18, -8);
+    riverShape.bezierCurveTo(55, 4, 95, -6, 145, -22);
+    riverShape.lineTo(145, 4);
+    riverShape.bezierCurveTo(95, 22, 55, 30, 18, 16);
+    riverShape.bezierCurveTo(-20, 2, -65, 2, -140, 12);
+    riverShape.closePath();
+
+    const riverMat = new THREE.MeshPhysicalMaterial({
+      color: 0x162638, metalness: 0.38, roughness: 0.09,
+      clearcoat: 1.0, clearcoatRoughness: 0.06, envMapIntensity: 2.0
+    });
+    const riverGeo = new THREE.ShapeGeometry(riverShape, 36);
+    const river = new THREE.Mesh(riverGeo, riverMat);
+    river.rotation.x = -Math.PI * 0.5;
+    river.position.set(0, -23.42, -6);
+    groundGroup.add(river);
+
+    // Raised granite embankment retaining walls framing both sides of the river bend
+    const graniteMat = new THREE.MeshStandardMaterial({ color: 0x4b4a4e, roughness: 0.80, metalness: 0.12 });
+    const embRim = new THREE.Mesh(new THREE.ExtrudeGeometry(riverShape, { depth: 0.65, bevelEnabled: false, curveSegments: 28 }), graniteMat);
+    embRim.rotation.x = -Math.PI * 0.5;
+    embRim.position.set(0, -24.15, -6);
+    embRim.scale.set(1.02, 1.12, 1.0);
+    groundGroup.add(embRim);
+
+    // Warm promenade streetlamp dots following both banks of the river bend
     const embGlow = new THREE.MeshBasicMaterial({ color: 0xffd292 });
-    for (let ex = -55; ex <= 55; ex += 5.5) {
-      addMesh(cityGroup, new THREE.BoxGeometry(0.4, 0.25, 0.4), embGlow, ex, -23.5, -22 + ex * -0.08, false, false);
-      addMesh(cityGroup, new THREE.BoxGeometry(0.4, 0.25, 0.4), embGlow, ex, -23.5,   2 + ex * -0.08, false, false);
+    for (let i = -58; i <= 58; i += 4.5) {
+      const rz = -1 + Math.sin(i * 0.03) * 5.0 - i * 0.10;
+      addMesh(groundGroup, new THREE.BoxGeometry(0.45, 0.28, 0.45), embGlow, i, -23.22, rz - 11.2, false, false);
+      addMesh(groundGroup, new THREE.BoxGeometry(0.45, 0.28, 0.45), embGlow, i, -23.22, rz + 11.2, false, false);
     }
 
-    // Bagration Bridge (iconic illuminated glass-tube footbridge spanning the Moskva River!)
+    // Animated glowing Moskva River cruise boat gliding steadily along the bend!
+    const boatGroup = new THREE.Group();
+    addMesh(boatGroup, makeRoundedBox(6.8, 0.9, 2.0, 0.35, 1), new THREE.MeshStandardMaterial({ color: 0xe6e8ec, roughness: 0.4 }), 0, 0.45, 0, false, false);
+    addMesh(boatGroup, makeRoundedBox(4.8, 0.75, 1.6, 0.15, 1), new THREE.MeshBasicMaterial({ color: 0xffdfa8 }), 0, 1.05, 0, false, false);
+    addMesh(boatGroup, new THREE.BoxGeometry(5.1, 0.18, 1.85), new THREE.MeshStandardMaterial({ color: 0x222a36, roughness: 0.5 }), 0, 1.48, 0, false, false);
+    groundGroup.add(boatGroup);
+
+    // 2. Landscaped Parks, Lawns & 160+ Instanced 3D Dusk Trees (Taras Shevchenko bank + Presnya plaza!)
+    const parkMat = new THREE.MeshStandardMaterial({ color: 0x203224, roughness: 0.96, metalness: 0.0 });
+    const plazaMat = new THREE.MeshStandardMaterial({ color: 0x3b3d44, roughness: 0.85, metalness: 0.08 });
+    // South Shevchenko riverbank park strip (cleanly beside water!)
+    const southPark = new THREE.Mesh(new THREE.BoxGeometry(116, 0.35, 13), parkMat);
+    southPark.position.set(-2, -23.80, 17.5); southPark.rotation.y = -0.08; groundGroup.add(southPark);
+    // North Krasnopresnenskaya riverside green boulevard
+    const northPark = new THREE.Mesh(new THREE.BoxGeometry(90, 0.35, 8.5), parkMat);
+    northPark.position.set(2, -23.80, -18.5); northPark.rotation.y = -0.06; groundGroup.add(northPark);
+    // West Krasnogvardeysky park grove
+    const westPark = new THREE.Mesh(new THREE.BoxGeometry(28, 0.35, 36), parkMat);
+    westPark.position.set(-54, -23.80, -36); groundGroup.add(westPark);
+    // Central Moscow-City granite pedestrian podium plaza
+    const cityPlaza = new THREE.Mesh(new THREE.BoxGeometry(82, 0.55, 38), plazaMat);
+    cityPlaza.position.set(2, -23.75, -40); groundGroup.add(cityPlaza);
+
+    // Batched InstancedMesh trees (ultra-fast 1 draw call for 180+ canopy crowns & trunks!)
+    const treeCoords = [];
+    for (let i = 0; i < 68; i++) treeCoords.push([-52 + hash(i * 11.3) * 102, 13.5 + hash(i * 19.7) * 9.5, 0.95 + hash(i * 7.1) * 1.15]);
+    for (let i = 0; i < 42; i++) treeCoords.push([-38 + hash(i * 13.9) * 80, -16.5 - hash(i * 23.1) * 5.2, 0.85 + hash(i * 5.3) * 0.95]);
+    for (let i = 0; i < 44; i++) treeCoords.push([-65 + hash(i * 17.1) * 23, -52 + hash(i * 29.3) * 30, 1.0 + hash(i * 3.7) * 1.3]);
+    for (let i = 0; i < 28; i++) treeCoords.push([42 + hash(i * 7.7) * 26, -54 + hash(i * 31.1) * 40, 0.9 + hash(i * 9.3) * 1.2]);
+    const crownGeo = new THREE.IcosahedronGeometry(1.45, 1);
+    const trunkGeo = new THREE.CylinderGeometry(0.18, 0.28, 2.2, 6);
+    const treeCrownMat = new THREE.MeshStandardMaterial({ color: 0x3b593c, roughness: 0.86, metalness: 0.0 });
+    const treeTrunkMat = new THREE.MeshStandardMaterial({ color: 0x3c2e24, roughness: 0.94 });
+    const crownInst = new THREE.InstancedMesh(crownGeo, treeCrownMat, treeCoords.length);
+    const trunkInst = new THREE.InstancedMesh(trunkGeo, treeTrunkMat, treeCoords.length);
+    const dummy = new THREE.Object3D();
+    const tmpCol = new THREE.Color();
+    treeCoords.forEach(([tx, tz, ts], i) => {
+      dummy.position.set(tx, -22.8, tz); dummy.scale.setScalar(ts); dummy.updateMatrix(); trunkInst.setMatrixAt(i, dummy.matrix);
+      dummy.position.set(tx, -21.2 + ts * 0.6, tz); dummy.scale.set(ts * (0.9 + hash(i) * 0.35), ts * (0.85 + hash(i + 7) * 0.45), ts * (0.9 + hash(i + 3) * 0.35));
+      dummy.rotation.y = hash(i * 3.3) * Math.PI; dummy.updateMatrix(); crownInst.setMatrixAt(i, dummy.matrix);
+      const tone = 0.78 + hash(i * 5.9) * 0.42;
+      tmpCol.setRGB(0.18 * tone, 0.34 * tone, 0.19 * tone);
+      crownInst.setColorAt(i, tmpCol);
+    });
+    crownInst.instanceMatrix.needsUpdate = true; if (crownInst.instanceColor) crownInst.instanceColor.needsUpdate = true;
+    trunkInst.instanceMatrix.needsUpdate = true;
+    groundGroup.add(crownInst, trunkInst);
+
+    // 3. Kutuzovsky Prospekt & TTK highway avenues with animated moving car lights!
+    const roadMat = new THREE.MeshStandardMaterial({ color: 0x1e2026, roughness: 0.78, metalness: 0.1 });
+    const kutuzRoad = new THREE.Mesh(new THREE.BoxGeometry(170, 0.25, 7.2), roadMat);
+    kutuzRoad.position.set(0, -23.78, 25.5); kutuzRoad.rotation.y = 0.06; groundGroup.add(kutuzRoad);
+    const nabRoad = new THREE.Mesh(new THREE.BoxGeometry(165, 0.25, 5.4), roadMat);
+    nabRoad.position.set(0, -23.78, -26.5); nabRoad.rotation.y = 0.05; groundGroup.add(nabRoad);
+
+    const carGeo = new THREE.BoxGeometry(1.5, 0.32, 0.55);
+    const carWhite = new THREE.MeshBasicMaterial({ color: 0xfff0d4 });
+    const carRed   = new THREE.MeshBasicMaterial({ color: 0xff4c3b });
+    const cars = [];
+    for (let i = 0; i < 28; i++) {
+      const onKutuz = i < 16;
+      const dir = i % 2 === 0 ? 1 : -1;
+      const m = new THREE.Mesh(carGeo, dir > 0 ? carWhite : carRed);
+      m.position.set(-70 + hash(i * 17.3) * 140, -23.42, (onKutuz ? 25.5 : -26.5) + dir * 1.6);
+      groundGroup.add(m);
+      cars.push({ mesh: m, dir, speed: 12 + hash(i * 9.1) * 10, baseZ: onKutuz ? 25.5 : -26.5, slope: onKutuz ? 0.06 : 0.05, lane: dir * 1.6, x: m.position.x });
+    }
+
+    // 4. Dense Surrounding Moscow Residential / Stalinist Urban Blocks (Kutuzovsky & Presnya!)
+    const blockMats = [
+      new THREE.MeshStandardMaterial({ map: tex.okoGlass, emissive: 0xffcb8c, emissiveMap: tex.okoEm, emissiveIntensity: 0.38, color: 0x9b8a7e, roughness: 0.68 }), // warm Stalinist buff
+      new THREE.MeshStandardMaterial({ map: tex.fedGlass, emissive: 0xffd2a0, emissiveMap: tex.fedEm, emissiveIntensity: 0.36, color: 0x6f7480, roughness: 0.72 }), // modern slate grey
+      new THREE.MeshStandardMaterial({ map: tex.okoGlass, emissive: 0xffc684, emissiveMap: tex.okoEm, emissiveIntensity: 0.35, color: 0x826c62, roughness: 0.74 })  // terracotta residential
+    ];
+    for (let i = 0; i < 46; i++) {
+      const zone = i < 22 ? 'south' : (i < 34 ? 'east' : 'west');
+      let bx, bz, bw, bd, bh;
+      if (zone === 'south') { bx = -66 + hash(i * 11.7) * 132; bz = 34 + hash(i * 23.3) * 32; }
+      else if (zone === 'east') { bx = 44 + hash(i * 13.1) * 42; bz = -58 + hash(i * 29.7) * 76; }
+      else { bx = -84 + hash(i * 17.9) * 36; bz = -56 + hash(i * 31.3) * 76; }
+      bw = 6.0 + hash(i * 5.7) * 8.5; bd = 5.5 + hash(i * 8.9) * 7.5; bh = 6.5 + hash(i * 3.1) * 15.0;
+      addMesh(groundGroup, makeRoundedBox(bw, bh, bd, 0.14, 1), blockMats[i % 3], bx, -24 + bh * 0.5, bz, false, false);
+      // Rooftop penthouse cornice
+      addMesh(groundGroup, new THREE.BoxGeometry(bw + 0.35, 0.45, bd + 0.35), new THREE.MeshStandardMaterial({ color: 0x3b3d44, roughness: 0.8 }), bx, -24 + bh + 0.2, bz, false, false);
+    }
+
+    // 5. Bagration Bridge (arched steel trusses, piers standing IN the water, glowing glass tube!)
     const bridge = new THREE.Group();
-    bridge.position.set(-14, -20.5, -10); bridge.rotation.y = 0.08;
-    addMesh(bridge, makeRoundedBox(5.2, 2.2, 29, 0.45, 2), new THREE.MeshPhysicalMaterial({ color: 0xd0d8e4, emissive: 0xffcc88, emissiveIntensity: 0.28, metalness: 0.38, roughness: 0.18, clearcoat: 0.9, transparent: true, opacity: 0.85 }), 0, 0, 0, false, false);
-    addMesh(bridge, new THREE.BoxGeometry(5.6, 0.4, 29.5), champagneTrimMat, 0, -1.15, 0, false, false);
-    addMesh(bridge, new THREE.BoxGeometry(5.6, 0.4, 29.5), champagneTrimMat, 0,  1.15, 0, false, false);
-    cityGroup.add(bridge);
+    bridge.position.set(-14, -20.5, -9); bridge.rotation.y = 0.08;
+    addMesh(bridge, makeRoundedBox(5.2, 2.2, 30, 0.45, 2), new THREE.MeshPhysicalMaterial({ color: 0xd0d8e4, emissive: 0xffcc88, emissiveIntensity: 0.32, metalness: 0.38, roughness: 0.18, clearcoat: 0.9, transparent: true, opacity: 0.86 }), 0, 0, 0, false, false);
+    addMesh(bridge, new THREE.BoxGeometry(5.6, 0.42, 30.6), champagneTrimMat, 0, -1.15, 0, false, false);
+    addMesh(bridge, new THREE.BoxGeometry(5.6, 0.42, 30.6), champagneTrimMat, 0,  1.15, 0, false, false);
+    [-10, 0, 10].forEach(pz => addMesh(bridge, new THREE.CylinderGeometry(0.95, 1.15, 4.2, 12), graniteMat, 0, -2.5, pz, false, false));
+    for (let bz = -12; bz <= 12; bz += 4) {
+      addMesh(bridge, new THREE.BoxGeometry(5.9, 2.7, 0.28), bronzeMetalMat, 0, 0, bz, false, false);
+    }
+    groundGroup.add(bridge);
 
+    // 6. Central AFIMALL CITY Multi-Tier Podium with Iconic Glowing Geodesic Glass Dome Atrium!
+    const afimall = new THREE.Group();
+    afimall.position.set(-1.5, -23.5, -49.5);
+    addMesh(afimall, makeRoundedBox(36, 7.5, 20, 0.4, 1), new THREE.MeshStandardMaterial({ color: 0x3b404c, metalness: 0.45, roughness: 0.42 }), 0, 3.75, 0, false, false);
+    addMesh(afimall, new THREE.BoxGeometry(36.6, 0.5, 20.6), new THREE.MeshStandardMaterial({ color: 0xc2c6ce, metalness: 0.6, roughness: 0.3 }), 0, 7.5, 0, false, false);
+    const domeGlass = new THREE.Mesh(
+      new THREE.SphereGeometry(8.5, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.46),
+      new THREE.MeshPhysicalMaterial({ color: 0x9ec0df, emissive: 0xffd59e, emissiveIntensity: 0.42, metalness: 0.35, roughness: 0.14, clearcoat: 1.0, transparent: true, opacity: 0.88 })
+    );
+    domeGlass.position.set(0, 7.0, 0); domeGlass.scale.set(1.55, 0.42, 0.92); afimall.add(domeGlass);
+    const domeWire = new THREE.Mesh(
+      new THREE.SphereGeometry(8.58, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.46),
+      new THREE.MeshBasicMaterial({ color: 0x262b36, wireframe: true })
+    );
+    domeWire.position.set(0, 7.0, 0); domeWire.scale.set(1.55, 0.42, 0.92); afimall.add(domeWire);
+    groundGroup.add(afimall);
+
+    // 7. HIGH-DETAIL ICONIC MOSCOW-CITY SKYSCRAPERS!
     const sibGroup = new THREE.Group();
-    const fedMat = new THREE.MeshPhysicalMaterial({ map: tex.fedGlass, emissive: 0xd8e4f2, emissiveMap: tex.fedEm, emissiveIntensity: 0.45, color: 0x8ea9c8, metalness: 0.48, roughness: 0.10, clearcoat: 1.0, clearcoatRoughness: 0.05, envMapIntensity: 1.80 });
-    const evoMat = new THREE.MeshPhysicalMaterial({ map: tex.evoGlass, emissive: 0xffdfba, emissiveMap: tex.evoEm, emissiveIntensity: 0.48, color: 0x99b2cc, metalness: 0.46, roughness: 0.12, clearcoat: 1.0, clearcoatRoughness: 0.06, envMapIntensity: 1.75 });
-    const okoMat = new THREE.MeshPhysicalMaterial({ map: tex.okoGlass, emissive: 0xffd2a0, emissiveMap: tex.okoEm, emissiveIntensity: 0.50, color: 0x6f7f96, metalness: 0.50, roughness: 0.12, clearcoat: 0.95, envMapIntensity: 1.70 });
-    const stoneTrim = new THREE.MeshStandardMaterial({ color: 0xc2c5ca, metalness: 0.32, roughness: 0.42 });
+    const fedMat = new THREE.MeshPhysicalMaterial({ map: tex.fedGlass, emissive: 0xd8e4f2, emissiveMap: tex.fedEm, emissiveIntensity: 0.48, color: 0x8ea9c8, metalness: 0.48, roughness: 0.10, clearcoat: 1.0, clearcoatRoughness: 0.05, envMapIntensity: 1.85 });
+    const evoMat = new THREE.MeshPhysicalMaterial({ map: tex.evoGlass, emissive: 0xffdfba, emissiveMap: tex.evoEm, emissiveIntensity: 0.50, color: 0x99b2cc, metalness: 0.46, roughness: 0.11, clearcoat: 1.0, clearcoatRoughness: 0.06, envMapIntensity: 1.80 });
+    const okoMat = new THREE.MeshPhysicalMaterial({ map: tex.okoGlass, emissive: 0xffd2a0, emissiveMap: tex.okoEm, emissiveIntensity: 0.52, color: 0x6f7f96, metalness: 0.52, roughness: 0.12, clearcoat: 0.95, envMapIntensity: 1.75 });
+    const eurMat = new THREE.MeshPhysicalMaterial({ map: tex.mercuryGlass, emissive: 0xffcf9a, emissiveMap: tex.mercuryEm, emissiveIntensity: 0.45, color: 0x6c5e54, metalness: 0.50, roughness: 0.14, clearcoat: 0.9, envMapIntensity: 1.65 });
+    const stoneTrim = new THREE.MeshStandardMaterial({ color: 0xc2c5ca, metalness: 0.34, roughness: 0.40 });
+    const silverTrim = new THREE.MeshStandardMaterial({ color: 0xd8dce2, metalness: 0.78, roughness: 0.24 });
 
-    // 1. Federation Complex (Vostok 95 floors & Zapad rounded twin yacht sails on shared stylobate podium!)
-    const fedPodium = addMesh(sibGroup, makeRoundedBox(24, 6.5, 14, 0.4, 1), stoneTrim, -24, -20.8, -42, false, false);
-    const vEast = addMesh(sibGroup, new THREE.CylinderGeometry(5.4, 6.0, 74, 24), fedMat, -19.5, 13, -40, false, false); vEast.scale.set(1.0, 1.0, 0.72);
-    const vWest = addMesh(sibGroup, new THREE.CylinderGeometry(4.8, 5.4, 54, 24), fedMat, -29.5, 3, -44, false, false); vWest.scale.set(1.0, 1.0, 0.74);
+    // Federation Complex (Vostok 95 floors + Zapad rounded sails + stylobate + sky lounge rims + rooftop masts!)
+    addMesh(sibGroup, makeRoundedBox(24, 6.5, 14, 0.4, 1), stoneTrim, -24, -20.8, -42, false, false);
+    const vEast = addMesh(sibGroup, new THREE.CylinderGeometry(5.4, 6.0, 76, 26), fedMat, -19.5, 14, -40, false, false); vEast.scale.set(1.0, 1.0, 0.72);
+    const vEastRim = addMesh(sibGroup, new THREE.CylinderGeometry(5.55, 5.55, 1.2, 26), silverTrim, -19.5, 51.8, -40, false, false); vEastRim.scale.set(1.0, 1.0, 0.72);
+    addMesh(sibGroup, new THREE.CylinderGeometry(5.7, 5.7, 0.7, 24), new THREE.MeshBasicMaterial({ color: 0xffe4b8 }), -19.5, 48.2, -40, false, false).scale.set(1.0, 1.0, 0.72);
+    const vWest = addMesh(sibGroup, new THREE.CylinderGeometry(4.8, 5.4, 55, 24), fedMat, -29.5, 3.5, -44, false, false); vWest.scale.set(1.0, 1.0, 0.74);
+    addMesh(sibGroup, new THREE.CylinderGeometry(4.95, 4.95, 1.0, 24), silverTrim, -29.5, 31.0, -44, false, false).scale.set(1.0, 1.0, 0.74);
+    // Spire masts + aviation beacons
+    [-19.5, -29.5].forEach((mx, i) => {
+      const mh = i === 0 ? 52.5 : 31.5;
+      addMesh(sibGroup, new THREE.CylinderGeometry(0.10, 0.16, 4.5, 8), silverTrim, mx, mh + 2.2, i === 0 ? -40 : -44, false, false);
+      addMesh(sibGroup, new THREE.SphereGeometry(0.24, 8, 8), beaconMat, mx, mh + 4.5, i === 0 ? -40 : -44, false, false);
+    });
 
-    // 2. Evolution Tower (iconic real 90° HELICAL TWIST ribbon + corner diagonal steel braces!)
+    // Evolution Tower (true 90° twisted glass + silver double-helix steel edge ribbons + iconic crown arch!)
     const evo = new THREE.Group(); evo.position.set(18.5, -24, -39);
     for (let i = 0; i < 18; i++) {
       const seg = addMesh(evo, makeRoundedBox(7.8, 3.0, 7.8, 0.18, 1), evoMat, 0, i * 2.95 + 1.5, 0, false, false);
-      seg.rotation.y = (i / 17) * (Math.PI * 0.5); // Exact 90-degree real twist!
+      const ang = (i / 17) * (Math.PI * 0.5);
+      seg.rotation.y = ang;
+      // Silver diagonal helical corner ribs wrapping seamlessly around Evolution!
+      [[-4.05, -4.05], [4.05, -4.05], [-4.05, 4.05], [4.05, 4.05]].forEach(([rx, rz]) => {
+        const rib = addMesh(evo, new THREE.BoxGeometry(0.38, 3.15, 0.38), silverTrim,
+          rx * Math.cos(ang) + rz * Math.sin(ang), i * 2.95 + 1.5, -rx * Math.sin(ang) + rz * Math.cos(ang), false, false);
+        rib.rotation.y = ang;
+      });
     }
+    const evoCrown = addMesh(evo, new THREE.TorusGeometry(4.2, 0.36, 8, 24, Math.PI), silverTrim, 0, 53.5, 0, false, false);
+    evoCrown.rotation.y = Math.PI * 0.25;
     sibGroup.add(evo);
 
-    // 3. OKO South & North (stepped crystal facets!)
+    // OKO South & North (cut-crystal facets + mechanical belt bands + glowing sky-terrace rim!)
     const okoS = addMesh(sibGroup, makeRoundedBox(10.5, 68, 8.2, 0.15, 1), okoMat, 31, 10, -35, false, false); okoS.rotation.y = -0.18;
+    [4, 24, 43.2].forEach(by => {
+      const b = addMesh(sibGroup, new THREE.BoxGeometry(10.8, 1.0, 8.5), by > 40 ? new THREE.MeshBasicMaterial({ color: 0xffdfad }) : silverTrim, 31, by, -35, false, false);
+      b.rotation.y = -0.18;
+    });
     const okoN = addMesh(sibGroup, makeRoundedBox(8.6, 48, 7.6, 0.15, 1), okoMat, 36.5, 0, -45, false, false); okoN.rotation.y = 0.25;
+    addMesh(sibGroup, new THREE.BoxGeometry(8.9, 0.9, 7.9), silverTrim, 36.5, 24.0, -45, false, false).rotation.y = 0.25;
 
-    // 4. Imperia Tower (elliptical curved riverfront glass + stone pilasters!)
+    // Imperia Tower (curved riverfront elliptical glass + horizontal silver louver bands + stone pilasters!)
     const imp = addMesh(sibGroup, new THREE.CylinderGeometry(5.6, 5.6, 50, 26), fedMat, -13.5, 1, -26, false, false); imp.scale.set(1.35, 1, 0.65);
-    [-5.8, -2.9, 0, 2.9, 5.8].forEach(ox => addMesh(sibGroup, new THREE.BoxGeometry(0.55, 50.5, 0.4), stoneTrim, -13.5 + ox, 1, -22.4, false, false));
+    for (let ly = -16; ly <= 24; ly += 8) {
+      addMesh(sibGroup, new THREE.CylinderGeometry(5.78, 5.78, 0.52, 26), silverTrim, -13.5, ly, -26, false, false).scale.set(1.35, 1, 0.65);
+    }
+    [-5.8, -2.9, 0, 2.9, 5.8].forEach(ox => addMesh(sibGroup, new THREE.BoxGeometry(0.58, 50.6, 0.45), stoneTrim, -13.5 + ox, 1, -22.3, false, false));
 
-    // 5. Distant skyline blocks + panoramic side towers flanking the apartment windows
+    // Eurasia Tower (stepped bronze-slate skyscraper!) & Naberezhnaya Tower C
+    addMesh(sibGroup, makeRoundedBox(9.2, 62, 8.0, 0.16, 1), eurMat, 25.5, 7, -50, false, false);
+    addMesh(sibGroup, makeRoundedBox(7.2, 12, 6.4, 0.14, 1), eurMat, 25.5, 43, -50, false, false);
+    addMesh(sibGroup, new THREE.BoxGeometry(0.32, 62, 0.32), new THREE.MeshBasicMaterial({ color: 0xffd296 }), 21.0, 7, -46.0, false, false);
+    addMesh(sibGroup, makeRoundedBox(8.6, 56, 7.6, 0.20, 1), okoMat, -3.5, 4, -56, false, false);
+    addMesh(sibGroup, makeRoundedBox(6.8, 12, 6.0, 0.16, 1), okoMat, -3.5, 36, -56, false, false);
+
+    // Distant skyline flanks completing panoramic horizon view
     [[-42, -56, 11, 46, 9, okoMat], [-11, -64, 10, 44, 8.5, fedMat], [12, -62, 9, 46, 8, okoMat], [42, -58, 12, 52, 9, evoMat], [-35, -18, 8.5, 42, 7.5, okoMat], [-39, -32, 9.5, 52, 8.2, fedMat], [24, -14, 8.5, 24, 7.5, okoMat], [-25, -12, 7.2, 22, 6.5, evoMat]].forEach(([x, z, w, h, d, m]) => {
       addMesh(sibGroup, makeRoundedBox(w, h, d, 0.22, 1), m, x, -24 + h * 0.5, z, false, false);
     });
 
-    cityGroup.add(sibGroup);
+    groundGroup.add(sibGroup);
     scene.add(cityGroup);
 
     return {
-      cityGroup, heroGroup, sibGroup, groundPlane, river, bridge,
+      cityGroup, heroGroup, groundGroup, sibGroup, groundPlane, river, bridge, boatGroup, cars,
       coreMesh, buildLevels, formwork, hoistCab, hoistRail, crownGroup,
       floorBands, rayTargets, floorLight, beaconMat, cranes,
       mercuryGlassMat, bronzeMetalMat, champagneTrimMat, slabH, totalLevels
@@ -981,10 +1152,29 @@ window.HERO_THREE = (() => {
     const livLight  = new THREE.PointLight(0xeef2f8, 0, 10.5, 1.6); livLight.position.set(-2.6, 2.30, 1.3); apt.add(livLight);
     const backLight = new THREE.PointLight(0xf2f4f8, 0, 9.5, 1.6);  backLight.position.set(0.8, 2.25, -2.5); apt.add(backLight);
 
+    // ===== SMART ANIMATED CEILING SLAB (CLOSED when inside entry/walkthrough, smoothly LIFTS OPEN during cutaway!) =====
+    const ceilGroup = new THREE.Group();
+    const ceilMat = new THREE.MeshStandardMaterial({
+      color: 0x909398, roughness: 0.86, transparent: true, opacity: 1.0
+    });
+    const ceilSlab = addMesh(ceilGroup, new THREE.BoxGeometry(W + 0.3, 0.16, D + 0.3), ceilMat, 0, H + 0.09, 0, false, true);
+    // Matte black architectural recessed magnetic track lighting rails + glowing 4000K LED strips + spotlights!
+    [-2.4, 2.4].forEach(tx => {
+      addMesh(ceilGroup, new THREE.BoxGeometry(0.08, 0.04, D - 1.2), blackMetal, tx, H - 0.01, 0, false, false);
+      [-2.2, 0.0, 2.2].forEach(tz => addMesh(ceilGroup, new THREE.CylinderGeometry(0.06, 0.06, 0.04, 12), ledWhiteMat, tx, H - 0.025, tz, false, false));
+    });
+    // Perimeter floating LED shadow-gap cove strips along the ceiling edge!
+    addMesh(ceilGroup, new THREE.BoxGeometry(W - 0.8, 0.025, 0.05), ledWhiteMat, 0, H - 0.005, -D * 0.5 + 0.32, false, false);
+    addMesh(ceilGroup, new THREE.BoxGeometry(0.05, 0.025, D - 0.8), ledWhiteMat, -W * 0.5 + 0.32, H - 0.005, 0, false, false);
+    addMesh(ceilGroup, new THREE.BoxGeometry(0.05, 0.025, D - 0.8), ledWhiteMat,  W * 0.5 - 0.32, H - 0.005, 0, false, false);
+    // Dark bronze recessed curtain slot pocket right over the panoramic window!
+    addMesh(ceilGroup, new THREE.BoxGeometry(0.32, 0.06, D - 0.2), blackMetal, -W * 0.5 + 0.24, H - 0.02, 0, false, false);
+    apt.add(ceilGroup);
+
     scene.add(apt);
 
     return {
-      apt, buildGroup, builder1, builder2, laserBeam, growItems,
+      apt, ceilGroup, ceilMat, buildGroup, builder1, builder2, laserBeam, growItems,
       scanWave, scanWaveMat, scanFloor, scanFloorMat,
       mats: { floorMat, bathFloorMat, wallMainMat, ledWhiteMat },
       lights: { kitLight, livLight, backLight },
@@ -1167,13 +1357,33 @@ window.HERO_THREE = (() => {
         cr.collar.position.y = Math.min(54, Math.max(12, topDeckY * 0.72));
       });
 
+      // Animate Moskva River cruise boat & highway car traffic streaks continuously!
+      const bX = -60 + ((elapsed * 3.8) % 120);
+      const bZ = -1 + Math.sin(bX * 0.03) * 5.0 - bX * 0.10;
+      city.boatGroup.position.set(bX, -23.36, bZ);
+      city.boatGroup.rotation.y = Math.atan2(0.10 - Math.cos(bX * 0.03) * 5.0 * 0.03, 1);
+      city.cars.forEach(c => {
+        c.x += c.dir * c.speed * dt;
+        if (c.x > 78) c.x = -78;
+        if (c.x < -78) c.x = 78;
+        c.mesh.position.set(c.x, -23.42, c.baseZ - c.x * c.slope + c.lane);
+      });
+
       // Logical elevation shift of surrounding city when inside the apartment
       const inApt = smooth((p - 0.52) / 0.08);
       curCityDrop += ((inApt * tier.cityDrop) - curCityDrop) * Math.min(1, dt * 4);
-      city.sibGroup.position.y = curCityDrop;
+      city.groundGroup.position.y = curCityDrop;
       city.groundPlane.position.y = -24 + curCityDrop;
-      city.river.position.y = -23.72 + curCityDrop;
-      city.bridge.position.y = -20.5 + curCityDrop;
+
+      // Smart Ceiling Slab: CLOSED on deep window entry (p<0.58) & INSIDE walkthrough (0.81..0.945),
+      // smoothly lifts open during cutaway dollhouse views (0.58..0.81 & 0.945..1.0)!
+      const openCutaway = smooth(clamp((p - 0.57) / 0.04, 0, 1)) * (1.0 - smooth(clamp((p - 0.80) / 0.04, 0, 1)));
+      const openFinale  = smooth(clamp((p - 0.945) / 0.035, 0, 1));
+      const ceilOpen = Math.max(openCutaway, openFinale);
+      apt.ceilGroup.visible = ceilOpen < 0.98;
+      apt.ceilGroup.position.y = ceilOpen * 3.8;
+      apt.ceilMat.opacity = Math.max(0.0, 1.0 - ceilOpen * 1.15);
+      apt.ceilMat.color.copy(cWallGrey).lerp(cWallWhite, easeOutCubic(clamp((p - 0.70) / 0.08, 0, 1)));
 
       // Keep hero tower visible all the way THROUGH the deep fly-in (0.47 -> 0.555)!
       city.heroGroup.visible = p < 0.56;
