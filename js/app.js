@@ -831,6 +831,14 @@
           <h3>${esc(p.title)}</h3>
           <div class="cat-meta">${p.room.W.toFixed(2)} × ${p.room.L.toFixed(2)} × ${p.room.H.toFixed(2)} м (~${area} м²)</div>
           <div class="cat-tags">${tags}</div>
+          ${window.RF_CITIES ? (() => {
+            const c = window.RF_CITIES.getCity(state.region);
+            const hasLp = window.RF_CITIES.STORE_CITIES.lemana.has(c.id);
+            const hasSl = window.RF_CITIES.STORE_CITIES.stroylandiya.has(c.id);
+            const hasId = window.RF_CITIES.STORE_CITIES.idd.has(c.id);
+            const cnt = (hasLp ? 1 : 0) + (hasSl ? 1 : 0) + (hasId ? 1 : 0);
+            return `<div class="cat-avail-note"><span>📍 ${esc(c.name)}: ${cnt ? `магазины в городе (${cnt}/3)` : 'онлайн + ближайшие'}</span><button type="button" class="ca-toggle-near" data-kit-proj="${esc(p.id)}">Наличие ↗</button></div>`;
+          })() : ''}
           <div class="cat-actions">
             <button class="pill-btn sm" data-open-proj="${esc(p.id)}">Открыть в 3D →</button>
             ${!p.builtIn ? `<button class="pill-btn ghost sm" data-del-proj="${esc(p.id)}">✕</button>` : ''}
@@ -846,6 +854,10 @@
     grid.querySelectorAll('[data-open-proj]').forEach(btn => btn.addEventListener('click', () => {
       selectProject(btn.dataset.openProj);
       $('#studio').scrollIntoView({ behavior: 'smooth' });
+    }));
+    grid.querySelectorAll('[data-kit-proj]').forEach(btn => btn.addEventListener('click', () => {
+      selectProject(btn.dataset.kitProj);
+      openKitModal();
     }));
     grid.querySelectorAll('[data-del-proj]').forEach(btn => btn.addEventListener('click', () => {
       state.userProjects = state.userProjects.filter(p => p.id !== btn.dataset.delProj);
@@ -1522,9 +1534,175 @@
     saveRetailPrefs();
     syncCityLabels();
     renderCityAvailGrid();
+    renderCatalog();
+    renderSelectedKitBar();
+    renderInlineAvails();
     renderEstimate();
     renderBudgetBar();
+    if ($('#kitModal') && !$('#kitModal').classList.contains('hidden')) renderKitModal();
     if (showToast) toast(`Выбран город: ${c.name} (коэф. ×${c.mult.toFixed(2)})`);
+  }
+
+  function formatIaChip(lk) {
+    const cls = lk.statusKind === 'ok' ? '' : (lk.statusKind === 'limited' ? 'limited' : 'remote');
+    const title = lk.coverage === 'limited'
+      ? `${lk.name}: в осн. сантехника, свет и отделка — проверьте наличие по поиску`
+      : lk.hasStore
+        ? `Есть магазин ${lk.name}${lk.address ? ' (' + lk.address + ')' : ''} — открыть наличие`
+        : `Нет розницы ${lk.name} (ближайший: ${lk.nearest ? lk.nearest.name + ' ~' + lk.nearest.distKm + ' км' : 'онлайн'})`;
+    return `<a class="ia-chip ${cls}" href="${lk.url}" target="_blank" rel="noopener noreferrer" title="${esc(title)}"><i style="background:${lk.color}"></i>${esc(lk.short)} <small>${esc(lk.statusText)}</small> ↗</a>`;
+  }
+
+  function renderInlineAvail(elId, catKey) {
+    const el = $('#' + elId);
+    const RT = window.RETAILERS;
+    if (!el || !RT) return;
+    if (catKey === 'dishwasher' && state.cfg.dishwasher === 'none') {
+      el.innerHTML = `<div class="ia-head"><span class="ia-title">Посудомойка не выбрана</span><span class="ia-price">от 26 000 ₽</span></div>`;
+      return;
+    }
+    const card = RT.buildItemCard(catKey, state.cfg, state.roomType, CAT, state.region, state.retailer, getActiveRoom());
+    if (!card) return;
+    const sw2 = card.swatch2 ? `<span class="ia-sw" style="background:${card.swatch2}"></span>` : '';
+    el.innerHTML = `
+      <div class="ia-head">
+        <span class="ia-title"><span class="ia-sw" style="background:${card.swatch}"></span>${sw2}<span>${esc(card.title)}${card.colorName && !card.title.toLowerCase().includes(card.colorName.toLowerCase()) ? ' · ' + esc(card.colorName) : ''}</span></span>
+        <span class="ia-price">≈ ${CAT.formatRub(card.price)}</span>
+      </div>
+      <div class="ia-links">${card.links.map(formatIaChip).join('')}</div>`;
+  }
+
+  function renderInlineAvails() {
+    renderInlineAvail('availDwBox', 'dishwasher');
+    renderInlineAvail('availSinkBox', 'sink');
+    renderInlineAvail('availFacadeBox', 'kitchen');
+    renderInlineAvail('availCounterBox', 'counter');
+    renderInlineAvail('availSofaBox', 'sofa');
+    renderInlineAvail('availLampBox', 'lamp');
+  }
+
+  function updateStockFreshLabel() {
+    const RT = window.RETAILERS;
+    const el = $('#stockFreshLbl');
+    if (!el || !RT) return;
+    const dt = RT.getStockMeta().updatedAt || '30.12.2026';
+    const cnt = window.RF_CITIES ? window.RF_CITIES.LIST.length : 160;
+    el.innerHTML = `База цен и категорий: <strong>${esc(dt)}</strong> · ${cnt} городов РФ · проверка наличия по прямым ссылкам`;
+  }
+
+  function refreshStockNow() {
+    const RT = window.RETAILERS;
+    if (!RT) return;
+    const btn = $('#btnRefreshStock');
+    if (btn) btn.textContent = '⟳ Проверяем...';
+    Promise.all([
+      RT.loadOverrides('public/prices.json'),
+      RT.loadCatalogStock('public/catalog_stock.json')
+    ]).then(() => {
+      updateStockFreshLabel();
+      renderEstimate();
+      renderBudgetBar();
+      renderInlineAvails();
+      renderSelectedKitBar();
+      if ($('#kitModal') && !$('#kitModal').classList.contains('hidden')) renderKitModal();
+      if (btn) btn.textContent = '⟳ Проверить базу цен';
+      toast(`База цен обновлена (${RT.getStockMeta().updatedAt})`);
+    });
+  }
+
+  function renderSelectedKitBar() {
+    const el = $('#selectedKitBar');
+    const RT = window.RETAILERS;
+    const CT = window.RF_CITIES;
+    if (!el || !RT) return;
+    const c = CT ? CT.getCity(state.region) : { name: 'Вологда', id: 'vologda' };
+    const r = getActiveRoom();
+    const keys = state.roomType === 'bathroom'
+      ? ['sink', 'backsplash', 'floor', 'lamp']
+      : state.roomType === 'kitchen'
+        ? ['kitchen', 'sink', 'sofa', 'lamp']
+        : ['sofa', 'lamp', 'floor', 'wallpaper'];
+    const cards = keys.map(k => RT.buildItemCard(k, state.cfg, state.roomType, CAT, state.region, state.retailer, r)).filter(Boolean);
+    const meta = RT.getStockMeta();
+    const stObj = CAT.STYLES.find(s => s.id === state.styleId);
+    const heading = state.roomType === 'kitchen' ? `Ваш комплект кухни · ${stObj ? stObj.name : 'Своя сборка'}` : `Выбранные позиции (${getActiveRoomObj().name})`;
+    el.innerHTML = `
+      <div class="kit-bar-head">
+        <div class="kit-bar-title">
+          <h3>${esc(heading)}</h3>
+          <div class="kit-bar-meta">
+            <span>📍 Город: <strong>${esc(c.name)}</strong></span>
+            <span class="kit-fresh-badge">База: ${esc(meta.updatedAt)}</span>
+            <span>При смене цвета, модели или города ссылки и цены обновляются автоматически</span>
+          </div>
+        </div>
+        <div class="kit-bar-actions">
+          <button type="button" class="chip-btn" id="btnKitChangeCity">📍 Сменить город</button>
+          <button type="button" class="chip-btn" id="btnKitRefresh">⟳ Обновить</button>
+          <button type="button" class="pill-btn sm" id="btnOpenKitModal">📋 Наличие и запись на подбор →</button>
+        </div>
+      </div>
+      <div class="kit-grid">
+        ${cards.map(card => `
+          <div class="kit-card">
+            <div class="kit-card-top">
+              <span class="kit-cat">${card.icon} ${esc(card.label)}</span>
+              <span class="kit-sw-pair">${card.swatch2 ? `<span class="kit-sw" style="background:${card.swatch2}"></span>` : ''}<span class="kit-sw" style="background:${card.swatch}"></span></span>
+            </div>
+            <div class="kit-name">${esc(card.title)}</div>
+            <div class="kit-det">${esc(card.detail)}</div>
+            <div class="kit-price">≈ ${CAT.formatRub(card.price)}${card.range ? `<small>рынок: ${esc(card.range)}</small>` : ''}</div>
+            <div class="kit-store-row">${card.links.map(formatIaChip).join('')}</div>
+          </div>`).join('')}
+      </div>`;
+    $('#btnKitChangeCity')?.addEventListener('click', openCityModal);
+    $('#btnKitRefresh')?.addEventListener('click', refreshStockNow);
+    $('#btnOpenKitModal')?.addEventListener('click', openKitModal);
+  }
+
+  function renderKitModal() {
+    const RT = window.RETAILERS;
+    const CT = window.RF_CITIES;
+    const listEl = $('#kitModalList');
+    if (!RT || !listEl) return;
+    const c = CT ? CT.getCity(state.region) : { name: 'Вологда', region: 'Вологодская обл.' };
+    const r = getActiveRoom();
+    const kit = RT.buildFullKit(state.cfg, state.roomType, CAT, state.region, state.retailer, r);
+    const estRaw = CAT.computeEstimate(state.cfg, r, getEstOpts());
+    const mult = RT.getMultiplier(state.retailer, state.region);
+    const total = Math.round((estRaw.total * mult) / 1000) * 1000;
+    const stObj = CAT.STYLES.find(s => s.id === state.styleId);
+    if ($('#kitModalSub')) {
+      $('#kitModalSub').textContent = `${getActiveProject().title} · ${stObj ? stObj.name : 'Своя сборка'} · г. ${c.name} · ориентир ≈ ${CAT.formatRub(total)} (база ${RT.getStockMeta().updatedAt})`;
+    }
+    listEl.innerHTML = kit.map(it => `
+      <div class="km-row">
+        <div class="km-left">
+          <div class="km-title">${it.icon} ${esc(it.label)}: ${esc(it.title)} <span class="kit-sw-pair">${it.swatch2 ? `<span class="kit-sw" style="background:${it.swatch2}"></span>` : ''}<span class="kit-sw" style="background:${it.swatch}"></span></span></div>
+          <div class="km-sub">${esc(it.detail)}${it.range ? ` · диапазон РФ: ${esc(it.range)}` : ''}</div>
+          <div class="ia-links" style="margin-top:3px;">${it.links.map(formatIaChip).join('')}</div>
+        </div>
+        <div class="km-right">≈ ${CAT.formatRub(it.price)}<small>поиск с цветом</small></div>
+      </div>`).join('');
+  }
+
+  function openKitModal() {
+    const modal = $('#kitModal');
+    if (!modal) return;
+    renderKitModal();
+    const saved = safeLoad('fasad_bookings_v1', []);
+    if ($('#kitSavedNote')) {
+      $('#kitSavedNote').textContent = saved.length ? `Сохранено заявок: ${saved.length} (посл.: ${saved[saved.length - 1].date})` : '';
+    }
+    modal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeKitModal() {
+    const modal = $('#kitModal');
+    if (!modal) return;
+    modal.classList.add('hidden');
+    document.body.style.overflow = '';
   }
 
   function getRetailMult() {
@@ -1576,9 +1754,76 @@
       RT.exportShoppingCSV(est.lines, est.total, state.retailer, state.region, getActiveProject().title, state.cfg, state.roomType, CAT);
       toast('Список закупки .CSV со ссылками скачан!');
     });
-    RT.loadOverrides('public/prices.json').then(updated => {
-      if (updated) { renderEstimate(); renderBudgetBar(); }
+    $('#btnRefreshStock')?.addEventListener('click', refreshStockNow);
+
+    // Kit modal & booking persistence
+    $$('[data-kit-close]').forEach(el => el.addEventListener('click', closeKitModal));
+    $('#btnKitCSV')?.addEventListener('click', () => {
+      const r = getActiveRoom();
+      const est = CAT.computeEstimate(state.cfg, r, getEstOpts());
+      RT.exportShoppingCSV(est.lines, est.total, state.retailer, state.region, getActiveProject().title, state.cfg, state.roomType, CAT);
+      toast('Список закупки .CSV со ссылками скачан!');
     });
+    const getCurrentKitText = () => {
+      const r = getActiveRoom();
+      const kit = RT.buildFullKit(state.cfg, state.roomType, CAT, state.region, state.retailer, r);
+      const estRaw = CAT.computeEstimate(state.cfg, r, getEstOpts());
+      const total = Math.round((estRaw.total * getRetailMult()) / 1000) * 1000;
+      const c = window.RF_CITIES ? window.RF_CITIES.getCity(state.region) : { name: 'Вологда' };
+      const stObj = CAT.STYLES.find(s => s.id === state.styleId);
+      return RT.buildKitText({
+        projectName: getActiveProject().title,
+        cityName: c.name,
+        styleName: stObj ? stObj.name : 'Своя сборка',
+        totalRub: total,
+        kit,
+        note: ($('#kitBookNote')?.value || '').trim(),
+        contact: [($('#kitBookName')?.value || '').trim(), ($('#kitBookContact')?.value || '').trim()].filter(Boolean).join(' · ')
+      });
+    };
+    $('#btnCopyKitText')?.addEventListener('click', () => {
+      const txt = getCurrentKitText();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => toast('Подборка со ссылками скопирована!')).catch(() => toast('Не удалось скопировать — скачайте .CSV'));
+      } else {
+        toast('Буфер обмена недоступен — нажмите «Скачать .CSV»');
+      }
+    });
+    $('#btnSaveKitBooking')?.addEventListener('click', () => {
+      const arr = safeLoad('fasad_bookings_v1', []);
+      const c = window.RF_CITIES ? window.RF_CITIES.getCity(state.region) : { name: 'Вологда' };
+      const now = new Date().toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      arr.push({
+        id: 'bk_' + Date.now(),
+        date: now,
+        city: c.name,
+        name: ($('#kitBookName')?.value || '').trim(),
+        contact: ($('#kitBookContact')?.value || '').trim(),
+        note: ($('#kitBookNote')?.value || '').trim(),
+        styleId: state.styleId,
+        cfg: clone(state.cfg),
+        text: getCurrentKitText()
+      });
+      safeSave('fasad_bookings_v1', arr.slice(-15));
+      if ($('#kitSavedNote')) $('#kitSavedNote').textContent = `✓ Заявка сохранена (${now})`;
+      toast(`Заявка для г. ${c.name} сохранена в браузере!`);
+    });
+
+    Promise.all([
+      RT.loadOverrides('public/prices.json'),
+      RT.loadCatalogStock('public/catalog_stock.json')
+    ]).then(([pUp, sUp]) => {
+      updateStockFreshLabel();
+      if (pUp || sUp) {
+        renderEstimate();
+        renderBudgetBar();
+        renderInlineAvails();
+        renderSelectedKitBar();
+      }
+    });
+    updateStockFreshLabel();
+    renderInlineAvails();
+    renderSelectedKitBar();
   }
 
   function renderEstimate() {
@@ -1601,11 +1846,17 @@
               ${qs.length > 1 ? `<span class="p-link-lbl">${esc(qObj.label)}:</span>` : ''}
               ${activeStores.map(st => {
                 const av = CT ? CT.getStoreAvailability(state.region, st.id) : { hasStore: true, nearest: [] };
-                const tag = av.hasStore ? '✓' : (av.nearest[0] ? `~${av.nearest[0].distKm} км` : 'онлайн');
-                const title = av.hasStore
-                  ? `В наличии в г. ${av.city.name} — проверить «${qObj.query}»`
-                  : `В г. ${av.city.name} нет розницы (ближайший: ${av.nearest[0] ? av.nearest[0].name + ', ~' + av.nearest[0].distKm + ' км' : 'онлайн'})`;
-                return `<a class="p-link-chip ${av.hasStore ? '' : 'is-remote'}" href="${st.searchUrl(qObj.query)}" target="_blank" rel="noopener noreferrer" title="${esc(title)}"><i style="background:${st.color}"></i>${esc(st.short)} <small>${esc(tag)}</small> ↗</a>`;
+                const cov = RT.getCategoryCoverage ? RT.getCategoryCoverage(st.id, qObj.cat) : 'core';
+                const tag = cov === 'limited'
+                  ? (av.hasStore ? 'под заказ' : 'осн. отд.')
+                  : av.hasStore ? '✓' : (av.nearest[0] ? `~${av.nearest[0].distKm} км` : 'онлайн');
+                const cls = (cov === 'limited' || !av.hasStore) ? 'is-remote' : '';
+                const title = cov === 'limited'
+                  ? `${st.name}: в осн. сантехника, свет и отделка — проверьте наличие «${qObj.query}»`
+                  : av.hasStore
+                    ? `В наличии в г. ${av.city.name} — проверить «${qObj.query}»`
+                    : `В г. ${av.city.name} нет розницы (ближайший: ${av.nearest[0] ? av.nearest[0].name + ', ~' + av.nearest[0].distKm + ' км' : 'онлайн'})`;
+                return `<a class="p-link-chip ${cls}" href="${st.searchUrl(qObj.query)}" target="_blank" rel="noopener noreferrer" title="${esc(title)}"><i style="background:${st.color}"></i>${esc(st.short)} <small>${esc(tag)}</small> ↗</a>`;
               }).join('')}
             </span>`).join('') + `</div>`;
         }
@@ -1697,7 +1948,10 @@
     renderFurnitureTab();
     renderPlanTab();
     renderPhotosTab();
+    renderInlineAvails();
+    renderSelectedKitBar();
     renderEstimate();
+    if ($('#kitModal') && !$('#kitModal').classList.contains('hidden')) renderKitModal();
     renderSelBar();
     renderOpenStrip();
     syncHUD();
@@ -1979,6 +2233,10 @@
     $('#btnUndo')?.addEventListener('click', undo);
     $('#btnRedo')?.addEventListener('click', redo);
     document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && $('#kitModal') && !$('#kitModal').classList.contains('hidden')) {
+        closeKitModal();
+        return;
+      }
       if (e.key === 'Escape' && $('#cityModal') && !$('#cityModal').classList.contains('hidden')) {
         if (!state.cityConfirmed) { state.cityConfirmed = true; safeSave('fasad_city_v1', { id: state.region, confirmed: true }); }
         closeCityModal();

@@ -17,7 +17,7 @@
   <link rel="shortcut icon" href="assets/favicon.ico" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="stylesheet" href="styles/main.css?v=20261230u" />
+  <link rel="stylesheet" href="styles/main.css?v=20261230w" />
 </head>
 <body>
 
@@ -466,6 +466,7 @@
               <div class="tex-upload-row">
                 <button id="btnQuickOpenDW" class="chip-btn wish" type="button">🚪 Открыть посудомойку в 3D</button>
               </div>
+              <div id="availDwBox" class="ins-avail"></div>
             </div>
 
             <div class="ctrl-group">
@@ -507,6 +508,7 @@
             <div class="ctrl-group">
               <div class="ctrl-head"><span class="ctrl-label">Раковина и смеситель</span></div>
               <div id="optSink" class="opt-grid"></div>
+              <div id="availSinkBox" class="ins-avail"></div>
             </div>
 
             <div class="ctrl-group">
@@ -538,11 +540,13 @@
             <div class="ctrl-group">
               <div class="ctrl-head"><span class="ctrl-label">Антресоли (верхний ряд)</span><span id="valMezz" class="ctrl-val"></span></div>
               <div id="swMezz" class="swatch-grid"></div>
+              <div id="availFacadeBox" class="ins-avail"></div>
             </div>
 
             <div class="ctrl-group">
               <div class="ctrl-head"><span class="ctrl-label">Столешница</span></div>
               <div id="optCounter" class="opt-grid"></div>
+              <div id="availCounterBox" class="ins-avail"></div>
             </div>
 
             <div class="ctrl-group">
@@ -595,6 +599,7 @@
               <div class="ctrl-head"><span class="ctrl-label">Цвет дивана</span><span id="valSofa" class="ctrl-val"></span></div>
               <div id="swSofa" class="swatch-grid"></div>
               <div class="hex-row"><input id="swSofaHex" type="color" class="hex-input" /><span id="swSofaHexText" class="hex-text"></span><span class="hex-text">· свой цвет ткани</span></div>
+              <div id="availSofaBox" class="ins-avail"></div>
             </div>
 
             <div class="ctrl-group">
@@ -605,6 +610,7 @@
             <div class="ctrl-group">
               <div class="ctrl-head"><span class="ctrl-label">Светильник / люстра (14 видов)</span></div>
               <div id="optPendant" class="opt-grid"></div>
+              <div id="availLampBox" class="ins-avail"></div>
             </div>
 
             <div class="ctrl-group">
@@ -701,6 +707,9 @@
         <button class="chip-btn open-toggle" data-open="entry_door" type="button">Входная дверь</button>
       </div>
     </div>
+
+    <!-- LIVE SELECTED KIT & AVAILABILITY STRIP -->
+    <div id="selectedKitBar" class="kit-bar" aria-label="Подобранный комплект и наличие в выбранном городе"></div>
   </section>
 
   <!-- ============================= ADVISOR: RECOMMENDATIONS & QUIZ ============================= -->
@@ -781,7 +790,11 @@
       </div>
       <div id="cityAvailGrid" class="city-avail-grid"></div>
       <div class="rt-note">
-        Расчёт в смете — ориентировочный (коэффициент сети и города). Наличие розничных магазинов проверяется по базе <strong>120+ городов РФ</strong>; если сети нет в выбранном городе, нажмите <strong>«Показать ближайшие»</strong> или откройте онлайн-доставку напрямую в каталогах <strong>Лемана ПРО</strong>, <strong>Стройландия</strong> и <strong>Идеи для дома</strong>.
+        Расчёт в смете — ориентировочный (коэффициент сети и города). Наличие розничных магазинов проверяется по базе <strong>160+ городов РФ</strong>; если сети нет в выбранном городе, нажмите <strong>«Показать ближайшие»</strong> или откройте онлайн-доставку напрямую в каталогах <strong>Лемана ПРО</strong>, <strong>Стройландия</strong> и <strong>Идеи для дома</strong> (<code>idd35.ru</code>: сильный в мойках, раковинах, свете и отделке).
+      </div>
+      <div class="rt-fresh-row">
+        <span id="stockFreshLbl">База цен и категорий: <strong>30.12.2026</strong> · проверка наличия через прямые ссылки</span>
+        <button id="btnRefreshStock" class="chip-btn" type="button">⟳ Проверить базу цен</button>
       </div>
     </div>
 
@@ -1006,7 +1019,7 @@
         <div>
           <div class="eyebrow" style="margin-bottom:4px;"><span class="eyebrow-dot"></span>НАЛИЧИЕ ПО ГОРОДАМ РФ</div>
           <h3 id="cityModalTitle">Ваш город</h3>
-          <p>Покажем, в каких сетях (Лемана ПРО, Стройландия, Идеи для дома) есть магазин рядом — или ближайший город с доставкой.</p>
+          <p>Покажем наличие в сетях (Лемана ПРО, Стройландия, Идеи для дома). Даже если в городе нет магазина, он останется выбран на сайте — с ближайшим филиалом и онлайн-доставкой.</p>
         </div>
         <button id="btnCloseCityModal" class="city-close-btn" type="button" data-city-close="1" aria-label="Закрыть">✕</button>
       </div>
@@ -1021,6 +1034,38 @@
     </div>
   </div>
 
+  <div id="kitModal" class="kit-modal hidden" role="dialog" aria-modal="true" aria-labelledby="kitModalTitle">
+    <div class="city-modal-backdrop" data-kit-close="1"></div>
+    <div class="kit-modal-card">
+      <div class="city-modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:4px;"><span class="eyebrow-dot"></span>ПОДБОР, НАЛИЧИЕ И ЦЕНЫ</div>
+          <h3 id="kitModalTitle">Ваш подобранный комплект</h3>
+          <p id="kitModalSub">Все выбранные позиции, цвета и прямые ссылки на наличие в выбранном городе.</p>
+        </div>
+        <button id="btnCloseKitModal" class="city-close-btn" type="button" data-kit-close="1" aria-label="Закрыть">✕</button>
+      </div>
+      <div id="kitModalList" class="kit-modal-list"></div>
+      <div class="kit-book-box">
+        <div class="kit-book-head">📝 Запись на подбор / сохранение заявки с выбранными цветами и ссылками</div>
+        <div class="kit-book-grid">
+          <input id="kitBookName" class="up-input" type="text" placeholder="Ваше имя (например: Максим)" />
+          <input id="kitBookContact" class="up-input" type="text" placeholder="Телефон или Telegram (для заметки)" />
+        </div>
+        <input id="kitBookNote" class="up-input" type="text" placeholder="Комментарий: нужные размеры, желаемая дата замера, что оставить..." />
+        <div class="kit-book-actions">
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            <button id="btnSaveKitBooking" class="pill-btn sm" type="button">Сохранить заявку</button>
+            <button id="btnCopyKitText" class="pill-btn ghost sm" type="button">Скопировать со ссылками</button>
+            <button id="btnKitCSV" class="pill-btn ghost sm" type="button">Скачать .CSV</button>
+          </div>
+          <span id="kitSavedNote" class="kit-saved-note"></span>
+        </div>
+        <div style="font-size:10.5px;color:var(--ink-muted);">Заявка сохраняется в вашем браузере и копируется в буфер обмена — готово к отправке в магазин, дизайнеру или семье.</div>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <script src="js/vendor/three.min.js?v=20261230m"></script>
@@ -1029,13 +1074,13 @@
   <script src="js/vendor/gsap.min.js?v=20261230d"></script>
   <script src="js/vendor/ScrollTrigger.min.js?v=20261230d"></script>
   <script src="js/catalog.js?v=20261230d"></script>
-  <script src="js/cities.js?v=20261230u"></script>
-  <script src="js/retailers.js?v=20261230u"></script>
+  <script src="js/cities.js?v=20261230w"></script>
+  <script src="js/retailers.js?v=20261230w"></script>
   <script src="js/textures.js?v=20261230d"></script>
   <script src="js/scene3d.js?v=20261230d"></script>
   <script src="js/plan2d.js?v=20261230d"></script>
   <script src="js/heroThree.js?v=20261230s"></script>
   <script src="js/floorPlanner.js?v=20261230d"></script>
-  <script src="js/app.js?v=20261230v"></script>
+  <script src="js/app.js?v=20261230w"></script>
 </body>
 </html>
