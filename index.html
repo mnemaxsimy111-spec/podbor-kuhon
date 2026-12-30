@@ -17,7 +17,7 @@
   <link rel="shortcut icon" href="assets/favicon.ico" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="stylesheet" href="styles/main.css?v=20261230p" />
+  <link rel="stylesheet" href="styles/main.css?v=20261230t" />
 </head>
 <body>
 
@@ -356,6 +356,7 @@
         <label class="budget-chk"><input id="budgetWantDw" type="checkbox" checked /> С ПММ</label>
         <button id="btnAutoBudget" class="pill-btn sm btn-shimmer" type="button">✨ Подобрать под бюджет</button>
         <button id="btnSaveVariant" class="pill-btn ghost sm" type="button">★ Сохранить вариант</button>
+        <a href="#prices" class="chip-btn" style="text-decoration:none;">Наличие в 3 сетях →</a>
       </div>
     </div>
 
@@ -771,6 +772,17 @@
       </p>
     </div>
 
+    <div id="retailerBar" class="retailer-bar" aria-label="Каталоги наличия">
+      <div class="rt-top">
+        <span class="rt-label">КАТАЛОГИ НАЛИЧИЯ:</span>
+        <div id="retailerPills" class="rt-pills"></div>
+        <select id="regionSelect" class="budget-select rt-region" title="Регион расчёта"></select>
+      </div>
+      <div class="rt-note">
+        Расчёт в смете — ориентировочный (коэффициент сети и региона). Ссылки под каждой строкой открывают живой поиск по наличию и актуальным ценам напрямую в каталогах <strong>Лемана ПРО</strong>, <strong>Стройландия</strong> и <strong>Идеи для дома</strong> (без парсинга и обхода защиты сайтов).
+      </div>
+    </div>
+
     <div class="price-include-bar">
       <label class="budget-chk"><input id="incDw" type="checkbox" checked /> Посудомойка</label>
       <label class="budget-chk"><input id="incDining" type="checkbox" checked /> Диван, стулья и стол</label>
@@ -788,10 +800,12 @@
         <div class="cat-meta">ОРИЕНТИР БЮДЖЕТА</div>
         <div id="priceTotal" class="price-total">≈ 0 ₽</div>
         <div id="priceBudgetNote" class="price-budget-note"></div>
-        <p style="font-size:12px;color:var(--ink-muted);margin:6px 0 18px;">
-          Предварительная оценка материалов и работ под текущие размеры комнаты.
+        <div id="storeCompareBox" class="store-compare"></div>
+        <p style="font-size:12px;color:var(--ink-muted);margin:8px 0 14px;">
+          Предварительная оценка материалов и работ под текущие размеры комнаты. Точную цену проверяйте по ссылкам наличия.
         </p>
         <div style="display:flex;flex-direction:column;gap:8px;">
+          <button id="btnExportShopCSV" class="pill-btn ghost" type="button" style="width:100%;">📋 Список закупки (.CSV со ссылками)</button>
           <button id="btnSaveVariantSummary" class="pill-btn ghost" type="button" style="width:100%;">★ Сохранить для сравнения</button>
           <a href="#save" class="pill-btn" style="width:100%;">Поделиться проектом →</a>
         </div>
@@ -991,11 +1005,12 @@
   <script src="js/vendor/gsap.min.js?v=20261230d"></script>
   <script src="js/vendor/ScrollTrigger.min.js?v=20261230d"></script>
   <script src="js/catalog.js?v=20261230d"></script>
+  <script src="js/retailers.js?v=20261230t"></script>
   <script src="js/textures.js?v=20261230d"></script>
   <script src="js/scene3d.js?v=20261230d"></script>
   <script src="js/plan2d.js?v=20261230d"></script>
   <script src="js/heroThree.js?v=20261230s"></script>
   <script src="js/floorPlanner.js?v=20261230d"></script>
-  <script src="js/app.js?v=20261230s"></script>
+  <script src="js/app.js?v=20261230t"></script>
 </body>
 </html>

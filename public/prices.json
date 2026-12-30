@@ -1,0 +1,9 @@
+{
+  "enabled": false,
+  "note": "Установите enabled: true и измените коэффициенты при необходимости без правки JS.",
+  "multipliers": {
+    "lemana": 1.00,
+    "stroylandiya": 0.94,
+    "idd": 0.98
+  }
+}

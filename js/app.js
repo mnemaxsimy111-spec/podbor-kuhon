@@ -68,6 +68,8 @@
     repairMode: 'full',
     tier: 'city',
     roomType: 'kitchen',
+    retailer: (safeLoad('fasad_retailer_prefs_v1', {}).store) || 'all',
+    region: (safeLoad('fasad_retailer_prefs_v1', {}).region) || 'rf',
     quiz: { priority: 'balance', mood: 'light', people: 'family' },
     history: [],
     future: [],
@@ -874,7 +876,10 @@
         renderBudgetBar(); renderEstimate();
       }));
     }
-    const est = CAT.computeEstimate(state.cfg, getActiveRoom(), getEstOpts());
+    const RT = window.RETAILERS;
+    const estRaw = CAT.computeEstimate(state.cfg, getActiveRoom(), getEstOpts());
+    const mult = RT ? RT.getMultiplier(state.retailer, state.region) : 1;
+    const est = { total: Math.round((estRaw.total * mult) / 1000) * 1000 };
     const maxB = state.budget.max;
     if ($('#budgetTargetLbl')) $('#budgetTargetLbl').textContent = maxB > 0 ? 'до ' + CAT.formatRub(maxB) : 'Без лимита';
     const stEl = $('#budgetStatus'), fill = $('#budgetMeterFill');
@@ -1372,17 +1377,87 @@
     }
   }
 
+  function getRetailMult() {
+    return window.RETAILERS ? window.RETAILERS.getMultiplier(state.retailer, state.region) : 1;
+  }
+  function saveRetailPrefs() {
+    safeSave('fasad_retailer_prefs_v1', { store: state.retailer, region: state.region });
+  }
+  function initRetailers() {
+    const RT = window.RETAILERS;
+    if (!RT) return;
+    const pillsEl = $('#retailerPills');
+    const regEl = $('#regionSelect');
+    const renderPills = () => {
+      if (!pillsEl) return;
+      const items = [{ id: 'all', name: 'Все 3 сети', color: '#111113' }, ...RT.STORES];
+      pillsEl.innerHTML = items.map(s => `
+        <button type="button" class="rt-pill ${state.retailer === s.id ? 'active' : ''}" data-rt="${s.id}">
+          <span class="rt-dot" style="background:${s.color}"></span>${esc(s.name)}
+        </button>`).join('');
+      pillsEl.querySelectorAll('[data-rt]').forEach(btn => btn.addEventListener('click', () => {
+        state.retailer = btn.dataset.rt;
+        saveRetailPrefs();
+        renderPills();
+        renderEstimate();
+        renderBudgetBar();
+        const stObj = RT.getStore(state.retailer);
+        toast(stObj ? `Каталог: ${stObj.name} (коэф. ×${stObj.priceMult.toFixed(2)})` : 'Сравнение всех 3 сетей');
+      }));
+    };
+    renderPills();
+    if (regEl) {
+      regEl.innerHTML = RT.REGIONS.map(r =>
+        `<option value="${r.id}" ${r.id === state.region ? 'selected' : ''}>${esc(r.name)} (×${r.mult.toFixed(2)})</option>`
+      ).join('');
+      regEl.addEventListener('change', e => {
+        state.region = e.target.value;
+        saveRetailPrefs();
+        renderEstimate();
+        renderBudgetBar();
+      });
+    }
+    $('#btnExportShopCSV')?.addEventListener('click', () => {
+      const r = getActiveRoom();
+      const est = CAT.computeEstimate(state.cfg, r, getEstOpts());
+      RT.exportShoppingCSV(est.lines, est.total, state.retailer, state.region, getActiveProject().title, state.cfg, state.roomType, CAT);
+      toast('Список закупки .CSV со ссылками скачан!');
+    });
+    RT.loadOverrides('public/prices.json').then(updated => {
+      if (updated) { renderEstimate(); renderBudgetBar(); }
+    });
+  }
+
   function renderEstimate() {
     const r = getActiveRoom();
-    const est = CAT.computeEstimate(state.cfg, r, getEstOpts());
-    $('#priceList').innerHTML = est.lines.map(row => `
+    const estRaw = CAT.computeEstimate(state.cfg, r, getEstOpts());
+    const RT = window.RETAILERS;
+    const mult = getRetailMult();
+    const activeStores = RT ? (state.retailer === 'all' ? RT.STORES : RT.STORES.filter(s => s.id === state.retailer)) : [];
+    const total = Math.round((estRaw.total * mult) / 1000) * 1000;
+
+    $('#priceList').innerHTML = estRaw.lines.map(row => {
+      const adj = row.price < 0 ? -Math.round((-row.price * mult) / 100) * 100 : Math.round((row.price * mult) / 100) * 100;
+      let linksHtml = '';
+      if (RT && row.price > 0 && activeStores.length) {
+        const qs = RT.buildQueries(row.key, state.cfg, state.roomType, CAT);
+        if (qs.length) {
+          linksHtml = `<div class="p-links">` + qs.map(qObj => `
+            <span class="p-link-group">
+              ${qs.length > 1 ? `<span class="p-link-lbl">${esc(qObj.label)}:</span>` : ''}
+              ${activeStores.map(st => `<a class="p-link-chip" href="${st.searchUrl(qObj.query)}" target="_blank" rel="noopener noreferrer" title="Проверить наличие в ${esc(st.name)}: ${esc(qObj.query)}"><i style="background:${st.color}"></i>${esc(st.short)} ↗</a>`).join('')}
+            </span>`).join('') + `</div>`;
+        }
+      }
+      return `
       <div class="price-row ${row.highlight ? 'highlight' : ''}">
-        <div><div class="p-name">${esc(row.name)}</div><div class="p-desc">${esc(row.desc)}</div></div>
-        <div class="p-val">≈ ${CAT.formatRub(row.price)}</div>
-      </div>`).join('');
-    animatePrice($('#priceTotal'), est.total, '', '≈ ');
-    animatePrice($('#insPriceMini'), est.total, '<small>ориентир под ключ</small>', '≈ ');
-    lastShownPrice = est.total;
+        <div><div class="p-name">${esc(row.name)}</div><div class="p-desc">${esc(row.desc)}</div>${linksHtml}</div>
+        <div class="p-val">≈ ${CAT.formatRub(adj)}</div>
+      </div>`;
+    }).join('');
+    animatePrice($('#priceTotal'), total, '', '≈ ');
+    animatePrice($('#insPriceMini'), total, '<small>ориентир под ключ</small>', '≈ ');
+    lastShownPrice = total;
     const stName = (CAT.STYLES.find(s => s.id === state.styleId) || {}).name || 'Своя сборка';
     $('#priceSummaryStyle').textContent = stName;
     $('#priceSwatches').innerHTML = [
@@ -1391,10 +1466,25 @@
       state.cfg.sofaHex,
       (CAT.PENDANTS[state.cfg.pendant] || {}).swatch || '#111'
     ].map(h => `<span class="rail-sw" style="width:24px;height:24px;background:${h}"></span>`).join('');
+
+    const cmpEl = $('#storeCompareBox');
+    if (cmpEl && RT) {
+      const reg = RT.getRegion(state.region);
+      cmpEl.innerHTML = `<div class="sc-head">СРАВНЕНИЕ ПО СЕТЯМ (${esc(reg.name)})</div>` +
+        RT.STORES.map(st => {
+          const stTotal = Math.round((estRaw.total * st.priceMult * reg.mult) / 1000) * 1000;
+          const isAct = state.retailer === st.id;
+          return `<a class="sc-row ${isAct ? 'active' : ''}" href="${st.catalogUrl}" target="_blank" rel="noopener noreferrer" title="Открыть каталог ${esc(st.name)}">
+            <span><i style="background:${st.color}"></i>${esc(st.name)}</span>
+            <strong>≈ ${CAT.formatRub(stTotal)} ↗</strong>
+          </a>`;
+        }).join('');
+    }
+
     const noteEl = $('#priceBudgetNote');
     if (noteEl) {
       if (state.budget.max > 0) {
-        const diff = state.budget.max - est.total;
+        const diff = state.budget.max - total;
         noteEl.className = 'price-budget-note ' + (diff >= 0 ? 'ok' : 'over');
         noteEl.textContent = diff >= 0 ? `✓ В рамках бюджета ${CAT.formatRub(state.budget.max)} (остаток ${CAT.formatRub(diff)})` : `⚠ Превышает бюджет на ${CAT.formatRub(-diff)}`;
       } else noteEl.textContent = '';
@@ -1636,6 +1726,7 @@
     initUploadForm();
     initAptPlanner();
     initAdvisor();
+    initRetailers();
     renderModeGrid();
     renderTierGrid();
     renderRoomGrid();
