@@ -1979,6 +1979,11 @@
     $('#btnUndo')?.addEventListener('click', undo);
     $('#btnRedo')?.addEventListener('click', redo);
     document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && $('#cityModal') && !$('#cityModal').classList.contains('hidden')) {
+        if (!state.cityConfirmed) { state.cityConfirmed = true; safeSave('fasad_city_v1', { id: state.region, confirmed: true }); }
+        closeCityModal();
+        return;
+      }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !['INPUT', 'TEXTAREA'].includes(e.target.tagName)) { e.preventDefault(); e.shiftKey ? redo() : undo(); }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y' && !['INPUT', 'TEXTAREA'].includes(e.target.tagName)) { e.preventDefault(); redo(); }
     });
