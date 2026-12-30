@@ -55,7 +55,10 @@ window.RETAILERS = (() => {
   ];
 
   function getStore(id) { return STORES.find(s => s.id === id) || null; }
-  function getRegion(id) { return REGIONS.find(r => r.id === id) || REGIONS[0]; }
+  function getRegion(id) {
+    if (window.RF_CITIES) return window.RF_CITIES.getCity(id);
+    return REGIONS.find(r => r.id === id) || REGIONS[0];
+  }
 
   function getMultiplier(storeId, regionId) {
     const r = getRegion(regionId);

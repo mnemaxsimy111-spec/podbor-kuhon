@@ -17,7 +17,7 @@
   <link rel="shortcut icon" href="assets/favicon.ico" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="stylesheet" href="styles/main.css?v=20261230t" />
+  <link rel="stylesheet" href="styles/main.css?v=20261230u" />
 </head>
 <body>
 
@@ -47,6 +47,7 @@
       <a href="#prices">Бюджет</a>
     </nav>
     <div class="nav-right">
+      <button id="btnNavCity" class="nav-city-btn" type="button" title="Выбрать город наличия">📍 <span id="navCityName">Вологда</span> ▾</button>
       <span id="navProjectMeta" class="nav-meta">10.4 м² · Образец</span>
       <button id="btnNavAutoTour" class="pill-btn sm" type="button">▶ Авто-тур</button>
     </div>
@@ -776,10 +777,11 @@
       <div class="rt-top">
         <span class="rt-label">КАТАЛОГИ НАЛИЧИЯ:</span>
         <div id="retailerPills" class="rt-pills"></div>
-        <select id="regionSelect" class="budget-select rt-region" title="Регион расчёта"></select>
+        <button id="btnOpenCity" class="city-pick-btn" type="button" title="Выбрать город РФ">📍 <span id="rtCityName">Вологда</span> · <small id="rtCityMult">×0.96</small> ▾</button>
       </div>
+      <div id="cityAvailGrid" class="city-avail-grid"></div>
       <div class="rt-note">
-        Расчёт в смете — ориентировочный (коэффициент сети и региона). Ссылки под каждой строкой открывают живой поиск по наличию и актуальным ценам напрямую в каталогах <strong>Лемана ПРО</strong>, <strong>Стройландия</strong> и <strong>Идеи для дома</strong> (без парсинга и обхода защиты сайтов).
+        Расчёт в смете — ориентировочный (коэффициент сети и города). Наличие розничных магазинов проверяется по базе <strong>120+ городов РФ</strong>; если сети нет в выбранном городе, нажмите <strong>«Показать ближайшие»</strong> или откройте онлайн-доставку напрямую в каталогах <strong>Лемана ПРО</strong>, <strong>Стройландия</strong> и <strong>Идеи для дома</strong>.
       </div>
     </div>
 
@@ -997,6 +999,28 @@
     <span>Проект №01 (10.4 м²) · Полностью автономный WebGL + Canvas 2D</span>
   </footer>
 
+  <div id="cityModal" class="city-modal hidden" role="dialog" aria-modal="true" aria-labelledby="cityModalTitle">
+    <div class="city-modal-backdrop" data-city-close="1"></div>
+    <div class="city-modal-card">
+      <div class="city-modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:4px;"><span class="eyebrow-dot"></span>НАЛИЧИЕ ПО ГОРОДАМ РФ</div>
+          <h3 id="cityModalTitle">Ваш город</h3>
+          <p>Покажем, в каких сетях (Лемана ПРО, Стройландия, Идеи для дома) есть магазин рядом — или ближайший город с доставкой.</p>
+        </div>
+        <button id="btnCloseCityModal" class="city-close-btn" type="button" data-city-close="1" aria-label="Закрыть">✕</button>
+      </div>
+      <input id="citySearchInput" class="city-search" type="search" placeholder="Найти город или область (например: Вологда, Череповец, Москва)..." autocomplete="off" />
+      <div id="cityQuickChips" class="city-quick-chips"></div>
+      <div id="cityList" class="city-list"></div>
+      <div id="cityPreviewBox" class="city-preview-box"></div>
+      <div class="city-modal-foot">
+        <span class="city-legend"><i style="background:#3b9e2d"></i>ЛП — Лемана ПРО &nbsp;<i style="background:#e86c1a"></i>СЛ — Стройландия &nbsp;<i style="background:#1f5ea8"></i>ИД — Идеи для дома</span>
+        <button id="btnConfirmCity" class="pill-btn sm" type="button">Выбрать город</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <script src="js/vendor/three.min.js?v=20261230m"></script>
@@ -1005,12 +1029,13 @@
   <script src="js/vendor/gsap.min.js?v=20261230d"></script>
   <script src="js/vendor/ScrollTrigger.min.js?v=20261230d"></script>
   <script src="js/catalog.js?v=20261230d"></script>
-  <script src="js/retailers.js?v=20261230t"></script>
+  <script src="js/cities.js?v=20261230u"></script>
+  <script src="js/retailers.js?v=20261230u"></script>
   <script src="js/textures.js?v=20261230d"></script>
   <script src="js/scene3d.js?v=20261230d"></script>
   <script src="js/plan2d.js?v=20261230d"></script>
   <script src="js/heroThree.js?v=20261230s"></script>
   <script src="js/floorPlanner.js?v=20261230d"></script>
-  <script src="js/app.js?v=20261230t"></script>
+  <script src="js/app.js?v=20261230u"></script>
 </body>
 </html>

@@ -69,7 +69,8 @@
     tier: 'city',
     roomType: 'kitchen',
     retailer: (safeLoad('fasad_retailer_prefs_v1', {}).store) || 'all',
-    region: (safeLoad('fasad_retailer_prefs_v1', {}).region) || 'rf',
+    region: (safeLoad('fasad_city_v1', {}).id) || (safeLoad('fasad_retailer_prefs_v1', {}).region) || 'vologda',
+    cityConfirmed: !!(safeLoad('fasad_city_v1', {}).confirmed),
     quiz: { priority: 'balance', mood: 'light', people: 'family' },
     history: [],
     future: [],
@@ -489,6 +490,7 @@
       onAutoEnd: () => {
         if (playBtn) playBtn.textContent = '↺ Повторить';
         syncScrollToProgress();
+        maybePromptCity();
       }
     });
 
@@ -590,6 +592,7 @@
       stageEl.classList.toggle('is-past', y > total + 40);
       ft.setActive(!past);
       if (nav) nav.classList.toggle('scrolled', y >= total + 60);
+      if (y > total + 40) maybePromptCity();
     };
 
     // GSAP ScrollTrigger scrub (with graceful native scroll fallback!)
@@ -1377,6 +1380,153 @@
     }
   }
 
+  let cityPrompted = false;
+  let pendingCityId = null;
+
+  function maybePromptCity() {
+    if (cityPrompted || state.cityConfirmed || !window.RF_CITIES) return;
+    cityPrompted = true;
+    setTimeout(() => openCityModal(), 280);
+  }
+
+  function syncCityLabels() {
+    const CT = window.RF_CITIES;
+    if (!CT) return;
+    const c = CT.getCity(state.region);
+    if ($('#navCityName')) $('#navCityName').textContent = c.name;
+    if ($('#rtCityName')) $('#rtCityName').textContent = c.name;
+    if ($('#rtCityMult')) $('#rtCityMult').textContent = `×${c.mult.toFixed(2)}`;
+  }
+
+  function renderCityAvailGrid() {
+    const el = $('#cityAvailGrid');
+    const CT = window.RF_CITIES;
+    const RT = window.RETAILERS;
+    if (!el || !CT || !RT) return;
+    const c = CT.getCity(state.region);
+    el.innerHTML = RT.STORES.map(st => {
+      const av = CT.getStoreAvailability(c.id, st.id);
+      if (av.hasStore) {
+        return `<div class="ca-card is-ok">
+          <div class="ca-head"><i style="background:${st.color}"></i><strong>${esc(st.name)}</strong><span class="ca-badge ok">✓ Есть магазин</span></div>
+          <div class="ca-sub">${av.address ? esc(av.address) : `г. ${esc(c.name)}`}</div>
+          <a class="ca-act" href="${st.catalogUrl}" target="_blank" rel="noopener noreferrer">Открыть наличие ↗</a>
+        </div>`;
+      }
+      const nearRows = av.nearest.map(n =>
+        `<button type="button" class="ca-near-btn" data-jump-city="${n.id}">${esc(n.name)} <span>~${n.distKm} км</span></button>`
+      ).join('');
+      return `<div class="ca-card is-miss">
+        <div class="ca-head"><i style="background:${st.color}"></i><strong>${esc(st.name)}</strong><span class="ca-badge miss">Нет розницы</span></div>
+        <div class="ca-sub">В г. ${esc(c.name)} магазина нет — онлайн-доставка или ближайшие:</div>
+        <div class="ca-actions-row">
+          <button type="button" class="ca-toggle-near" data-toggle-near="${st.id}">Показать ближайшие ▾</button>
+          <a class="ca-act" href="${st.catalogUrl}" target="_blank" rel="noopener noreferrer">Онлайн ↗</a>
+        </div>
+        <div class="ca-near-list hidden" data-near-box="${st.id}">${nearRows}</div>
+      </div>`;
+    }).join('');
+    el.querySelectorAll('[data-toggle-near]').forEach(btn => btn.addEventListener('click', () => {
+      const box = el.querySelector(`[data-near-box="${btn.dataset.toggleNear}"]`);
+      if (!box) return;
+      const open = box.classList.toggle('hidden');
+      btn.textContent = open ? 'Показать ближайшие ▾' : 'Скрыть ближайшие ▴';
+    }));
+    el.querySelectorAll('[data-jump-city]').forEach(btn => btn.addEventListener('click', () => {
+      setCity(btn.dataset.jumpCity, true);
+    }));
+  }
+
+  function renderCityModalPreview(cityId) {
+    const box = $('#cityPreviewBox');
+    const CT = window.RF_CITIES, RT = window.RETAILERS;
+    if (!box || !CT || !RT) return;
+    const c = CT.getCity(cityId);
+    const lines = RT.STORES.map(st => {
+      const av = CT.getStoreAvailability(c.id, st.id);
+      if (av.hasStore) return `<div class="cp-line ok"><i style="background:${st.color}"></i><strong>${esc(st.name)}:</strong> есть в г. ${esc(c.name)}${av.address ? ` (${esc(av.address)})` : ''}</div>`;
+      const top = av.nearest[0];
+      return `<div class="cp-line miss"><i style="background:${st.color}"></i><strong>${esc(st.name)}:</strong> нет · ближайший: ${top ? `<strong>${esc(top.name)}</strong> (~${top.distKm} км)` : 'онлайн'}</div>`;
+    }).join('');
+    box.innerHTML = `<div class="cp-title">Наличие для г. ${esc(c.name)} (${esc(c.region)} · ×${c.mult.toFixed(2)})</div>${lines}`;
+    if ($('#btnConfirmCity')) $('#btnConfirmCity').textContent = `Выбрать ${c.name}`;
+  }
+
+  function renderCityModalList(query = '') {
+    const listEl = $('#cityList');
+    const CT = window.RF_CITIES;
+    if (!listEl || !CT) return;
+    const matches = CT.search(query);
+    if (!matches.length) {
+      listEl.innerHTML = `<div class="city-empty">Город не найден — попробуйте областной центр или нажмите «Ближайшие».</div>`;
+      return;
+    }
+    listEl.innerHTML = matches.map(c => {
+      const dots = [
+        CT.STORE_CITIES.lemana.has(c.id) ? `<i class="cd lp" title="Лемана ПРО"></i>` : `<i class="cd off"></i>`,
+        CT.STORE_CITIES.stroylandiya.has(c.id) ? `<i class="cd sl" title="Стройландия"></i>` : `<i class="cd off"></i>`,
+        CT.STORE_CITIES.idd.has(c.id) ? `<i class="cd id" title="Идеи для дома"></i>` : `<i class="cd off"></i>`
+      ].join('');
+      return `<button type="button" class="city-item ${c.id === pendingCityId ? 'active' : ''}" data-pick-city="${c.id}">
+        <span class="ci-name">${esc(c.name)} <small>${esc(c.region)}</small></span>
+        <span class="ci-dots">${dots}</span>
+      </button>`;
+    }).join('');
+    listEl.querySelectorAll('[data-pick-city]').forEach(btn => btn.addEventListener('click', () => {
+      pendingCityId = btn.dataset.pickCity;
+      listEl.querySelectorAll('.city-item').forEach(b => b.classList.toggle('active', b === btn));
+      renderCityModalPreview(pendingCityId);
+    }));
+  }
+
+  function openCityModal() {
+    const modal = $('#cityModal');
+    const CT = window.RF_CITIES;
+    if (!modal || !CT) return;
+    pendingCityId = state.region;
+    modal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    const inp = $('#citySearchInput');
+    if (inp) { inp.value = ''; setTimeout(() => inp.focus(), 60); }
+    const qEl = $('#cityQuickChips');
+    if (qEl) {
+      qEl.innerHTML = CT.QUICK_IDS.map(id => {
+        const c = CT.getCity(id);
+        return `<button type="button" class="chip-btn ${c.id === pendingCityId ? 'active wish' : ''}" data-qcity="${c.id}">${esc(c.name)}</button>`;
+      }).join('');
+      qEl.querySelectorAll('[data-qcity]').forEach(btn => btn.addEventListener('click', () => {
+        pendingCityId = btn.dataset.qcity;
+        qEl.querySelectorAll('[data-qcity]').forEach(b => { b.classList.toggle('active', b === btn); b.classList.toggle('wish', b === btn); });
+        renderCityModalList($('#citySearchInput')?.value || '');
+        renderCityModalPreview(pendingCityId);
+      }));
+    }
+    renderCityModalList('');
+    renderCityModalPreview(pendingCityId);
+  }
+
+  function closeCityModal() {
+    const modal = $('#cityModal');
+    if (!modal) return;
+    modal.classList.add('hidden');
+    document.body.style.overflow = '';
+  }
+
+  function setCity(cityId, showToast = false) {
+    const CT = window.RF_CITIES;
+    if (!CT) return;
+    const c = CT.getCity(cityId);
+    state.region = c.id;
+    state.cityConfirmed = true;
+    safeSave('fasad_city_v1', { id: c.id, confirmed: true });
+    saveRetailPrefs();
+    syncCityLabels();
+    renderCityAvailGrid();
+    renderEstimate();
+    renderBudgetBar();
+    if (showToast) toast(`Выбран город: ${c.name} (коэф. ×${c.mult.toFixed(2)})`);
+  }
+
   function getRetailMult() {
     return window.RETAILERS ? window.RETAILERS.getMultiplier(state.retailer, state.region) : 1;
   }
@@ -1387,7 +1537,6 @@
     const RT = window.RETAILERS;
     if (!RT) return;
     const pillsEl = $('#retailerPills');
-    const regEl = $('#regionSelect');
     const renderPills = () => {
       if (!pillsEl) return;
       const items = [{ id: 'all', name: 'Все 3 сети', color: '#111113' }, ...RT.STORES];
@@ -1406,17 +1555,21 @@
       }));
     };
     renderPills();
-    if (regEl) {
-      regEl.innerHTML = RT.REGIONS.map(r =>
-        `<option value="${r.id}" ${r.id === state.region ? 'selected' : ''}>${esc(r.name)} (×${r.mult.toFixed(2)})</option>`
-      ).join('');
-      regEl.addEventListener('change', e => {
-        state.region = e.target.value;
-        saveRetailPrefs();
-        renderEstimate();
-        renderBudgetBar();
-      });
-    }
+    syncCityLabels();
+    renderCityAvailGrid();
+
+    $('#btnNavCity')?.addEventListener('click', openCityModal);
+    $('#btnOpenCity')?.addEventListener('click', openCityModal);
+    $('#citySearchInput')?.addEventListener('input', e => renderCityModalList(e.target.value));
+    $('#btnConfirmCity')?.addEventListener('click', () => {
+      setCity(pendingCityId || state.region, true);
+      closeCityModal();
+    });
+    $$('[data-city-close]').forEach(el => el.addEventListener('click', () => {
+      if (!state.cityConfirmed) { state.cityConfirmed = true; safeSave('fasad_city_v1', { id: state.region, confirmed: true }); }
+      closeCityModal();
+    }));
+
     $('#btnExportShopCSV')?.addEventListener('click', () => {
       const r = getActiveRoom();
       const est = CAT.computeEstimate(state.cfg, r, getEstOpts());
@@ -1432,6 +1585,7 @@
     const r = getActiveRoom();
     const estRaw = CAT.computeEstimate(state.cfg, r, getEstOpts());
     const RT = window.RETAILERS;
+    const CT = window.RF_CITIES;
     const mult = getRetailMult();
     const activeStores = RT ? (state.retailer === 'all' ? RT.STORES : RT.STORES.filter(s => s.id === state.retailer)) : [];
     const total = Math.round((estRaw.total * mult) / 1000) * 1000;
@@ -1445,7 +1599,14 @@
           linksHtml = `<div class="p-links">` + qs.map(qObj => `
             <span class="p-link-group">
               ${qs.length > 1 ? `<span class="p-link-lbl">${esc(qObj.label)}:</span>` : ''}
-              ${activeStores.map(st => `<a class="p-link-chip" href="${st.searchUrl(qObj.query)}" target="_blank" rel="noopener noreferrer" title="Проверить наличие в ${esc(st.name)}: ${esc(qObj.query)}"><i style="background:${st.color}"></i>${esc(st.short)} ↗</a>`).join('')}
+              ${activeStores.map(st => {
+                const av = CT ? CT.getStoreAvailability(state.region, st.id) : { hasStore: true, nearest: [] };
+                const tag = av.hasStore ? '✓' : (av.nearest[0] ? `~${av.nearest[0].distKm} км` : 'онлайн');
+                const title = av.hasStore
+                  ? `В наличии в г. ${av.city.name} — проверить «${qObj.query}»`
+                  : `В г. ${av.city.name} нет розницы (ближайший: ${av.nearest[0] ? av.nearest[0].name + ', ~' + av.nearest[0].distKm + ' км' : 'онлайн'})`;
+                return `<a class="p-link-chip ${av.hasStore ? '' : 'is-remote'}" href="${st.searchUrl(qObj.query)}" target="_blank" rel="noopener noreferrer" title="${esc(title)}"><i style="background:${st.color}"></i>${esc(st.short)} <small>${esc(tag)}</small> ↗</a>`;
+              }).join('')}
             </span>`).join('') + `</div>`;
         }
       }
@@ -1474,8 +1635,10 @@
         RT.STORES.map(st => {
           const stTotal = Math.round((estRaw.total * st.priceMult * reg.mult) / 1000) * 1000;
           const isAct = state.retailer === st.id;
+          const av = CT ? CT.getStoreAvailability(state.region, st.id) : { hasStore: true, nearest: [] };
+          const sub = av.hasStore ? '✓ в городе' : (av.nearest[0] ? `бл.: ${av.nearest[0].name} ~${av.nearest[0].distKm} км` : 'онлайн');
           return `<a class="sc-row ${isAct ? 'active' : ''}" href="${st.catalogUrl}" target="_blank" rel="noopener noreferrer" title="Открыть каталог ${esc(st.name)}">
-            <span><i style="background:${st.color}"></i>${esc(st.name)}</span>
+            <span><i style="background:${st.color}"></i>${esc(st.name)} <em class="sc-city ${av.hasStore ? 'ok' : ''}">${esc(sub)}</em></span>
             <strong>≈ ${CAT.formatRub(stTotal)} ↗</strong>
           </a>`;
         }).join('');
