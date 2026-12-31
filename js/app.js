@@ -2434,10 +2434,18 @@
       const cats = [
         { id: 'matched', lbl: '✨ Мой подбор' },
         { id: 'kitchen', lbl: 'Кухни' },
-        { id: 'sofa', lbl: 'Диваны' },
         { id: 'sink', lbl: 'Мойки' },
         { id: 'bath_sink', lbl: 'Раковины' },
-        { id: 'lamp', lbl: 'Свет' }
+        { id: 'sofa', lbl: 'Диваны' },
+        { id: 'lamp', lbl: 'Свет' },
+        { id: 'counter', lbl: 'Столешницы' },
+        { id: 'backsplash', lbl: 'Плитка / фартук' },
+        { id: 'floor', lbl: 'Пол' },
+        { id: 'wallpaper', lbl: 'Обои' },
+        { id: 'dishwasher', lbl: 'ПММ' },
+        { id: 'hood', lbl: 'Вытяжки' },
+        { id: 'chair', lbl: 'Стулья' },
+        { id: 'table', lbl: 'Столы' }
       ];
       catEl.innerHTML = cats.map(c => `<button type="button" class="chip-btn ${skuCatFilter === c.id ? 'wish active' : ''}" data-scat="${c.id}">${c.lbl}</button>`).join('');
       catEl.querySelectorAll('[data-scat]').forEach(b => b.addEventListener('click', () => { skuCatFilter = b.dataset.scat; renderSkuShowcase(); }));
@@ -2479,6 +2487,7 @@
         <div class="sku-actions">
           <a class="sku-go-btn" href="${it.url}" target="_blank" rel="noopener noreferrer">Открыть товар (${codePrefix} ${esc(it.sku)}) ↗</a>
         </div>
+        <div style="font-size:9.5px;color:var(--ink-muted);">Региональное наличие может отличаться — проверьте на странице товара</div>
       </article>`;
     }).join('');
     grid.querySelectorAll('[data-copy-sku]').forEach(btn => btn.addEventListener('click', () => {
