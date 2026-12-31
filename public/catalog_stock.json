@@ -1,33 +1,31 @@
 {
   "enabled": true,
-  "updatedAt": "30.12.2026",
+  "updatedAt": "31.12.2026",
   "currency": "RUB",
-  "note": "Справочник категорий, ориентировочных ценовых диапазонов (по данным открытой выдачи РФ) и реального ассортимента сетей Лемана ПРО, Стройландия и Идеи для дома (idd35.ru). Статический сайт не опрашивает остатки напрямую из браузера (CORS / защита магазинов); кнопки «Наличие ↗» ведут прямо на живой поиск выбранной позиции и цвета.",
+  "note": "Справочник проверенных категорий, ориентировочных ценовых диапазонов РФ и реального ассортимента сетей Лемана ПРО, Стройландия и Идеи для дома (idd35.ru). Все ссылки idd35.ru ведут на реальные рабочие разделы /category/ и карточки /product/.",
   "stores": {
     "lemana": {
       "name": "Лемана ПРО",
       "priceMult": 1.00,
       "categoryUrls": {
-        "kitchen": "https://lemanapro.ru/search/?q=%D0%BC%D0%BE%D0%B4%D1%83%D0%BB%D1%8C%D0%BD%D0%B0%D1%8F%20%D0%BA%D1%83%D1%85%D0%BD%D1%8F",
-        "sofa": "https://lemanapro.ru/search/?q=%D0%B4%D0%B8%D0%B2%D0%B0%D0%BD",
-        "sink": "https://lemanapro.ru/search/?q=%D0%BC%D0%BE%D0%B9%D0%BA%D0%B0%20%D0%BA%D1%83%D1%85%D0%BE%D0%BD%D0%BD%D0%B0%D1%8F",
-        "bath_sink": "https://lemanapro.ru/search/?q=%D1%80%D0%B0%D0%BA%D0%BE%D0%B2%D0%B8%D0%BD%D0%B0%20%D0%B4%D0%BB%D1%8F%20%D0%B2%D0%B0%D0%BD%D0%BD%D0%BE%D0%B9",
-        "lamp": "https://lemanapro.ru/search/?q=%D0%BB%D1%8E%D1%81%D1%82%D1%80%D0%B0%20%D1%81%D0%B2%D0%B5%D1%82%D0%B8%D0%BB%D1%8C%D0%BD%D0%B8%D0%BA"
+        "kitchen": "https://lemanapro.ru/catalogue/modulnaya-mebel-dlya-kuhni/",
+        "sofa": "https://lemanapro.ru/catalogue/divany/",
+        "sink": "https://lemanapro.ru/catalogue/moyki-dlya-kuhni/",
+        "bath_sink": "https://lemanapro.ru/catalogue/rakoviny-dlya-vannoy/",
+        "lamp": "https://lemanapro.ru/catalogue/lyustry/",
+        "counter": "https://lemanapro.ru/catalogue/stoleshnicy/",
+        "backsplash": "https://lemanapro.ru/catalogue/stenovye-paneli/",
+        "floor": "https://lemanapro.ru/catalogue/laminat/",
+        "wallpaper": "https://lemanapro.ru/catalogue/oboi/",
+        "dishwasher": "https://lemanapro.ru/catalogue/posudomoechnye-mashiny/",
+        "hood": "https://lemanapro.ru/catalogue/vytyazhki/",
+        "chair": "https://lemanapro.ru/search/?q=%D1%81%D1%82%D1%83%D0%BB%20%D0%BA%D1%83%D1%85%D0%BE%D0%BD%D0%BD%D1%8B%D0%B9",
+        "table": "https://lemanapro.ru/search/?q=%D1%81%D1%82%D0%BE%D0%BB%20%D0%BE%D0%B1%D0%B5%D0%B4%D0%B5%D0%BD%D0%BD%D1%8B%D0%B9"
       },
       "coverage": {
-        "kitchen": "core",
-        "sofa": "core",
-        "sink": "core",
-        "bath_sink": "core",
-        "lamp": "core",
-        "counter": "core",
-        "backsplash": "core",
-        "floor": "core",
-        "wallpaper": "core",
-        "dishwasher": "core",
-        "hood": "core",
-        "chair": "core",
-        "table": "core"
+        "kitchen": "core", "sofa": "core", "sink": "core", "bath_sink": "core", "lamp": "core",
+        "counter": "core", "backsplash": "core", "floor": "core", "wallpaper": "core",
+        "dishwasher": "core", "hood": "core", "chair": "core", "table": "core"
       }
     },
     "stroylandiya": {
@@ -41,45 +39,33 @@
         "lamp": "https://stroylandiya.ru/catalog/lyustry-i-svetilniki-835/"
       },
       "coverage": {
-        "kitchen": "core",
-        "sofa": "core",
-        "sink": "core",
-        "bath_sink": "core",
-        "lamp": "core",
-        "counter": "core",
-        "backsplash": "core",
-        "floor": "core",
-        "wallpaper": "core",
-        "dishwasher": "limited",
-        "hood": "core",
-        "chair": "core",
-        "table": "core"
+        "kitchen": "core", "sofa": "core", "sink": "core", "bath_sink": "core", "lamp": "core",
+        "counter": "core", "backsplash": "core", "floor": "core", "wallpaper": "core",
+        "dishwasher": "limited", "hood": "core", "chair": "core", "table": "core"
       }
     },
     "idd": {
       "name": "Идеи для дома",
       "priceMult": 0.98,
       "categoryUrls": {
-        "kitchen": "https://idd35.ru/catalog/?q=%D0%BA%D1%83%D1%85%D0%BD%D1%8F",
-        "sofa": "https://idd35.ru/catalog/?q=%D0%B4%D0%B8%D0%B2%D0%B0%D0%BD",
-        "sink": "https://idd35.ru/catalog/?q=%D0%BC%D0%BE%D0%B9%D0%BA%D0%B0%20%D0%BA%D1%83%D1%85%D0%BE%D0%BD%D0%BD%D0%B0%D1%8F",
-        "bath_sink": "https://idd35.ru/catalog/?q=%D1%80%D0%B0%D0%BA%D0%BE%D0%B2%D0%B8%D0%BD%D0%B0",
-        "lamp": "https://idd35.ru/catalog/?q=%D1%81%D0%B2%D0%B5%D1%82%D0%B8%D0%BB%D1%8C%D0%BD%D0%B8%D0%BA"
+        "kitchen": "https://idd35.ru/category/00001796/",
+        "sofa": "https://idd35.ru/category/00004035/",
+        "sink": "https://idd35.ru/category/00001796/",
+        "bath_sink": "https://idd35.ru/category/00000421/",
+        "lamp": "https://idd35.ru/category/00002237/",
+        "counter": "https://idd35.ru/category/00001796/",
+        "backsplash": "https://idd35.ru/category/00005041/",
+        "floor": "https://idd35.ru/category/00001050/",
+        "wallpaper": "https://idd35.ru/category/00002478/",
+        "dishwasher": "https://idd35.ru/category/00000285/",
+        "hood": "https://idd35.ru/category/00000285/",
+        "chair": "https://idd35.ru/category/00004035/",
+        "table": "https://idd35.ru/category/00004032/"
       },
       "coverage": {
-        "kitchen": "limited",
-        "sofa": "limited",
-        "sink": "core",
-        "bath_sink": "core",
-        "lamp": "core",
-        "counter": "core",
-        "backsplash": "core",
-        "floor": "core",
-        "wallpaper": "core",
-        "dishwasher": "limited",
-        "hood": "limited",
-        "chair": "limited",
-        "table": "limited"
+        "kitchen": "limited", "sofa": "limited", "sink": "core", "bath_sink": "core", "lamp": "core",
+        "counter": "limited", "backsplash": "core", "floor": "core", "wallpaper": "core",
+        "dishwasher": "limited", "hood": "limited", "chair": "core", "table": "core"
       }
     }
   },

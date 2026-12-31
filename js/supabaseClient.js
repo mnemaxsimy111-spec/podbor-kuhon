@@ -103,22 +103,43 @@ window.FASAD_SUPABASE = (() => {
     return (state.config && state.config.redirectTo) || (location.origin + location.pathname);
   }
 
-  async function sendMagicLink(email, displayName) {
+  function normEmail(email) {
+    return String(email || '').trim().toLowerCase();
+  }
+
+  async function sendEmailCode(email, displayName) {
     if (!isEnabled()) return { error: 'Облако Supabase не подключено' };
+    // No emailRedirectTo -> sends 6-digit OTP code when Email Template uses {{ .Token }}
     const { data, error } = await state.client.auth.signInWithOtp({
-      email: String(email || '').trim(),
+      email: normEmail(email),
       options: {
-        emailRedirectTo: getRedirectUrl(),
+        shouldCreateUser: true,
         data: displayName ? { display_name: String(displayName).trim() } : undefined
       }
     });
     return { data, error: error ? error.message : '' };
   }
 
+  async function verifyEmailCode(email, code) {
+    if (!isEnabled()) return { error: 'Облако Supabase не подключено' };
+    const clean = String(code || '').replace(/\D/g, '');
+    const { data, error } = await state.client.auth.verifyOtp({
+      email: normEmail(email),
+      token: clean,
+      type: 'email'
+    });
+    if (!error && data && data.session) {
+      state.session = data.session;
+      state.user = data.session.user;
+      emit();
+    }
+    return { data, error: error ? error.message : '' };
+  }
+
   async function signUpPassword(email, password, displayName) {
     if (!isEnabled()) return { error: 'Облако Supabase не подключено' };
     const { data, error } = await state.client.auth.signUp({
-      email: String(email || '').trim(),
+      email: normEmail(email),
       password: String(password || ''),
       options: {
         emailRedirectTo: getRedirectUrl(),
@@ -131,7 +152,7 @@ window.FASAD_SUPABASE = (() => {
   async function signInPassword(email, password) {
     if (!isEnabled()) return { error: 'Облако Supabase не подключено' };
     const { data, error } = await state.client.auth.signInWithPassword({
-      email: String(email || '').trim(),
+      email: normEmail(email),
       password: String(password || '')
     });
     return { data, error: error ? error.message : '' };
@@ -204,7 +225,7 @@ window.FASAD_SUPABASE = (() => {
 
   return {
     init, onChange, isEnabled, getUser, getLastError,
-    sendMagicLink, signUpPassword, signInPassword, signOut,
+    sendEmailCode, verifyEmailCode, signUpPassword, signInPassword, signOut,
     loadProfile, upsertProfile, loadBookings, saveBooking, clearMyData
   };
 })();

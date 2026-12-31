@@ -764,7 +764,7 @@
           <h3 class="section-title" style="font-size:clamp(22px,3vw,30px);">Артикулы и наличие в магазинах</h3>
         </div>
         <p class="section-sub">
-          У <strong>Лемана ПРО</strong> и <strong>Стройландии</strong> часть артикулов зависит от региона и может не показываться в вашем городе. Поэтому основная кнопка <strong>«Найти в наличии»</strong> ищет по бренду и модели (всегда есть живой товар), а рядом можно открыть точный артикул.
+          Для <strong>Лемана ПРО</strong> и <strong>Идеи для дома</strong> ведут прямые карточки товаров (<code>/product/</code>) + ссылка на раздел/поиск, если товар скрыт в вашем городе. В каждой карточке можно скопировать артикул одним кликом.
         </p>
       </div>
       <div class="sku-filters">
@@ -1163,14 +1163,21 @@
       <div id="authCloudBanner" class="auth-note" style="display:none;"></div>
       <div id="authCloudBox" class="auth-stack hidden">
         <div class="auth-tabs" role="tablist">
-          <button type="button" class="auth-tab active" data-cauth-tab="magic">✉ Ссылка на почту</button>
+          <button type="button" class="auth-tab active" data-cauth-tab="code">🔢 Код на почту</button>
           <button type="button" class="auth-tab" data-cauth-tab="password">🔑 Email + пароль</button>
         </div>
         <input id="cAuthNameInput" class="up-input" type="text" placeholder="Ваше имя (необязательно)" />
         <input id="cAuthEmailInput" class="up-input" type="email" inputmode="email" placeholder="name@example.com" />
         <input id="cAuthPassInput" class="up-input hidden" type="password" placeholder="Пароль (минимум 6 символов)" />
-        <div id="cAuthBtnsMagic">
-          <button id="btnCloudMagic" class="pill-btn" type="button" style="width:100%;justify-content:center;">Отправить ссылку для входа</button>
+        <div id="cAuthBtnsMagic" class="auth-stack">
+          <button id="btnCloudMagic" class="pill-btn" type="button" style="width:100%;justify-content:center;">Отправить 6-значный код</button>
+          <div id="cAuthCodeWrap" class="auth-stack hidden">
+            <input id="cAuthCodeInput" class="up-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Введите код из письма (например: 123456)" style="text-align:center;font-family:var(--mono);font-size:18px;letter-spacing:0.18em;font-weight:800;" />
+            <div class="auth-btn-row">
+              <button id="btnCloudVerifyCode" class="pill-btn" type="button" style="flex:1;justify-content:center;">Подтвердить код</button>
+              <button id="btnCloudResendCode" class="pill-btn ghost sm" type="button">Ещё раз</button>
+            </div>
+          </div>
         </div>
         <div id="cAuthBtnsPass" class="auth-btn-row hidden">
           <button id="btnCloudSignIn" class="pill-btn" type="button" style="flex:1;justify-content:center;">Войти</button>
@@ -1233,15 +1240,15 @@
   <script src="js/vendor/ScrollTrigger.min.js?v=20261230d"></script>
   <script src="js/catalog.js?v=20261230d"></script>
   <script src="js/cities.js?v=20261231a"></script>
-  <script src="js/skuCatalog.js?v=20261231h"></script>
+  <script src="js/skuCatalog.js?v=20261231i"></script>
   <script src="js/profile.js?v=20261231a"></script>
-  <script src="js/supabaseClient.js?v=20261231d"></script>
-  <script src="js/retailers.js?v=20261231h"></script>
+  <script src="js/supabaseClient.js?v=20261231i"></script>
+  <script src="js/retailers.js?v=20261231i"></script>
   <script src="js/textures.js?v=20261230d"></script>
   <script src="js/scene3d.js?v=20261230d"></script>
   <script src="js/plan2d.js?v=20261230d"></script>
   <script src="js/heroThree.js?v=20261230s"></script>
   <script src="js/floorPlanner.js?v=20261230d"></script>
-  <script src="js/app.js?v=20261231h"></script>
+  <script src="js/app.js?v=20261231i"></script>
 </body>
 </html>

@@ -1557,13 +1557,15 @@
   function formatIaChip(lk) {
     const cls = lk.statusKind === 'ok' ? '' : (lk.statusKind === 'limited' ? 'limited' : 'remote');
     const skuPart = lk.sku ? ` <span class="ia-sku-tag">${lk.storeId === 'idd' ? 'Код ' : 'Арт. '}${esc(lk.sku)}</span>` : '';
-    const title = lk.skuTitle
-      ? `${lk.name} · поиск «${lk.skuTitle}» (если нужен точный код: ${lk.sku})`
-      : lk.coverage === 'limited'
-        ? `${lk.name}: в осн. сантехника, свет и отделка — проверьте наличие по поиску`
-        : lk.hasStore
-          ? `Есть магазин ${lk.name}${lk.address ? ' (' + lk.address + ')' : ''} — открыть наличие`
-          : `Нет розницы ${lk.name} (ближайший: ${lk.nearest ? lk.nearest.name + ' ~' + lk.nearest.distKm + ' км' : 'онлайн'})`;
+    const title = lk.storeId === 'idd'
+      ? (lk.sku ? `Открыть карточку idd35.ru: ${lk.skuTitle || lk.sku}` : `Открыть раздел на idd35.ru`)
+      : lk.skuTitle
+        ? `${lk.name} · поиск «${lk.skuTitle}» (прямая ссылка на артикул в блоке ниже: ${lk.sku})`
+        : lk.coverage === 'limited'
+          ? `${lk.name}: в осн. сантехника, свет и отделка — проверьте наличие по поиску`
+          : lk.hasStore
+            ? `Есть магазин ${lk.name}${lk.address ? ' (' + lk.address + ')' : ''} — открыть наличие`
+            : `Нет розницы ${lk.name} (ближайший: ${lk.nearest ? lk.nearest.name + ' ~' + lk.nearest.distKm + ' км' : 'онлайн'})`;
     return `<a class="ia-chip ${cls}" href="${lk.url}" target="_blank" rel="noopener noreferrer" title="${esc(title)}"><i style="background:${lk.color}"></i>${esc(lk.short)}${skuPart} <small>${esc(lk.statusText)}</small> ↗</a>`;
   }
 
@@ -1877,7 +1879,12 @@
                   : av.hasStore
                     ? `В наличии в г. ${av.city.name} — проверить «${qObj.query}»`
                     : `В г. ${av.city.name} нет розницы (ближайший: ${av.nearest[0] ? av.nearest[0].name + ', ~' + av.nearest[0].distKm + ' км' : 'онлайн'})`;
-                return `<a class="p-link-chip ${cls}" href="${st.searchUrl(qObj.query)}" target="_blank" rel="noopener noreferrer" title="${esc(title)}"><i style="background:${st.color}"></i>${esc(st.short)} <small>${esc(tag)}</small> ↗</a>`;
+                const SC = window.SKU_CATALOG;
+                const iddSku = (st.id === 'idd' && SC) ? SC.getBestSkuByStore(qObj.cat, 'idd', state.cfg, state.roomType) : null;
+                const href = st.id === 'idd'
+                  ? (iddSku ? iddSku.url : RT.getCategoryUrl('idd', qObj.cat, ''))
+                  : st.searchUrl(qObj.query);
+                return `<a class="p-link-chip ${cls}" href="${href}" target="_blank" rel="noopener noreferrer" title="${esc(title)}"><i style="background:${st.color}"></i>${esc(st.short)} <small>${esc(tag)}</small> ↗</a>`;
               }).join('')}
             </span>`).join('') + `</div>`;
         }
@@ -2492,6 +2499,25 @@
         : `Нет розницы в г. ${c.name} · ближайший: ${av.nearest[0] ? av.nearest[0].name + ' (~' + av.nearest[0].distKm + ' км)' : 'онлайн'}`;
       const codePrefix = it.store === 'idd' ? 'Код' : 'Арт.';
       const modelUrl = SC.getModelSearchUrl ? SC.getModelSearchUrl(it) : it.url;
+      const catUrl = SC.getCategoryUrl ? SC.getCategoryUrl(it) : modelUrl;
+      let actionsHtml = '';
+      let hintText = '';
+      if (it.store === 'idd') {
+        actionsHtml = `
+          <a class="sku-go-btn" href="${it.url}" target="_blank" rel="noopener noreferrer">Открыть товар ↗</a>
+          <a class="sku-sku-btn" href="${catUrl}" target="_blank" rel="noopener noreferrer" title="Открыть категорию на idd35.ru">Раздел ↗</a>`;
+        hintText = 'Прямая карточка idd35.ru + ссылка на весь раздел';
+      } else if (it.store === 'lemana') {
+        actionsHtml = `
+          <a class="sku-go-btn" href="${it.url}" target="_blank" rel="noopener noreferrer" title="Прямая карточка товара Лемана ПРО">Открыть товар ↗</a>
+          <a class="sku-sku-btn" href="${modelUrl}" target="_blank" rel="noopener noreferrer" title="Найти похожие модели в наличии">Поиск ↗</a>`;
+        hintText = 'Прямая карточка /product/ — если нет в регионе, жмите «Поиск»';
+      } else {
+        actionsHtml = `
+          <a class="sku-go-btn" href="${modelUrl}" target="_blank" rel="noopener noreferrer">Найти в наличии ↗</a>
+          <a class="sku-sku-btn" href="${it.url}" target="_blank" rel="noopener noreferrer" title="Открыть напрямую по артикулу (если доступен в вашем регионе)">${codePrefix} ${esc(it.sku)}</a>`;
+        hintText = 'Если точный артикул скрыт для вашего города — нажмите «Найти в наличии»';
+      }
       return `<article class="sku-card">
         <div class="sku-top">
           <span class="sku-store-badge"><i style="background:${st.color}"></i>${esc(st.name)}</span>
@@ -2500,11 +2526,8 @@
         <div class="sku-title">${esc(it.title)}</div>
         <div class="sku-spec">${esc(it.spec)}</div>
         <div class="sku-avail-line ${av.hasStore ? '' : 'miss'}">${esc(availText)}</div>
-        <div class="sku-actions">
-          <a class="sku-go-btn" href="${modelUrl}" target="_blank" rel="noopener noreferrer">Найти в наличии ↗</a>
-          <a class="sku-sku-btn" href="${it.url}" target="_blank" rel="noopener noreferrer" title="Открыть напрямую по артикулу (если доступен в вашем регионе)">${codePrefix} ${esc(it.sku)}</a>
-        </div>
-        <div style="font-size:9.5px;color:var(--ink-muted);">Если точный артикул скрыт для вашего города — нажмите «Найти в наличии»</div>
+        <div class="sku-actions">${actionsHtml}</div>
+        <div style="font-size:9.5px;color:var(--ink-muted);">${hintText}</div>
       </article>`;
     }).join('');
     grid.querySelectorAll('[data-copy-sku]').forEach(btn => btn.addEventListener('click', () => {
@@ -2520,7 +2543,7 @@
   }
 
   let authMethod = 'phone';
-  let cloudAuthTab = 'magic';
+  let cloudAuthTab = 'code';
   function openAuthModal() {
     const modal = $('#authModal');
     const PF = window.FASAD_PROFILE;
@@ -2537,7 +2560,7 @@
         banner.textContent = SB.getLastError();
       } else if (sbEnabled) {
         banner.style.display = 'block';
-        banner.textContent = '☁ Облако Supabase подключено: вход по email и сохранение заявок защищены RLS.';
+        banner.textContent = '☁ Облако Supabase подключено: вход по 6-значному коду на email или паролю (защита RLS).';
       } else {
         banner.style.display = 'none';
       }
@@ -2618,22 +2641,53 @@
       $('#cAuthPassInput')?.classList.toggle('hidden', !isPass);
       $('#cAuthBtnsMagic')?.classList.toggle('hidden', isPass);
       $('#cAuthBtnsPass')?.classList.toggle('hidden', !isPass);
+      $('#cAuthCodeWrap')?.classList.add('hidden');
+      if ($('#btnCloudMagic')) $('#btnCloudMagic').textContent = 'Отправить 6-значный код';
       if ($('#cAuthStatus')) $('#cAuthStatus').textContent = '';
     }));
-    $('#btnCloudMagic')?.addEventListener('click', async () => {
+    const sendOtpFlow = async () => {
       if (!SB || !SB.isEnabled()) return;
       const email = ($('#cAuthEmailInput')?.value || '').trim();
       const name = ($('#cAuthNameInput')?.value || '').trim();
       if (!PF.isValidEmail(email)) { toast('Введите корректный email'); return; }
-      if ($('#cAuthStatus')) $('#cAuthStatus').textContent = 'Отправляем ссылку...';
-      const res = await SB.sendMagicLink(email, name);
+      if ($('#cAuthStatus')) $('#cAuthStatus').textContent = 'Отправляем 6-значный код...';
+      if ($('#btnCloudMagic')) $('#btnCloudMagic').disabled = true;
+      const res = await SB.sendEmailCode(email, name);
+      if ($('#btnCloudMagic')) $('#btnCloudMagic').disabled = false;
       if (res.error) {
         if ($('#cAuthStatus')) $('#cAuthStatus').textContent = `Ошибка: ${res.error}`;
       } else {
-        if ($('#cAuthStatus')) $('#cAuthStatus').textContent = '✓ Письмо со ссылкой для входа отправлено! Проверьте почту (и папку «Спам»).';
-        toast('Ссылка для входа отправлена на email');
+        $('#cAuthCodeWrap')?.classList.remove('hidden');
+        if ($('#cAuthStatus')) $('#cAuthStatus').textContent = '✓ Код отправлен на почту! Введите 6 цифр из письма (проверьте «Спам»).';
+        if ($('#btnCloudMagic')) $('#btnCloudMagic').textContent = 'Отправить код заново';
+        setTimeout(() => $('#cAuthCodeInput')?.focus(), 80);
+        toast('6-значный код отправлен на email');
       }
-    });
+    };
+    const verifyOtpFlow = async () => {
+      if (!SB || !SB.isEnabled()) return;
+      const email = ($('#cAuthEmailInput')?.value || '').trim();
+      const code = ($('#cAuthCodeInput')?.value || '').replace(/\D/g, '');
+      if (!PF.isValidEmail(email)) { toast('Сначала введите email'); return; }
+      if (code.length < 6) { toast('Введите все 6 цифр кода из письма'); return; }
+      if ($('#cAuthStatus')) $('#cAuthStatus').textContent = 'Проверяем код...';
+      if ($('#btnCloudVerifyCode')) $('#btnCloudVerifyCode').disabled = true;
+      const res = await SB.verifyEmailCode(email, code);
+      if ($('#btnCloudVerifyCode')) $('#btnCloudVerifyCode').disabled = false;
+      if (res.error) {
+        if ($('#cAuthStatus')) $('#cAuthStatus').textContent = `Ошибка: ${res.error}`;
+      } else {
+        if ($('#cAuthCodeInput')) $('#cAuthCodeInput').value = '';
+        if ($('#cAuthStatus')) $('#cAuthStatus').textContent = '✓ Готово! Вы вошли в аккаунт.';
+        toast('Вход по коду выполнен!');
+        syncWizardBar();
+        openAuthModal();
+      }
+    };
+    $('#btnCloudMagic')?.addEventListener('click', sendOtpFlow);
+    $('#btnCloudResendCode')?.addEventListener('click', sendOtpFlow);
+    $('#btnCloudVerifyCode')?.addEventListener('click', verifyOtpFlow);
+    $('#cAuthCodeInput')?.addEventListener('keydown', e => { if (e.key === 'Enter') verifyOtpFlow(); });
     $('#btnCloudSignIn')?.addEventListener('click', async () => {
       if (!SB || !SB.isEnabled()) return;
       const email = ($('#cAuthEmailInput')?.value || '').trim();

@@ -30,11 +30,17 @@ window.RETAILERS = (() => {
         dishwasher: 'core', hood: 'core', chair: 'core', table: 'core'
       },
       categoryUrls: {
-        kitchen: 'https://lemanapro.ru/search/?q=%D0%BC%D0%BE%D0%B4%D1%83%D0%BB%D1%8C%D0%BD%D0%B0%D1%8F%20%D0%BA%D1%83%D1%85%D0%BD%D1%8F',
-        sofa: 'https://lemanapro.ru/search/?q=%D0%B4%D0%B8%D0%B2%D0%B0%D0%BD',
-        sink: 'https://lemanapro.ru/search/?q=%D0%BC%D0%BE%D0%B9%D0%BA%D0%B0%20%D0%BA%D1%83%D1%85%D0%BE%D0%BD%D0%BD%D0%B0%D1%8F',
-        bath_sink: 'https://lemanapro.ru/search/?q=%D1%80%D0%B0%D0%BA%D0%BE%D0%B2%D0%B8%D0%BD%D0%B0%20%D0%B4%D0%BB%D1%8F%20%D0%B2%D0%B0%D0%BD%D0%BD%D0%BE%D0%B9',
-        lamp: 'https://lemanapro.ru/search/?q=%D0%BB%D1%8E%D1%81%D1%82%D1%80%D0%B0%20%D1%81%D0%B2%D0%B5%D1%82%D0%B8%D0%BB%D1%8C%D0%BD%D0%B8%D0%BA'
+        kitchen: 'https://lemanapro.ru/catalogue/modulnaya-mebel-dlya-kuhni/',
+        sofa: 'https://lemanapro.ru/catalogue/divany/',
+        sink: 'https://lemanapro.ru/catalogue/moyki-dlya-kuhni/',
+        bath_sink: 'https://lemanapro.ru/catalogue/rakoviny-dlya-vannoy/',
+        lamp: 'https://lemanapro.ru/catalogue/lyustry/',
+        counter: 'https://lemanapro.ru/catalogue/stoleshnicy/',
+        backsplash: 'https://lemanapro.ru/catalogue/stenovye-paneli/',
+        floor: 'https://lemanapro.ru/catalogue/laminat/',
+        wallpaper: 'https://lemanapro.ru/catalogue/oboi/',
+        dishwasher: 'https://lemanapro.ru/catalogue/posudomoechnye-mashiny/',
+        hood: 'https://lemanapro.ru/catalogue/vytyazhki/'
       }
     },
     {
@@ -67,20 +73,28 @@ window.RETAILERS = (() => {
       color: '#1f5ea8',
       base: 'https://idd35.ru',
       catalogUrl: 'https://idd35.ru/catalog/',
-      searchUrl: q => `https://idd35.ru/catalog/?q=${encodeURIComponent(q)}`,
+      searchUrl: q => `https://idd35.ru/catalog/?s=${encodeURIComponent(q)}`,
       priceMult: 0.98,
-      note: 'мойки, раковины, свет, обои, пол (idd35.ru)',
+      note: 'мойки, раковины, свет, плитка, ламинат, обои, столы и стулья (idd35.ru)',
       coverage: {
         kitchen: 'limited', sofa: 'limited', sink: 'core', bath_sink: 'core', lamp: 'core',
-        counter: 'core', backsplash: 'core', floor: 'core', wallpaper: 'core',
-        dishwasher: 'limited', hood: 'limited', chair: 'limited', table: 'limited'
+        counter: 'limited', backsplash: 'core', floor: 'core', wallpaper: 'core',
+        dishwasher: 'limited', hood: 'limited', chair: 'core', table: 'core'
       },
       categoryUrls: {
-        kitchen: 'https://idd35.ru/catalog/?q=%D0%BA%D1%83%D1%85%D0%BD%D1%8F',
-        sofa: 'https://idd35.ru/catalog/?q=%D0%B4%D0%B8%D0%B2%D0%B0%D0%BD',
-        sink: 'https://idd35.ru/catalog/?q=%D0%BC%D0%BE%D0%B9%D0%BA%D0%B0%20%D0%BA%D1%83%D1%85%D0%BE%D0%BD%D0%BD%D0%B0%D1%8F',
-        bath_sink: 'https://idd35.ru/catalog/?q=%D1%80%D0%B0%D0%BA%D0%BE%D0%B2%D0%B8%D0%BD%D0%B0',
-        lamp: 'https://idd35.ru/catalog/?q=%D1%81%D0%B2%D0%B5%D1%82%D0%B8%D0%BB%D1%8C%D0%BD%D0%B8%D0%BA'
+        kitchen: 'https://idd35.ru/category/00001796/',
+        sofa: 'https://idd35.ru/category/00004035/',
+        sink: 'https://idd35.ru/category/00001796/',
+        bath_sink: 'https://idd35.ru/category/00000421/',
+        lamp: 'https://idd35.ru/category/00002237/',
+        counter: 'https://idd35.ru/category/00001796/',
+        backsplash: 'https://idd35.ru/category/00005041/',
+        floor: 'https://idd35.ru/category/00001050/',
+        wallpaper: 'https://idd35.ru/category/00002478/',
+        dishwasher: 'https://idd35.ru/category/00000285/',
+        hood: 'https://idd35.ru/category/00000285/',
+        chair: 'https://idd35.ru/category/00004035/',
+        table: 'https://idd35.ru/category/00004032/'
       }
     }
   ];
@@ -298,17 +312,22 @@ window.RETAILERS = (() => {
         statusText = av.nearest[0] ? `~${av.nearest[0].distKm} км` : 'онлайн';
       }
       const matched = (SC && cfg) ? SC.getBestSkuByStore(catKey, st.id, cfg, roomType) : null;
+      const catUrl = getCategoryUrl(st.id, catKey, '');
+      // idd35.ru is a Nuxt 3 SPA: direct /product/<CODE>/ and /category/0000XXXX/ ALWAYS work!
+      const primaryUrl = st.id === 'idd'
+        ? (matched ? matched.url : catUrl)
+        : (query ? st.searchUrl(query) : (matched ? SC.getModelSearchUrl(matched) : catUrl));
       return {
         storeId: st.id,
         name: st.name,
         short: st.short,
         color: st.color,
-        url: query ? st.searchUrl(query) : (matched ? SC.getModelSearchUrl(matched) : getCategoryUrl(st.id, catKey, '')),
+        url: primaryUrl,
         skuUrl: matched ? matched.url : '',
-        colorUrl: query ? st.searchUrl(query) : getCategoryUrl(st.id, catKey, ''),
+        colorUrl: st.id === 'idd' ? catUrl : (query ? st.searchUrl(query) : catUrl),
         sku: matched ? matched.sku : '',
         skuTitle: matched ? matched.title : '',
-        catUrl: getCategoryUrl(st.id, catKey, ''),
+        catUrl,
         coverage: cov,
         hasStore: av.hasStore,
         address: av.address,
@@ -533,7 +552,7 @@ window.RETAILERS = (() => {
     kit.forEach((it, idx) => {
       lines.push(`${idx + 1}. ${it.label}: ${it.title} (${it.detail}) — ≈ ${it.price.toLocaleString('ru-RU')} ₽`);
       it.links.forEach(lk => {
-        const skuTxt = lk.sku ? ` [Арт. ${lk.sku}]` : '';
+        const skuTxt = lk.sku ? ` [${lk.storeId === 'idd' ? 'Код' : 'Арт.'} ${lk.sku}]` : '';
         lines.push(`   • ${lk.name}${skuTxt} [${lk.statusText}]: ${lk.url}`);
       });
     });
@@ -560,6 +579,10 @@ window.RETAILERS = (() => {
       const qs = buildQueries(row.key, cfg, roomType, CAT);
       const mainQ = qs.length ? qs.map(x => x.query).join(' / ') : row.name;
       const firstQ = qs.length ? qs[0].query : row.name;
+      const firstCat = qs.length ? qs[0].cat : '';
+      const SC = window.SKU_CATALOG;
+      const iddMatch = (SC && firstCat) ? SC.getBestSkuByStore(firstCat, 'idd', cfg, roomType) : null;
+      const iddLink = iddMatch ? iddMatch.url : getCategoryUrl('idd', firstCat, '');
       rows.push([
         row.name,
         row.desc || '',
@@ -567,7 +590,7 @@ window.RETAILERS = (() => {
         mainQ,
         STORES[0].searchUrl(firstQ),
         STORES[1].searchUrl(firstQ),
-        STORES[2].searchUrl(firstQ)
+        iddLink
       ]);
     });
     const adjTotal = Math.round((total * mult) / 1000) * 1000;
