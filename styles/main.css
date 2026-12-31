@@ -2051,7 +2051,7 @@ button, input, select {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: opacity 0.48s ease, visibility 0.48s ease;
+  transition: opacity 0.22s ease, visibility 0.22s ease;
 }
 .app-splash.done {
   opacity: 0;
@@ -3159,10 +3159,12 @@ button, input, select {
 .nav.nav-glass .pill-btn {
   background: rgba(255, 255, 255, 0.94);
   color: #0b0f19;
+  transition: none;
 }
 .nav.nav-glass.scrolled .pill-btn {
   background: var(--ink);
   color: #fff;
+  transition: none;
 }
 
 .sky-hero {
@@ -3287,7 +3289,7 @@ button, input, select {
   width: 224px;
   padding: 20px 18px;
   border-radius: 22px;
-  background: rgba(12, 18, 32, 0.56);
+  background: rgba(12, 18, 32, 0.80);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border: 1px solid rgba(255, 255, 255, 0.20);
@@ -5295,6 +5297,9 @@ button, input, select {
 
 /* Guided 5-Step Wizard Strip */
 .wizard-bar {
+  position: relative;
+  z-index: 6;
+  scroll-margin-top: 72px;
   padding: 18px clamp(14px, 3vw, 40px);
   background: var(--bg-elev);
   border-bottom: 1px solid var(--line);
@@ -5612,15 +5617,22 @@ body.mobile-simple .mobile-expand-bar { display: flex; }
     grid-template-columns: none;
     display: flex;
     overflow-x: auto;
-    padding-bottom: 4px;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
     -webkit-overflow-scrolling: touch;
   }
+  .wizard-steps::-webkit-scrollbar,
+  .city-quick-chips::-webkit-scrollbar,
+  .sku-tab-row::-webkit-scrollbar { display: none; }
   .wz-step { min-width: 148px; flex-shrink: 0; }
   .sku-grid { grid-template-columns: 1fr; }
   .sku-tab-row {
     flex-wrap: nowrap;
     overflow-x: auto;
-    padding-bottom: 4px;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
     -webkit-overflow-scrolling: touch;
   }
   .sku-tab-row > * { flex-shrink: 0; }
@@ -5652,8 +5664,10 @@ body.mobile-simple .mobile-expand-bar { display: flex; }
   .city-quick-chips {
     flex-wrap: nowrap;
     overflow-x: auto;
-    padding-bottom: 4px;
+    padding-bottom: 2px;
     flex-shrink: 0;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
     -webkit-overflow-scrolling: touch;
   }
   .city-quick-chips .chip-btn {
