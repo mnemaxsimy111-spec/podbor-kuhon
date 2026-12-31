@@ -5499,6 +5499,20 @@ body.mobile-simple .mobile-expand-bar { display: flex; }
 }
 
 /* Auth Modal */
+.auth-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.auth-btn-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#authModal .hidden,
+.up-input.hidden {
+  display: none !important;
+}
 .auth-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;

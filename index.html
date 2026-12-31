@@ -17,7 +17,7 @@
   <link rel="shortcut icon" href="assets/favicon.ico" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="stylesheet" href="styles/main.css?v=20261231c" />
+  <link rel="stylesheet" href="styles/main.css?v=20261231e" />
 </head>
 <body>
 
@@ -1161,7 +1161,7 @@
         <button id="btnCloseAuthModal" class="city-close-btn" type="button" data-auth-close="1" aria-label="Закрыть">✕</button>
       </div>
       <div id="authCloudBanner" class="auth-note" style="display:none;"></div>
-      <div id="authCloudBox" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+      <div id="authCloudBox" class="auth-stack hidden">
         <div class="auth-tabs" role="tablist">
           <button type="button" class="auth-tab active" data-cauth-tab="magic">✉ Ссылка на почту</button>
           <button type="button" class="auth-tab" data-cauth-tab="password">🔑 Email + пароль</button>
@@ -1172,13 +1172,13 @@
         <div id="cAuthBtnsMagic">
           <button id="btnCloudMagic" class="pill-btn" type="button" style="width:100%;justify-content:center;">Отправить ссылку для входа</button>
         </div>
-        <div id="cAuthBtnsPass" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;">
+        <div id="cAuthBtnsPass" class="auth-btn-row hidden">
           <button id="btnCloudSignIn" class="pill-btn" type="button" style="flex:1;justify-content:center;">Войти</button>
           <button id="btnCloudSignUp" class="pill-btn ghost" type="button" style="flex:1;justify-content:center;">Регистрация</button>
         </div>
         <div id="cAuthStatus" style="font-size:12px;color:var(--ink-muted);"></div>
       </div>
-      <div id="authSignedOutBox" style="display:flex;flex-direction:column;gap:10px;">
+      <div id="authSignedOutBox" class="auth-stack">
         <div class="auth-tabs" role="tablist">
           <button type="button" class="auth-tab active" data-auth-tab="phone">📱 По телефону</button>
           <button type="button" class="auth-tab" data-auth-tab="email">✉ По почте</button>
@@ -1191,9 +1191,9 @@
           <strong>Важно:</strong> это локальный демо-профиль на статическом сайте GitHub Pages — <strong>SMS и письма не отправляются</strong>. Данные хранятся только в этом браузере. Для настоящей авторизации по SMS потребуется подключить сервер (например, Supabase / Firebase + SMS-шлюз).
         </div>
       </div>
-      <div id="authSignedInBox" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+      <div id="authSignedInBox" class="auth-stack hidden">
         <div class="auth-profile-card" id="authProfileCard"></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <div class="auth-btn-row">
           <button id="btnRestartGuide" class="pill-btn ghost sm" type="button">Показать подсказки заново</button>
           <button id="btnAuthLogout" class="pill-btn sm" type="button">Выйти</button>
         </div>
