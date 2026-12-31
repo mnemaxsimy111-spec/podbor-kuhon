@@ -86,8 +86,7 @@ window.SKU_CATALOG = (() => {
     { cat: 'lamp', store: 'idd', sku: '10957560', title: 'Точечный светильник ЭРА DFL-111-S-24-6K', spec: 'Код товара: 10957560', match: { lamps: ['track_system', 'ceiling_flush'] }, url: 'https://idd35.ru/catalog/?q=10957560' },
 
     // ==================== СТОЛЕШНИЦЫ И СТЕНОВЫЕ ПАНЕЛИ ====================
-    { cat: 'counter', store: 'lemana', sku: '92287841', title: 'Комплект столешница + фартук Slotex 240 см', spec: 'ДСП 44 мм, цвет: фатеж', match: { counters: ['travertine', 'concrete', 'calacatta'] }, url: 'https://lemanapro.ru/search/?q=92287841' },
-    { cat: 'counter', store: 'lemana', sku: '92294094', title: 'Комплект столешница + фартук Slotex (HPL)', spec: '240×60×2.5 см, белый HPL', match: { counters: ['white_quartz', 'calacatta'] }, url: 'https://lemanapro.ru/search/?q=92294094' },
+    { cat: 'counter', store: 'lemana', sku: '92294094', title: 'Комплект столешница + фартук Slotex (HPL)', spec: '240×60×2.5 см, белый HPL', match: { counters: ['white_quartz', 'calacatta', 'travertine'] }, url: 'https://lemanapro.ru/search/?q=92294094' },
     { cat: 'counter', store: 'lemana', sku: '91682950', title: 'Столешница Ultradecor 220 см (мрамор чёрный)', spec: 'ЛДСП 38 мм, марквина чёрный', match: { counters: ['nero', 'black_slim'] }, url: 'https://lemanapro.ru/search/?q=91682950' },
     { cat: 'counter', store: 'lemana', sku: '85361342', title: 'Столешница Дуб Мадуро 300 см', spec: 'ЛДСП 38 мм, тёплый дуб', match: { counters: ['oak_warm', 'walnut'] }, url: 'https://lemanapro.ru/search/?q=85361342' },
     { cat: 'counter', store: 'lemana', sku: '89077712', title: 'Столешница Бетон светлый 240 см', spec: 'ЛДСП 38 мм, серый бетон', match: { counters: ['concrete'] }, url: 'https://lemanapro.ru/search/?q=89077712' },
@@ -216,7 +215,27 @@ window.SKU_CATALOG = (() => {
     return res;
   }
 
+  function getModelQuery(item) {
+    const clean = String(item.title || '')
+      .replace(/\(.*?\)|«|»/g, ' ')
+      .replace(/\b\d+[×x*.,–-]*\d*\s*(см|мм|м|Вт|W|л|класс)?\b/gi, ' ')
+      .replace(/\b(ПММ|LED|встраиваемая|управляемая|настенная|кухонная|комплект)\b/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .split(' ')
+      .slice(0, 4)
+      .join(' ');
+    return clean || item.title;
+  }
+
+  function getModelSearchUrl(item) {
+    const q = encodeURIComponent(getModelQuery(item));
+    if (item.store === 'stroylandiya') return `https://stroylandiya.ru/search/?q=${q}`;
+    if (item.store === 'idd') return `https://idd35.ru/catalog/?q=${q}`;
+    return `https://lemanapro.ru/search/?q=${q}`;
+  }
+
   function listAll() { return ITEMS; }
 
-  return { ITEMS, listAll, detectTone, getBestSkuByStore, getMatchedSkus };
+  return { ITEMS, listAll, detectTone, getBestSkuByStore, getMatchedSkus, getModelQuery, getModelSearchUrl };
 })();

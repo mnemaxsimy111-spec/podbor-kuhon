@@ -1558,7 +1558,7 @@
     const cls = lk.statusKind === 'ok' ? '' : (lk.statusKind === 'limited' ? 'limited' : 'remote');
     const skuPart = lk.sku ? ` <span class="ia-sku-tag">${lk.storeId === 'idd' ? 'Код ' : 'Арт. '}${esc(lk.sku)}</span>` : '';
     const title = lk.skuTitle
-      ? `${lk.name} · ${lk.skuTitle} (арт. ${lk.sku}) — открыть карточку товара`
+      ? `${lk.name} · поиск «${lk.skuTitle}» (если нужен точный код: ${lk.sku})`
       : lk.coverage === 'limited'
         ? `${lk.name}: в осн. сантехника, свет и отделка — проверьте наличие по поиску`
         : lk.hasStore
@@ -2491,6 +2491,7 @@
         ? `✓ Есть магазин в г. ${c.name}${av.address ? ' · ' + av.address : ''}`
         : `Нет розницы в г. ${c.name} · ближайший: ${av.nearest[0] ? av.nearest[0].name + ' (~' + av.nearest[0].distKm + ' км)' : 'онлайн'}`;
       const codePrefix = it.store === 'idd' ? 'Код' : 'Арт.';
+      const modelUrl = SC.getModelSearchUrl ? SC.getModelSearchUrl(it) : it.url;
       return `<article class="sku-card">
         <div class="sku-top">
           <span class="sku-store-badge"><i style="background:${st.color}"></i>${esc(st.name)}</span>
@@ -2500,9 +2501,10 @@
         <div class="sku-spec">${esc(it.spec)}</div>
         <div class="sku-avail-line ${av.hasStore ? '' : 'miss'}">${esc(availText)}</div>
         <div class="sku-actions">
-          <a class="sku-go-btn" href="${it.url}" target="_blank" rel="noopener noreferrer">Открыть товар (${codePrefix} ${esc(it.sku)}) ↗</a>
+          <a class="sku-go-btn" href="${modelUrl}" target="_blank" rel="noopener noreferrer">Найти в наличии ↗</a>
+          <a class="sku-sku-btn" href="${it.url}" target="_blank" rel="noopener noreferrer" title="Открыть напрямую по артикулу (если доступен в вашем регионе)">${codePrefix} ${esc(it.sku)}</a>
         </div>
-        <div style="font-size:9.5px;color:var(--ink-muted);">Региональное наличие может отличаться — проверьте на странице товара</div>
+        <div style="font-size:9.5px;color:var(--ink-muted);">Если точный артикул скрыт для вашего города — нажмите «Найти в наличии»</div>
       </article>`;
     }).join('');
     grid.querySelectorAll('[data-copy-sku]').forEach(btn => btn.addEventListener('click', () => {
