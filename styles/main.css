@@ -5578,6 +5578,9 @@ body.mobile-simple .mobile-expand-bar { display: flex; }
 .legal-body strong { color: var(--ink); }
 
 /* Mobile-First Responsive Overhaul (Bottom-Sheet City Picker + Clean Phone UX) */
+@media (max-width: 1420px) {
+  .nav-meta { display: none; }
+}
 @media (max-width: 980px) {
   .wizard-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sku-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

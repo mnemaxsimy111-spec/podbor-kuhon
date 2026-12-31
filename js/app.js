@@ -2366,8 +2366,15 @@
       if (tBtn) tBtn.textContent = on ? 'Показать всё' : 'Упростить';
       if (window.ScrollTrigger) setTimeout(() => window.ScrollTrigger.refresh(), 120);
     };
-    const isPhone = window.innerWidth <= 780;
-    apply(savedPref !== null ? savedPref : isPhone);
+    const applyForViewport = () => {
+      const isPhone = window.innerWidth <= 780;
+      const pref = safeLoad('fasad_mobile_simple_v1', null);
+      apply(isPhone ? (pref !== null ? pref : true) : false);
+    };
+    applyForViewport();
+    window.addEventListener('resize', () => {
+      if (window.innerWidth > 780 && document.body.classList.contains('mobile-simple')) apply(false);
+    });
     const toggle = () => {
       const next = !document.body.classList.contains('mobile-simple');
       safeSave('fasad_mobile_simple_v1', next);
