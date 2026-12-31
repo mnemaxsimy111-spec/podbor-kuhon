@@ -2543,7 +2543,7 @@
   }
 
   let authMethod = 'phone';
-  let cloudAuthTab = 'code';
+  let cloudAuthTab = 'magic';
   function openAuthModal() {
     const modal = $('#authModal');
     const PF = window.FASAD_PROFILE;
@@ -2560,7 +2560,7 @@
         banner.textContent = SB.getLastError();
       } else if (sbEnabled) {
         banner.style.display = 'block';
-        banner.textContent = '☁ Облако Supabase подключено: вход по 6-значному коду на email или паролю (защита RLS).';
+        banner.textContent = '☁ Облако Supabase подключено: вход по email и сохранение заявок защищены RLS.';
       } else {
         banner.style.display = 'none';
       }
@@ -2641,53 +2641,24 @@
       $('#cAuthPassInput')?.classList.toggle('hidden', !isPass);
       $('#cAuthBtnsMagic')?.classList.toggle('hidden', isPass);
       $('#cAuthBtnsPass')?.classList.toggle('hidden', !isPass);
-      $('#cAuthCodeWrap')?.classList.add('hidden');
-      if ($('#btnCloudMagic')) $('#btnCloudMagic').textContent = 'Отправить 6-значный код';
       if ($('#cAuthStatus')) $('#cAuthStatus').textContent = '';
     }));
-    const sendOtpFlow = async () => {
+    $('#btnCloudMagic')?.addEventListener('click', async () => {
       if (!SB || !SB.isEnabled()) return;
       const email = ($('#cAuthEmailInput')?.value || '').trim();
       const name = ($('#cAuthNameInput')?.value || '').trim();
       if (!PF.isValidEmail(email)) { toast('Введите корректный email'); return; }
-      if ($('#cAuthStatus')) $('#cAuthStatus').textContent = 'Отправляем 6-значный код...';
+      if ($('#cAuthStatus')) $('#cAuthStatus').textContent = 'Отправляем ссылку...';
       if ($('#btnCloudMagic')) $('#btnCloudMagic').disabled = true;
-      const res = await SB.sendEmailCode(email, name);
+      const res = await SB.sendMagicLink(email, name);
       if ($('#btnCloudMagic')) $('#btnCloudMagic').disabled = false;
       if (res.error) {
         if ($('#cAuthStatus')) $('#cAuthStatus').textContent = `Ошибка: ${res.error}`;
       } else {
-        $('#cAuthCodeWrap')?.classList.remove('hidden');
-        if ($('#cAuthStatus')) $('#cAuthStatus').textContent = '✓ Код отправлен на почту! Введите 6 цифр из письма (проверьте «Спам»).';
-        if ($('#btnCloudMagic')) $('#btnCloudMagic').textContent = 'Отправить код заново';
-        setTimeout(() => $('#cAuthCodeInput')?.focus(), 80);
-        toast('6-значный код отправлен на email');
+        if ($('#cAuthStatus')) $('#cAuthStatus').textContent = '✓ Письмо со ссылкой для входа отправлено! Проверьте почту (и папку «Спам»).';
+        toast('Ссылка для входа отправлена на email');
       }
-    };
-    const verifyOtpFlow = async () => {
-      if (!SB || !SB.isEnabled()) return;
-      const email = ($('#cAuthEmailInput')?.value || '').trim();
-      const code = ($('#cAuthCodeInput')?.value || '').replace(/\D/g, '');
-      if (!PF.isValidEmail(email)) { toast('Сначала введите email'); return; }
-      if (code.length < 6) { toast('Введите все 6 цифр кода из письма'); return; }
-      if ($('#cAuthStatus')) $('#cAuthStatus').textContent = 'Проверяем код...';
-      if ($('#btnCloudVerifyCode')) $('#btnCloudVerifyCode').disabled = true;
-      const res = await SB.verifyEmailCode(email, code);
-      if ($('#btnCloudVerifyCode')) $('#btnCloudVerifyCode').disabled = false;
-      if (res.error) {
-        if ($('#cAuthStatus')) $('#cAuthStatus').textContent = `Ошибка: ${res.error}`;
-      } else {
-        if ($('#cAuthCodeInput')) $('#cAuthCodeInput').value = '';
-        if ($('#cAuthStatus')) $('#cAuthStatus').textContent = '✓ Готово! Вы вошли в аккаунт.';
-        toast('Вход по коду выполнен!');
-        syncWizardBar();
-        openAuthModal();
-      }
-    };
-    $('#btnCloudMagic')?.addEventListener('click', sendOtpFlow);
-    $('#btnCloudResendCode')?.addEventListener('click', sendOtpFlow);
-    $('#btnCloudVerifyCode')?.addEventListener('click', verifyOtpFlow);
-    $('#cAuthCodeInput')?.addEventListener('keydown', e => { if (e.key === 'Enter') verifyOtpFlow(); });
+    });
     $('#btnCloudSignIn')?.addEventListener('click', async () => {
       if (!SB || !SB.isEnabled()) return;
       const email = ($('#cAuthEmailInput')?.value || '').trim();

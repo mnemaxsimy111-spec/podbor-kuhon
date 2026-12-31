@@ -107,32 +107,16 @@ window.FASAD_SUPABASE = (() => {
     return String(email || '').trim().toLowerCase();
   }
 
-  async function sendEmailCode(email, displayName) {
+  async function sendMagicLink(email, displayName) {
     if (!isEnabled()) return { error: 'Облако Supabase не подключено' };
-    // No emailRedirectTo -> sends 6-digit OTP code when Email Template uses {{ .Token }}
     const { data, error } = await state.client.auth.signInWithOtp({
       email: normEmail(email),
       options: {
+        emailRedirectTo: getRedirectUrl(),
         shouldCreateUser: true,
         data: displayName ? { display_name: String(displayName).trim() } : undefined
       }
     });
-    return { data, error: error ? error.message : '' };
-  }
-
-  async function verifyEmailCode(email, code) {
-    if (!isEnabled()) return { error: 'Облако Supabase не подключено' };
-    const clean = String(code || '').replace(/\D/g, '');
-    const { data, error } = await state.client.auth.verifyOtp({
-      email: normEmail(email),
-      token: clean,
-      type: 'email'
-    });
-    if (!error && data && data.session) {
-      state.session = data.session;
-      state.user = data.session.user;
-      emit();
-    }
     return { data, error: error ? error.message : '' };
   }
 
@@ -225,7 +209,7 @@ window.FASAD_SUPABASE = (() => {
 
   return {
     init, onChange, isEnabled, getUser, getLastError,
-    sendEmailCode, verifyEmailCode, signUpPassword, signInPassword, signOut,
+    sendMagicLink, signUpPassword, signInPassword, signOut,
     loadProfile, upsertProfile, loadBookings, saveBooking, clearMyData
   };
 })();
