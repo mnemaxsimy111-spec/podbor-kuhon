@@ -1,7 +1,7 @@
 {
-  "enabled": false,
-  "url": "",
-  "publishableKey": "",
+  "enabled": true,
+  "url": "https://gitwgjhqmadmqmzrnvvn.supabase.co",
+  "publishableKey": "sb_publishable_kLx5M1v9TogIr5qw3KsdwA_PMIAk1LC",
   "redirectTo": "https://mnemaxsimy111-spec.github.io/podbor-kuhon/",
-  "note": "Установите enabled: true и вставьте публичные Project URL и Publishable key (sb_publishable_... или anon) из Supabase Project Settings -> API. НИКОГДА не вставляйте сюда service_role / sb_secret_ ключ!"
+  "note": "Активный публичный конфиг Supabase (только publishable key, без секретов; защита таблиц через RLS)."
 }
