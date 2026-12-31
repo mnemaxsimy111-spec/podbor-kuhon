@@ -1160,6 +1160,24 @@
         </div>
         <button id="btnCloseAuthModal" class="city-close-btn" type="button" data-auth-close="1" aria-label="Закрыть">✕</button>
       </div>
+      <div id="authCloudBanner" class="auth-note" style="display:none;"></div>
+      <div id="authCloudBox" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="auth-tabs" role="tablist">
+          <button type="button" class="auth-tab active" data-cauth-tab="magic">✉ Ссылка на почту</button>
+          <button type="button" class="auth-tab" data-cauth-tab="password">🔑 Email + пароль</button>
+        </div>
+        <input id="cAuthNameInput" class="up-input" type="text" placeholder="Ваше имя (необязательно)" />
+        <input id="cAuthEmailInput" class="up-input" type="email" inputmode="email" placeholder="name@example.com" />
+        <input id="cAuthPassInput" class="up-input hidden" type="password" placeholder="Пароль (минимум 6 символов)" />
+        <div id="cAuthBtnsMagic">
+          <button id="btnCloudMagic" class="pill-btn" type="button" style="width:100%;justify-content:center;">Отправить ссылку для входа</button>
+        </div>
+        <div id="cAuthBtnsPass" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="btnCloudSignIn" class="pill-btn" type="button" style="flex:1;justify-content:center;">Войти</button>
+          <button id="btnCloudSignUp" class="pill-btn ghost" type="button" style="flex:1;justify-content:center;">Регистрация</button>
+        </div>
+        <div id="cAuthStatus" style="font-size:12px;color:var(--ink-muted);"></div>
+      </div>
       <div id="authSignedOutBox" style="display:flex;flex-direction:column;gap:10px;">
         <div class="auth-tabs" role="tablist">
           <button type="button" class="auth-tab active" data-auth-tab="phone">📱 По телефону</button>
@@ -1217,12 +1235,13 @@
   <script src="js/cities.js?v=20261231a"></script>
   <script src="js/skuCatalog.js?v=20261231c"></script>
   <script src="js/profile.js?v=20261231a"></script>
+  <script src="js/supabaseClient.js?v=20261231d"></script>
   <script src="js/retailers.js?v=20261231a"></script>
   <script src="js/textures.js?v=20261230d"></script>
   <script src="js/scene3d.js?v=20261230d"></script>
   <script src="js/plan2d.js?v=20261230d"></script>
   <script src="js/heroThree.js?v=20261230s"></script>
   <script src="js/floorPlanner.js?v=20261230d"></script>
-  <script src="js/app.js?v=20261231c"></script>
+  <script src="js/app.js?v=20261231d"></script>
 </body>
 </html>

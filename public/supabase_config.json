@@ -1,0 +1,7 @@
+{
+  "enabled": false,
+  "url": "",
+  "publishableKey": "",
+  "redirectTo": "https://mnemaxsimy111-spec.github.io/podbor-kuhon/",
+  "note": "Установите enabled: true и вставьте публичные Project URL и Publishable key (sb_publishable_... или anon) из Supabase Project Settings -> API. НИКОГДА не вставляйте сюда service_role / sb_secret_ ключ!"
+}

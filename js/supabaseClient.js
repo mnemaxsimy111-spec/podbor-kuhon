@@ -1,0 +1,210 @@
+/* ==========================================================================
+   SUPABASE AUTH + ОБЛАЧНАЯ СИНХРОНИЗАЦИЯ — «ФАСАД 3D»
+   Активируется автоматически, когда в public/supabase_config.json указаны:
+   enabled: true, url: "https://xxxx.supabase.co", publishableKey: "sb_publishable_..."
+   Использует ТОЛЬКО публичный ключ (НИКОГДА service_role / sb_secret_!)
+   и строгие RLS-политики из supabase/schema.sql.
+   ========================================================================== */
+
+window.FASAD_SUPABASE = (() => {
+  'use strict';
+
+  const SDK_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js';
+  const state = {
+    enabled: false,
+    ready: false,
+    config: null,
+    client: null,
+    session: null,
+    user: null,
+    lastError: ''
+  };
+  const listeners = new Set();
+
+  function emit() {
+    listeners.forEach(fn => {
+      try { fn({ ...state }); } catch {}
+    });
+  }
+
+  function onChange(fn) {
+    listeners.add(fn);
+    return () => listeners.delete(fn);
+  }
+
+  function loadSdkScript() {
+    if (window.supabase && typeof window.supabase.createClient === 'function') {
+      return Promise.resolve(true);
+    }
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = SDK_URL;
+      s.async = true;
+      s.crossOrigin = 'anonymous';
+      s.onload = () => resolve(true);
+      s.onerror = () => reject(new Error('Не удалось загрузить @supabase/supabase-js'));
+      document.head.appendChild(s);
+    });
+  }
+
+  function init() {
+    if (typeof fetch !== 'function') return Promise.resolve(false);
+    return fetch(`public/supabase_config.json?t=${Date.now()}`, { cache: 'no-cache' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(async cfg => {
+        if (!cfg || !cfg.enabled || !cfg.url || !cfg.publishableKey) {
+          state.enabled = false;
+          state.ready = true;
+          emit();
+          return false;
+        }
+        if (String(cfg.publishableKey).startsWith('sb_secret_')) {
+          state.lastError = 'Заблокирован секретный ключ — используйте только публичный publishable/anon key!';
+          state.enabled = false;
+          state.ready = true;
+          emit();
+          return false;
+        }
+        state.config = cfg;
+        state.enabled = true;
+        await loadSdkScript();
+        state.client = window.supabase.createClient(cfg.url, cfg.publishableKey, {
+          auth: {
+            persistSession: true,
+            autoRefreshToken: true,
+            detectSessionInUrl: true
+          }
+        });
+        const { data } = await state.client.auth.getSession();
+        state.session = (data && data.session) || null;
+        state.user = state.session ? state.session.user : null;
+        state.client.auth.onAuthStateChange((_event, session) => {
+          state.session = session || null;
+          state.user = session ? session.user : null;
+          emit();
+        });
+        state.ready = true;
+        emit();
+        return true;
+      })
+      .catch(err => {
+        state.lastError = String((err && err.message) || err || 'Ошибка инициализации Supabase');
+        state.ready = true;
+        emit();
+        return false;
+      });
+  }
+
+  function isEnabled() { return state.enabled && !!state.client; }
+  function getUser() { return state.user; }
+  function getLastError() { return state.lastError; }
+
+  function getRedirectUrl() {
+    return (state.config && state.config.redirectTo) || (location.origin + location.pathname);
+  }
+
+  async function sendMagicLink(email, displayName) {
+    if (!isEnabled()) return { error: 'Облако Supabase не подключено' };
+    const { data, error } = await state.client.auth.signInWithOtp({
+      email: String(email || '').trim(),
+      options: {
+        emailRedirectTo: getRedirectUrl(),
+        data: displayName ? { display_name: String(displayName).trim() } : undefined
+      }
+    });
+    return { data, error: error ? error.message : '' };
+  }
+
+  async function signUpPassword(email, password, displayName) {
+    if (!isEnabled()) return { error: 'Облако Supabase не подключено' };
+    const { data, error } = await state.client.auth.signUp({
+      email: String(email || '').trim(),
+      password: String(password || ''),
+      options: {
+        emailRedirectTo: getRedirectUrl(),
+        data: displayName ? { display_name: String(displayName).trim() } : undefined
+      }
+    });
+    return { data, error: error ? error.message : '' };
+  }
+
+  async function signInPassword(email, password) {
+    if (!isEnabled()) return { error: 'Облако Supabase не подключено' };
+    const { data, error } = await state.client.auth.signInWithPassword({
+      email: String(email || '').trim(),
+      password: String(password || '')
+    });
+    return { data, error: error ? error.message : '' };
+  }
+
+  async function signOut() {
+    if (!isEnabled()) return { error: '' };
+    const { error } = await state.client.auth.signOut();
+    return { error: error ? error.message : '' };
+  }
+
+  async function loadProfile() {
+    if (!isEnabled() || !state.user) return null;
+    const { data, error } = await state.client
+      .from('profiles')
+      .select('display_name, city_id, onboarding_done, updated_at')
+      .eq('user_id', state.user.id)
+      .maybeSingle();
+    if (error) return null;
+    return data || null;
+  }
+
+  async function upsertProfile(patch) {
+    if (!isEnabled() || !state.user) return { error: '' };
+    const row = {
+      user_id: state.user.id,
+      display_name: String(patch.display_name || ''),
+      city_id: String(patch.city_id || 'vologda'),
+      onboarding_done: !!patch.onboarding_done,
+      updated_at: new Date().toISOString()
+    };
+    const { error } = await state.client.from('profiles').upsert(row, { onConflict: 'user_id' });
+    return { error: error ? error.message : '' };
+  }
+
+  async function loadBookings() {
+    if (!isEnabled() || !state.user) return [];
+    const { data, error } = await state.client
+      .from('bookings')
+      .select('id, city, customer_name, contact, note, style_id, summary_text, created_at')
+      .eq('user_id', state.user.id)
+      .order('created_at', { ascending: false })
+      .limit(20);
+    if (error || !Array.isArray(data)) return [];
+    return data;
+  }
+
+  async function saveBooking(bk) {
+    if (!isEnabled() || !state.user) return { error: '' };
+    const row = {
+      user_id: state.user.id,
+      city: String(bk.city || ''),
+      customer_name: String(bk.name || ''),
+      contact: String(bk.contact || ''),
+      note: String(bk.note || ''),
+      style_id: String(bk.styleId || ''),
+      cfg: bk.cfg || {},
+      summary_text: String(bk.text || '')
+    };
+    const { error } = await state.client.from('bookings').insert(row);
+    return { error: error ? error.message : '' };
+  }
+
+  async function clearMyData() {
+    if (!isEnabled() || !state.user) return { error: '' };
+    await state.client.from('bookings').delete().eq('user_id', state.user.id);
+    await state.client.from('profiles').delete().eq('user_id', state.user.id);
+    return { error: '' };
+  }
+
+  return {
+    init, onChange, isEnabled, getUser, getLastError,
+    sendMagicLink, signUpPassword, signInPassword, signOut,
+    loadProfile, upsertProfile, loadBookings, saveBooking, clearMyData
+  };
+})();

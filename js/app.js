@@ -1548,6 +1548,9 @@
     renderEstimate();
     renderBudgetBar();
     if ($('#kitModal') && !$('#kitModal').classList.contains('hidden')) renderKitModal();
+    if (window.FASAD_SUPABASE && window.FASAD_SUPABASE.getUser()) {
+      window.FASAD_SUPABASE.upsertProfile({ display_name: (window.FASAD_PROFILE && (window.FASAD_PROFILE.load() || {}).name) || '', city_id: c.id, onboarding_done: true });
+    }
     if (showToast) toast(`Выбран город: ${c.name} (коэф. ×${c.mult.toFixed(2)})`);
   }
 
@@ -1804,7 +1807,7 @@
       const arr = safeLoad('fasad_bookings_v1', []);
       const c = window.RF_CITIES ? window.RF_CITIES.getCity(state.region) : { name: 'Вологда' };
       const now = new Date().toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-      arr.push({
+      const bkEntry = {
         id: 'bk_' + Date.now(),
         date: now,
         city: c.name,
@@ -1814,10 +1817,17 @@
         styleId: state.styleId,
         cfg: clone(state.cfg),
         text: getCurrentKitText()
-      });
+      };
+      arr.push(bkEntry);
       safeSave('fasad_bookings_v1', arr.slice(-15));
+      if (window.FASAD_SUPABASE && window.FASAD_SUPABASE.getUser()) {
+        window.FASAD_SUPABASE.saveBooking(bkEntry).then(res => {
+          if (res && res.error) toast('Локально сохранено, но облако вернуло ошибку');
+          else if ($('#kitSavedNote')) $('#kitSavedNote').textContent = `✓ Сохранено в облаке Supabase (${now})`;
+        });
+      }
       if ($('#kitSavedNote')) $('#kitSavedNote').textContent = `✓ Заявка сохранена (${now})`;
-      toast(`Заявка для г. ${c.name} сохранена в браузере!`);
+      toast(`Заявка для г. ${c.name} сохранена!`);
     });
 
     Promise.all([
@@ -2404,9 +2414,14 @@
       $('#wzBudgetSub').textContent = state.budget.max > 0 ? `до ${Math.round(state.budget.max / 1000)} тыс ₽` : 'Без лимита';
     }
     const PF = window.FASAD_PROFILE;
+    const SB = window.FASAD_SUPABASE;
+    const sbUser = SB ? SB.getUser() : null;
     const prof = PF ? PF.load() : null;
-    if ($('#navAuthName')) $('#navAuthName').textContent = PF ? PF.shortLabel(prof) : 'Войти';
-    if ($('#btnWzProfileHint')) $('#btnWzProfileHint').textContent = prof ? `👤 ${PF.shortLabel(prof)}` : '👤 Войти / сохранить';
+    const navLbl = sbUser
+      ? ((sbUser.user_metadata && sbUser.user_metadata.display_name) || (sbUser.email || '').split('@')[0] || 'Профиль')
+      : (PF ? PF.shortLabel(prof) : 'Войти');
+    if ($('#navAuthName')) $('#navAuthName').textContent = navLbl.slice(0, 14);
+    if ($('#btnWzProfileHint')) $('#btnWzProfileHint').textContent = (sbUser || prof) ? `👤 ${navLbl.slice(0, 14)}` : '👤 Войти / сохранить';
   }
 
   function initWizardBar() {
@@ -2503,14 +2518,61 @@
   }
 
   let authMethod = 'phone';
+  let cloudAuthTab = 'magic';
   function openAuthModal() {
     const modal = $('#authModal');
     const PF = window.FASAD_PROFILE;
+    const SB = window.FASAD_SUPABASE;
     if (!modal || !PF) return;
+    const sbEnabled = !!(SB && SB.isEnabled());
+    const sbUser = sbEnabled ? SB.getUser() : null;
     const prof = PF.load();
     const outBox = $('#authSignedOutBox'), inBox = $('#authSignedInBox');
-    if (prof) {
+    const cloudBox = $('#authCloudBox'), banner = $('#authCloudBanner');
+    if (banner) {
+      if (SB && SB.getLastError()) {
+        banner.style.display = 'block';
+        banner.textContent = SB.getLastError();
+      } else if (sbEnabled) {
+        banner.style.display = 'block';
+        banner.textContent = '☁ Облако Supabase подключено: вход по email и сохранение заявок защищены RLS.';
+      } else {
+        banner.style.display = 'none';
+      }
+    }
+    if (sbUser) {
       outBox?.classList.add('hidden');
+      cloudBox?.classList.add('hidden');
+      inBox?.classList.remove('hidden');
+      const CT = window.RF_CITIES;
+      const city = CT ? CT.getCity(state.region).name : 'Вологда';
+      const bk = safeLoad('fasad_bookings_v1', []);
+      const dn = (sbUser.user_metadata && sbUser.user_metadata.display_name) || 'Пользователь';
+      if ($('#authProfileCard')) {
+        $('#authProfileCard').innerHTML = `
+          <div><strong>☁ Supabase аккаунт</strong></div>
+          <div><strong>Имя:</strong> ${esc(dn)}</div>
+          <div><strong>Email:</strong> ${esc(sbUser.email || '')}</div>
+          <div><strong>Город:</strong> ${esc(city)}</div>
+          <div><strong>Заявок (локально):</strong> ${bk.length}</div>`;
+        SB.loadBookings().then(rows => {
+          if (rows && $('#authProfileCard')) {
+            $('#authProfileCard').innerHTML = `
+              <div><strong>☁ Supabase аккаунт (синхронизировано)</strong></div>
+              <div><strong>Имя:</strong> ${esc(dn)}</div>
+              <div><strong>Email:</strong> ${esc(sbUser.email || '')}</div>
+              <div><strong>Город:</strong> ${esc(city)}</div>
+              <div><strong>Заявок в облаке:</strong> ${rows.length}</div>`;
+          }
+        });
+      }
+    } else if (sbEnabled) {
+      outBox?.classList.add('hidden');
+      inBox?.classList.add('hidden');
+      cloudBox?.classList.remove('hidden');
+    } else if (prof) {
+      outBox?.classList.add('hidden');
+      cloudBox?.classList.add('hidden');
       inBox?.classList.remove('hidden');
       const CT = window.RF_CITIES;
       const city = CT ? CT.getCity(state.region).name : 'Вологда';
@@ -2524,6 +2586,7 @@
           <div style="font-size:11px;color:var(--ink-muted);">Профиль хранится локально в этом браузере (без SMS/рассылок).</div>`;
       }
     } else {
+      cloudBox?.classList.add('hidden');
       outBox?.classList.remove('hidden');
       inBox?.classList.add('hidden');
     }
@@ -2533,6 +2596,7 @@
 
   function initAuthModal() {
     const PF = window.FASAD_PROFILE;
+    const SB = window.FASAD_SUPABASE;
     if (!PF) return;
     $('#btnNavAuth')?.addEventListener('click', openAuthModal);
     $$('[data-auth-close]').forEach(el => el.addEventListener('click', () => {
@@ -2545,6 +2609,55 @@
       $('#authPhoneInput')?.classList.toggle('hidden', authMethod !== 'phone');
       $('#authEmailInput')?.classList.toggle('hidden', authMethod !== 'email');
     }));
+    $$('[data-cauth-tab]').forEach(tab => tab.addEventListener('click', () => {
+      cloudAuthTab = tab.dataset.cauthTab;
+      $$('[data-cauth-tab]').forEach(t => t.classList.toggle('active', t === tab));
+      const isPass = cloudAuthTab === 'password';
+      $('#cAuthPassInput')?.classList.toggle('hidden', !isPass);
+      $('#cAuthBtnsMagic')?.classList.toggle('hidden', isPass);
+      $('#cAuthBtnsPass')?.classList.toggle('hidden', !isPass);
+      if ($('#cAuthStatus')) $('#cAuthStatus').textContent = '';
+    }));
+    $('#btnCloudMagic')?.addEventListener('click', async () => {
+      if (!SB || !SB.isEnabled()) return;
+      const email = ($('#cAuthEmailInput')?.value || '').trim();
+      const name = ($('#cAuthNameInput')?.value || '').trim();
+      if (!PF.isValidEmail(email)) { toast('Введите корректный email'); return; }
+      if ($('#cAuthStatus')) $('#cAuthStatus').textContent = 'Отправляем ссылку...';
+      const res = await SB.sendMagicLink(email, name);
+      if (res.error) {
+        if ($('#cAuthStatus')) $('#cAuthStatus').textContent = `Ошибка: ${res.error}`;
+      } else {
+        if ($('#cAuthStatus')) $('#cAuthStatus').textContent = '✓ Письмо со ссылкой для входа отправлено! Проверьте почту (и папку «Спам»).';
+        toast('Ссылка для входа отправлена на email');
+      }
+    });
+    $('#btnCloudSignIn')?.addEventListener('click', async () => {
+      if (!SB || !SB.isEnabled()) return;
+      const email = ($('#cAuthEmailInput')?.value || '').trim();
+      const pass = ($('#cAuthPassInput')?.value || '');
+      if (!PF.isValidEmail(email) || pass.length < 6) { toast('Введите email и пароль (от 6 символов)'); return; }
+      if ($('#cAuthStatus')) $('#cAuthStatus').textContent = 'Выполняем вход...';
+      const res = await SB.signInPassword(email, pass);
+      if (res.error) { if ($('#cAuthStatus')) $('#cAuthStatus').textContent = `Ошибка: ${res.error}`; }
+      else { toast('Вы вошли в аккаунт!'); syncWizardBar(); openAuthModal(); }
+    });
+    $('#btnCloudSignUp')?.addEventListener('click', async () => {
+      if (!SB || !SB.isEnabled()) return;
+      const email = ($('#cAuthEmailInput')?.value || '').trim();
+      const pass = ($('#cAuthPassInput')?.value || '');
+      const name = ($('#cAuthNameInput')?.value || '').trim();
+      if (!PF.isValidEmail(email) || pass.length < 6) { toast('Введите email и пароль (от 6 символов)'); return; }
+      if ($('#cAuthStatus')) $('#cAuthStatus').textContent = 'Регистрируем...';
+      const res = await SB.signUpPassword(email, pass, name);
+      if (res.error) { if ($('#cAuthStatus')) $('#cAuthStatus').textContent = `Ошибка: ${res.error}`; }
+      else {
+        if ($('#cAuthStatus')) $('#cAuthStatus').textContent = '✓ Аккаунт создан! Если включено подтверждение почты — перейдите по ссылке из письма.';
+        toast('Регистрация выполнена!');
+        syncWizardBar();
+        if (SB.getUser()) openAuthModal();
+      }
+    });
     $('#authPhoneInput')?.addEventListener('input', e => {
       e.target.value = PF.formatPhone(e.target.value);
     });
@@ -2564,11 +2677,12 @@
       openAuthModal();
       toast('Профиль сохранён в этом браузере!');
     });
-    $('#btnAuthLogout')?.addEventListener('click', () => {
+    $('#btnAuthLogout')?.addEventListener('click', async () => {
+      if (SB && SB.getUser()) await SB.signOut();
       PF.clear();
       syncWizardBar();
       openAuthModal();
-      toast('Вы вышли из локального профиля');
+      toast('Вы вышли из профиля');
     });
     $('#btnRestartGuide')?.addEventListener('click', () => {
       try { localStorage.removeItem('fasad_guide_hidden'); } catch {}
@@ -2577,6 +2691,18 @@
       document.body.style.overflow = '';
       toast('Подсказки первого запуска снова показаны');
     });
+    if (SB) {
+      SB.onChange(async st => {
+        syncWizardBar();
+        if (st.user) {
+          const profCloud = await SB.loadProfile();
+          if (profCloud && profCloud.city_id && profCloud.city_id !== state.region) {
+            setCity(profCloud.city_id, false);
+          }
+        }
+      });
+      SB.init().then(() => syncWizardBar());
+    }
     syncWizardBar();
   }
 
@@ -2618,11 +2744,14 @@
       $('#legalModal')?.classList.add('hidden');
       document.body.style.overflow = '';
     }));
-    $('#btnClearLocalData')?.addEventListener('click', () => {
+    $('#btnClearLocalData')?.addEventListener('click', async () => {
+      if (window.FASAD_SUPABASE && window.FASAD_SUPABASE.getUser()) {
+        try { await window.FASAD_SUPABASE.clearMyData(); await window.FASAD_SUPABASE.signOut(); } catch {}
+      }
       try {
         ['fasad_profile_v1', 'fasad_city_v1', 'fasad_bookings_v1', 'fasad_retailer_prefs_v1', 'fasad_mobile_simple_v1', 'fasad_guide_hidden', STORAGE_KEY, VARIANTS_KEY].forEach(k => localStorage.removeItem(k));
       } catch {}
-      toast('Локальные данные очищены. Перезагрузка...');
+      toast('Данные очищены. Перезагрузка...');
       setTimeout(() => location.reload(), 650);
     });
   }
