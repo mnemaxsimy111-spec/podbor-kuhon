@@ -17,7 +17,7 @@
   <link rel="shortcut icon" href="assets/favicon.ico" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="stylesheet" href="styles/main.css?v=20261230w" />
+  <link rel="stylesheet" href="styles/main.css?v=20261231a" />
 </head>
 <body>
 
@@ -48,6 +48,7 @@
     </nav>
     <div class="nav-right">
       <button id="btnNavCity" class="nav-city-btn" type="button" title="Выбрать город наличия">📍 <span id="navCityName">Вологда</span> ▾</button>
+      <button id="btnNavAuth" class="nav-auth-btn" type="button" title="Личный кабинет / сохранить профиль">👤 <span id="navAuthName">Войти</span></button>
       <span id="navProjectMeta" class="nav-meta">10.4 м² · Образец</span>
       <button id="btnNavAutoTour" class="pill-btn sm" type="button">▶ Авто-тур</button>
     </div>
@@ -158,6 +159,50 @@
         </div>
         <div id="tourDots" class="tour-dots" aria-label="Этапы 3D-сценария"></div>
         <a href="#catalog" class="tour-skip">К каталогу →</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================= GUIDED 5-STEP WIZARD ============================= -->
+  <section id="wizardBar" class="wizard-bar" aria-label="Пошаговый подбор ремонта и артикулов">
+    <div class="wizard-inner">
+      <div class="wizard-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:2px;"><span class="eyebrow-dot"></span>МАСТЕР ПОДБОРА · 5 ШАГОВ</div>
+          <h2>Подберите ремонт по шагам</h2>
+        </div>
+        <button id="btnWzProfileHint" class="chip-btn" type="button">👤 Войти / сохранить</button>
+      </div>
+      <div class="mobile-mode-banner" id="mobileSimpleBanner">
+        <span><strong>Упрощённый вид</strong> для телефона — только главное.</span>
+        <button id="btnToggleMobileSimple" class="chip-btn wish" type="button">Показать всё</button>
+      </div>
+      <div class="wizard-steps">
+        <button type="button" class="wz-step is-now" id="wzStepCity" data-wz="city">
+          <span class="wz-num">ШАГ 1</span>
+          <strong>Ваш город</strong>
+          <small id="wzCitySub">Магазины и радиус</small>
+        </button>
+        <button type="button" class="wz-step" data-wz="quiz">
+          <span class="wz-num">ШАГ 2</span>
+          <strong>Тест ремонта</strong>
+          <small>3 быстрых вопроса</small>
+        </button>
+        <button type="button" class="wz-step" data-wz="budget">
+          <span class="wz-num">ШАГ 3</span>
+          <strong>По деньгам</strong>
+          <small id="wzBudgetSub">Лимит бюджета</small>
+        </button>
+        <button type="button" class="wz-step" data-wz="studio">
+          <span class="wz-num">ШАГ 4</span>
+          <strong>Отделка в 3D</strong>
+          <small>Цвета и мебель</small>
+        </button>
+        <button type="button" class="wz-step" data-wz="skus">
+          <span class="wz-num">ШАГ 5</span>
+          <strong>Артикулы</strong>
+          <small>Наличие в магазинах</small>
+        </button>
       </div>
     </div>
   </section>
@@ -710,6 +755,24 @@
 
     <!-- LIVE SELECTED KIT & AVAILABILITY STRIP -->
     <div id="selectedKitBar" class="kit-bar" aria-label="Подобранный комплект и наличие в выбранном городе"></div>
+
+    <!-- VERIFIED SKU SHOWCASE (DIRECT PRODUCT ARTICLES!) -->
+    <div id="skuShowcase" class="sku-section" aria-label="Реальные артикулы товаров в магазинах">
+      <div class="section-head" style="margin-bottom:14px;">
+        <div>
+          <div class="eyebrow"><span class="eyebrow-dot"></span>Прямой переход на товар</div>
+          <h3 class="section-title" style="font-size:clamp(22px,3vw,30px);">Артикулы и наличие в магазинах</h3>
+        </div>
+        <p class="section-sub">
+          Проверенные артикулы из <strong>Лемана ПРО</strong>, <strong>Стройландии</strong> и <strong>Идеи для дома</strong> (<code>idd35.ru</code>). Нажмите на товар — откроется именно этот артикул в выбранном магазине.
+        </p>
+      </div>
+      <div class="sku-filters">
+        <div id="skuCatTabs" class="sku-tab-row"></div>
+        <div id="skuStorePills" class="sku-tab-row"></div>
+      </div>
+      <div id="skuGrid" class="sku-grid"></div>
+    </div>
   </section>
 
   <!-- ============================= ADVISOR: RECOMMENDATIONS & QUIZ ============================= -->
@@ -1007,6 +1070,26 @@
     </div>
   </section>
 
+  <div class="mobile-expand-bar" id="mobileExpandBar">
+    <button id="btnExpandMobileAll" class="pill-btn ghost sm" type="button">Показать все разделы (планировка, фото, FAQ) ▾</button>
+  </div>
+
+  <!-- ============================= ABOUT & LEGAL INFO ============================= -->
+  <section id="legalBar" class="legal-bar" aria-label="О сайте и политика конфиденциальности">
+    <div class="legal-inner">
+      <div class="legal-about">
+        <h4>О сайте «ФАСАД»</h4>
+        <p>Интерактивный 3D-планировщик квартиры, кухни и справочник реальных артикулов сетей <strong>Лемана ПРО</strong>, <strong>Стройландия</strong> и <strong>Идеи для дома</strong> (<code>idd35.ru</code>). Сайт не является интернет-магазином и публичной офертой — финальные цены, условия доставки и остатки проверяйте напрямую на сайтах продавцов.</p>
+      </div>
+      <div class="legal-links">
+        <button type="button" class="chip-btn" data-open-legal="about">О проекте</button>
+        <button type="button" class="chip-btn" data-open-legal="privacy">Политика конфиденциальности</button>
+        <button type="button" class="chip-btn" data-open-legal="terms">Условия использования</button>
+        <button type="button" class="chip-btn" id="btnLegalCity">📍 Сменить город</button>
+      </div>
+    </div>
+  </section>
+
   <footer class="footer">
     <span style="display:flex;align-items:center;gap:8px;"><img src="assets/icon-192.png" alt="" class="brand-avatar sm" /> ФАСАД · 3D-планировщик квартиры и кухонь</span>
     <span>Проект №01 (10.4 м²) · Полностью автономный WebGL + Canvas 2D</span>
@@ -1066,6 +1149,63 @@
     </div>
   </div>
 
+  <div id="authModal" class="kit-modal hidden" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="city-modal-backdrop" data-auth-close="1"></div>
+    <div class="kit-modal-card" style="max-width:480px;">
+      <div class="city-modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:4px;"><span class="eyebrow-dot"></span>ПРОФИЛЬ И СОХРАНЕНИЕ</div>
+          <h3 id="authModalTitle">Ваш профиль</h3>
+          <p>Сохраним выбранный город, результаты теста, бюджет, подсказки первого запуска и заявки.</p>
+        </div>
+        <button id="btnCloseAuthModal" class="city-close-btn" type="button" data-auth-close="1" aria-label="Закрыть">✕</button>
+      </div>
+      <div id="authSignedOutBox" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="auth-tabs" role="tablist">
+          <button type="button" class="auth-tab active" data-auth-tab="phone">📱 По телефону</button>
+          <button type="button" class="auth-tab" data-auth-tab="email">✉ По почте</button>
+        </div>
+        <input id="authNameInput" class="up-input" type="text" placeholder="Ваше имя (необязательно)" />
+        <input id="authPhoneInput" class="up-input" type="tel" inputmode="tel" placeholder="+7 (999) 123-45-67" />
+        <input id="authEmailInput" class="up-input hidden" type="email" inputmode="email" placeholder="name@example.com" />
+        <button id="btnAuthSubmit" class="pill-btn" type="button" style="width:100%;justify-content:center;">Сохранить профиль</button>
+        <div class="auth-note">
+          <strong>Важно:</strong> это локальный демо-профиль на статическом сайте GitHub Pages — <strong>SMS и письма не отправляются</strong>. Данные хранятся только в этом браузере. Для настоящей авторизации по SMS потребуется подключить сервер (например, Supabase / Firebase + SMS-шлюз).
+        </div>
+      </div>
+      <div id="authSignedInBox" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="auth-profile-card" id="authProfileCard"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="btnRestartGuide" class="pill-btn ghost sm" type="button">Показать подсказки заново</button>
+          <button id="btnAuthLogout" class="pill-btn sm" type="button">Выйти</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="legalModal" class="kit-modal hidden" role="dialog" aria-modal="true" aria-labelledby="legalModalTitle">
+    <div class="city-modal-backdrop" data-legal-close="1"></div>
+    <div class="kit-modal-card" style="max-width:600px;">
+      <div class="city-modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:4px;"><span class="eyebrow-dot"></span>ИНФОРМАЦИЯ О САЙТЕ</div>
+          <h3 id="legalModalTitle">О проекте «ФАСАД»</h3>
+        </div>
+        <button id="btnCloseLegalModal" class="city-close-btn" type="button" data-legal-close="1" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="auth-tabs" style="grid-template-columns:repeat(3,1fr);">
+        <button type="button" class="auth-tab active" data-legal-tab="about">О сайте</button>
+        <button type="button" class="auth-tab" data-legal-tab="privacy">Политика</button>
+        <button type="button" class="auth-tab" data-legal-tab="terms">Условия</button>
+      </div>
+      <div id="legalBody" class="legal-body"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px;">
+        <button id="btnClearLocalData" class="chip-btn" type="button">🗑 Очистить мои данные</button>
+        <button type="button" class="pill-btn sm" data-legal-close="1">Понятно</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <script src="js/vendor/three.min.js?v=20261230m"></script>
@@ -1074,13 +1214,15 @@
   <script src="js/vendor/gsap.min.js?v=20261230d"></script>
   <script src="js/vendor/ScrollTrigger.min.js?v=20261230d"></script>
   <script src="js/catalog.js?v=20261230d"></script>
-  <script src="js/cities.js?v=20261230w"></script>
-  <script src="js/retailers.js?v=20261230w"></script>
+  <script src="js/cities.js?v=20261231a"></script>
+  <script src="js/skuCatalog.js?v=20261231a"></script>
+  <script src="js/profile.js?v=20261231a"></script>
+  <script src="js/retailers.js?v=20261231a"></script>
   <script src="js/textures.js?v=20261230d"></script>
   <script src="js/scene3d.js?v=20261230d"></script>
   <script src="js/plan2d.js?v=20261230d"></script>
   <script src="js/heroThree.js?v=20261230s"></script>
   <script src="js/floorPlanner.js?v=20261230d"></script>
-  <script src="js/app.js?v=20261230w"></script>
+  <script src="js/app.js?v=20261231a"></script>
 </body>
 </html>

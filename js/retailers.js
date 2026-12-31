@@ -282,8 +282,9 @@ window.RETAILERS = (() => {
     }
   }
 
-  function makeStoreLinks(catKey, query, cityId, retailId) {
+  function makeStoreLinks(catKey, query, cityId, retailId, cfg, roomType) {
     const CT = window.RF_CITIES;
+    const SC = window.SKU_CATALOG;
     const list = retailId && retailId !== 'all' ? STORES.filter(s => s.id === retailId) : STORES;
     return list.map(st => {
       const cov = getCategoryCoverage(st.id, catKey);
@@ -291,17 +292,21 @@ window.RETAILERS = (() => {
       let statusKind = 'ok', statusText = '✓ в городе';
       if (cov === 'limited') {
         statusKind = 'limited';
-        statusText = av.hasStore ? 'под заказ / др.' : 'осн. отделка';
+        statusText = st.id === 'idd' ? (av.hasStore ? 'под заказ' : 'осн. отделка') : 'огр. выбор';
       } else if (!av.hasStore) {
         statusKind = 'remote';
         statusText = av.nearest[0] ? `~${av.nearest[0].distKm} км` : 'онлайн';
       }
+      const matched = (SC && cfg) ? SC.getBestSkuByStore(catKey, st.id, cfg, roomType) : null;
       return {
         storeId: st.id,
         name: st.name,
         short: st.short,
         color: st.color,
-        url: query ? st.searchUrl(query) : getCategoryUrl(st.id, catKey, ''),
+        url: matched ? matched.url : (query ? st.searchUrl(query) : getCategoryUrl(st.id, catKey, '')),
+        colorUrl: query ? st.searchUrl(query) : getCategoryUrl(st.id, catKey, ''),
+        sku: matched ? matched.sku : '',
+        skuTitle: matched ? matched.title : '',
         catUrl: getCategoryUrl(st.id, catKey, ''),
         coverage: cov,
         hasStore: av.hasStore,
@@ -452,7 +457,7 @@ window.RETAILERS = (() => {
       };
     }
     if (!spec) return null;
-    spec.links = makeStoreLinks(spec.key, spec.query, cityId, retailId);
+    spec.links = makeStoreLinks(spec.key, spec.query, cityId, retailId, cfg, roomType);
     return spec;
   }
 
@@ -527,7 +532,8 @@ window.RETAILERS = (() => {
     kit.forEach((it, idx) => {
       lines.push(`${idx + 1}. ${it.label}: ${it.title} (${it.detail}) — ≈ ${it.price.toLocaleString('ru-RU')} ₽`);
       it.links.forEach(lk => {
-        lines.push(`   • ${lk.name} [${lk.statusText}]: ${lk.url}`);
+        const skuTxt = lk.sku ? ` [Арт. ${lk.sku}]` : '';
+        lines.push(`   • ${lk.name}${skuTxt} [${lk.statusText}]: ${lk.url}`);
       });
     });
     return lines.join('\n');

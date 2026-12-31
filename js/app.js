@@ -1499,7 +1499,13 @@
     modal.classList.remove('hidden');
     document.body.style.overflow = 'hidden';
     const inp = $('#citySearchInput');
-    if (inp) { inp.value = ''; setTimeout(() => inp.focus(), 60); }
+    if (inp) {
+      inp.value = '';
+      // Avoid popping virtual keyboard over the city list on phones!
+      if (window.innerWidth > 780) setTimeout(() => inp.focus(), 60);
+    }
+    const listWrap = $('#cityList');
+    if (listWrap) listWrap.scrollTop = 0;
     const qEl = $('#cityQuickChips');
     if (qEl) {
       qEl.innerHTML = CT.QUICK_IDS.map(id => {
@@ -1537,6 +1543,8 @@
     renderCatalog();
     renderSelectedKitBar();
     renderInlineAvails();
+    renderSkuShowcase();
+    syncWizardBar();
     renderEstimate();
     renderBudgetBar();
     if ($('#kitModal') && !$('#kitModal').classList.contains('hidden')) renderKitModal();
@@ -1545,12 +1553,15 @@
 
   function formatIaChip(lk) {
     const cls = lk.statusKind === 'ok' ? '' : (lk.statusKind === 'limited' ? 'limited' : 'remote');
-    const title = lk.coverage === 'limited'
-      ? `${lk.name}: в осн. сантехника, свет и отделка — проверьте наличие по поиску`
-      : lk.hasStore
-        ? `Есть магазин ${lk.name}${lk.address ? ' (' + lk.address + ')' : ''} — открыть наличие`
-        : `Нет розницы ${lk.name} (ближайший: ${lk.nearest ? lk.nearest.name + ' ~' + lk.nearest.distKm + ' км' : 'онлайн'})`;
-    return `<a class="ia-chip ${cls}" href="${lk.url}" target="_blank" rel="noopener noreferrer" title="${esc(title)}"><i style="background:${lk.color}"></i>${esc(lk.short)} <small>${esc(lk.statusText)}</small> ↗</a>`;
+    const skuPart = lk.sku ? ` <span class="ia-sku-tag">${lk.storeId === 'idd' ? 'Код ' : 'Арт. '}${esc(lk.sku)}</span>` : '';
+    const title = lk.skuTitle
+      ? `${lk.name} · ${lk.skuTitle} (арт. ${lk.sku}) — открыть карточку товара`
+      : lk.coverage === 'limited'
+        ? `${lk.name}: в осн. сантехника, свет и отделка — проверьте наличие по поиску`
+        : lk.hasStore
+          ? `Есть магазин ${lk.name}${lk.address ? ' (' + lk.address + ')' : ''} — открыть наличие`
+          : `Нет розницы ${lk.name} (ближайший: ${lk.nearest ? lk.nearest.name + ' ~' + lk.nearest.distKm + ' км' : 'онлайн'})`;
+    return `<a class="ia-chip ${cls}" href="${lk.url}" target="_blank" rel="noopener noreferrer" title="${esc(title)}"><i style="background:${lk.color}"></i>${esc(lk.short)}${skuPart} <small>${esc(lk.statusText)}</small> ↗</a>`;
   }
 
   function renderInlineAvail(elId, catKey) {
@@ -1950,6 +1961,8 @@
     renderPhotosTab();
     renderInlineAvails();
     renderSelectedKitBar();
+    renderSkuShowcase();
+    syncWizardBar();
     renderEstimate();
     if ($('#kitModal') && !$('#kitModal').classList.contains('hidden')) renderKitModal();
     renderSelBar();
@@ -2144,6 +2157,11 @@
     initAptPlanner();
     initAdvisor();
     initRetailers();
+    initMobileSimple();
+    initWizardBar();
+    initSkuShowcase();
+    initAuthModal();
+    initLegalModal();
     renderModeGrid();
     renderTierGrid();
     renderRoomGrid();
@@ -2233,6 +2251,12 @@
     $('#btnUndo')?.addEventListener('click', undo);
     $('#btnRedo')?.addEventListener('click', redo);
     document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && $('#authModal') && !$('#authModal').classList.contains('hidden')) {
+        $('#authModal').classList.add('hidden'); document.body.style.overflow = ''; return;
+      }
+      if (e.key === 'Escape' && $('#legalModal') && !$('#legalModal').classList.contains('hidden')) {
+        $('#legalModal').classList.add('hidden'); document.body.style.overflow = ''; return;
+      }
       if (e.key === 'Escape' && $('#kitModal') && !$('#kitModal').classList.contains('hidden')) {
         closeKitModal();
         return;
@@ -2328,6 +2352,263 @@
     $('#btnCopyLink')?.addEventListener('click', copyLink);
     $('#btnSaveOBJ')?.addEventListener('click', () => { if (engine) { engine.exportOBJ(`fasad-${state.styleId}.obj`); toast('Экспортирован .OBJ'); } });
     $('#btnSavePNG')?.addEventListener('click', downloadPNG);
+  }
+
+  // -------------------- 10. v16: MOBILE-FIRST MODE, WIZARD, SKU SHOWCASE, AUTH & LEGAL --------------------
+  let skuCatFilter = 'matched';
+  let skuStoreFilter = 'all';
+
+  function initMobileSimple() {
+    const savedPref = safeLoad('fasad_mobile_simple_v1', null);
+    const apply = on => {
+      document.body.classList.toggle('mobile-simple', !!on);
+      const tBtn = $('#btnToggleMobileSimple');
+      if (tBtn) tBtn.textContent = on ? 'Показать всё' : 'Упростить';
+      if (window.ScrollTrigger) setTimeout(() => window.ScrollTrigger.refresh(), 120);
+    };
+    const isPhone = window.innerWidth <= 780;
+    apply(savedPref !== null ? savedPref : isPhone);
+    const toggle = () => {
+      const next = !document.body.classList.contains('mobile-simple');
+      safeSave('fasad_mobile_simple_v1', next);
+      apply(next);
+      toast(next ? 'Включён упрощённый вид для телефона' : 'Показаны все разделы сайта');
+    };
+    $('#btnToggleMobileSimple')?.addEventListener('click', toggle);
+    $('#btnExpandMobileAll')?.addEventListener('click', () => {
+      safeSave('fasad_mobile_simple_v1', false);
+      apply(false);
+      toast('Показаны все разделы (планировка, фото, FAQ)');
+    });
+  }
+
+  function syncWizardBar() {
+    const CT = window.RF_CITIES;
+    const c = CT ? CT.getCity(state.region) : { name: 'Вологда', id: 'vologda' };
+    if ($('#wzCitySub')) {
+      const cnt = CT ? (['lemana', 'stroylandiya', 'idd'].filter(s => CT.STORE_CITIES[s].has(c.id)).length) : 0;
+      $('#wzCitySub').textContent = cnt ? `${c.name} · ${cnt}/3 в городе` : `${c.name} · ближайшие`;
+    }
+    if ($('#wzStepCity')) {
+      $('#wzStepCity').classList.toggle('is-done', !!state.cityConfirmed);
+      $('#wzStepCity').classList.toggle('is-now', !state.cityConfirmed);
+    }
+    if ($('#wzBudgetSub')) {
+      $('#wzBudgetSub').textContent = state.budget.max > 0 ? `до ${Math.round(state.budget.max / 1000)} тыс ₽` : 'Без лимита';
+    }
+    const PF = window.FASAD_PROFILE;
+    const prof = PF ? PF.load() : null;
+    if ($('#navAuthName')) $('#navAuthName').textContent = PF ? PF.shortLabel(prof) : 'Войти';
+    if ($('#btnWzProfileHint')) $('#btnWzProfileHint').textContent = prof ? `👤 ${PF.shortLabel(prof)}` : '👤 Войти / сохранить';
+  }
+
+  function initWizardBar() {
+    $$('[data-wz]').forEach(btn => btn.addEventListener('click', () => {
+      const k = btn.dataset.wz;
+      if (k === 'city') { openCityModal(); return; }
+      const map = { quiz: '#advisor', budget: '#budgetBarCard', studio: '#studio', skus: '#skuShowcase' };
+      const target = document.querySelector(map[k]);
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }));
+    $('#btnWzProfileHint')?.addEventListener('click', openAuthModal);
+    $('#btnLegalCity')?.addEventListener('click', openCityModal);
+    syncWizardBar();
+  }
+
+  function renderSkuShowcase() {
+    const grid = $('#skuGrid');
+    const SC = window.SKU_CATALOG;
+    const CT = window.RF_CITIES;
+    const RT = window.RETAILERS;
+    if (!grid || !SC || !RT) return;
+
+    const catEl = $('#skuCatTabs');
+    if (catEl) {
+      const cats = [
+        { id: 'matched', lbl: '✨ Мой подбор' },
+        { id: 'kitchen', lbl: 'Кухни' },
+        { id: 'sofa', lbl: 'Диваны' },
+        { id: 'sink', lbl: 'Мойки' },
+        { id: 'bath_sink', lbl: 'Раковины' },
+        { id: 'lamp', lbl: 'Свет' }
+      ];
+      catEl.innerHTML = cats.map(c => `<button type="button" class="chip-btn ${skuCatFilter === c.id ? 'wish active' : ''}" data-scat="${c.id}">${c.lbl}</button>`).join('');
+      catEl.querySelectorAll('[data-scat]').forEach(b => b.addEventListener('click', () => { skuCatFilter = b.dataset.scat; renderSkuShowcase(); }));
+    }
+
+    const stEl = $('#skuStorePills');
+    if (stEl) {
+      const stores = [{ id: 'all', name: 'Все 3 сети', color: '#111113' }, ...RT.STORES];
+      stEl.innerHTML = stores.map(s => `<button type="button" class="rt-pill ${skuStoreFilter === s.id ? 'active' : ''}" data-sstore="${s.id}"><span class="rt-dot" style="background:${s.color}"></span>${esc(s.name)}</button>`).join('');
+      stEl.querySelectorAll('[data-sstore]').forEach(b => b.addEventListener('click', () => { skuStoreFilter = b.dataset.sstore; renderSkuShowcase(); }));
+    }
+
+    let list = skuCatFilter === 'matched'
+      ? SC.getMatchedSkus(state.cfg, state.roomType)
+      : SC.listAll().filter(i => i.cat === skuCatFilter);
+    if (skuStoreFilter !== 'all') list = list.filter(i => i.store === skuStoreFilter);
+
+    if (!list.length) {
+      grid.innerHTML = `<div style="grid-column:1/-1;padding:18px;border-radius:14px;border:1px dashed var(--line-strong);font-size:13px;color:var(--ink-muted);">Для выбранной сети в этой категории пока нет карточек (например, <strong>idd35.ru</strong> специализируется на мойках, раковинах, свете и отделке). Выберите «Все 3 сети» или Лемана ПРО / Стройландия.</div>`;
+      return;
+    }
+
+    const c = CT ? CT.getCity(state.region) : { name: 'Вологда', id: 'vologda' };
+    grid.innerHTML = list.map(it => {
+      const st = RT.getStore(it.store) || { name: it.store, color: '#111' };
+      const av = CT ? CT.getStoreAvailability(c.id, it.store) : { hasStore: true, address: '', nearest: [] };
+      const availText = av.hasStore
+        ? `✓ Есть магазин в г. ${c.name}${av.address ? ' · ' + av.address : ''}`
+        : `Нет розницы в г. ${c.name} · ближайший: ${av.nearest[0] ? av.nearest[0].name + ' (~' + av.nearest[0].distKm + ' км)' : 'онлайн'}`;
+      const codePrefix = it.store === 'idd' ? 'Код' : 'Арт.';
+      return `<article class="sku-card">
+        <div class="sku-top">
+          <span class="sku-store-badge"><i style="background:${st.color}"></i>${esc(st.name)}</span>
+          <button type="button" class="sku-code-btn" data-copy-sku="${esc(it.sku)}" title="Скопировать артикул">${codePrefix} ${esc(it.sku)} ⧉</button>
+        </div>
+        <div class="sku-title">${esc(it.title)}</div>
+        <div class="sku-spec">${esc(it.spec)}</div>
+        <div class="sku-avail-line ${av.hasStore ? '' : 'miss'}">${esc(availText)}</div>
+        <div class="sku-actions">
+          <a class="sku-go-btn" href="${it.url}" target="_blank" rel="noopener noreferrer">Открыть товар (${codePrefix} ${esc(it.sku)}) ↗</a>
+        </div>
+      </article>`;
+    }).join('');
+    grid.querySelectorAll('[data-copy-sku]').forEach(btn => btn.addEventListener('click', () => {
+      const sku = btn.dataset.copySku;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(sku).then(() => toast(`Артикул ${sku} скопирован!`)).catch(() => toast(`Артикул: ${sku}`));
+      } else toast(`Артикул: ${sku}`);
+    }));
+  }
+
+  function initSkuShowcase() {
+    renderSkuShowcase();
+  }
+
+  let authMethod = 'phone';
+  function openAuthModal() {
+    const modal = $('#authModal');
+    const PF = window.FASAD_PROFILE;
+    if (!modal || !PF) return;
+    const prof = PF.load();
+    const outBox = $('#authSignedOutBox'), inBox = $('#authSignedInBox');
+    if (prof) {
+      outBox?.classList.add('hidden');
+      inBox?.classList.remove('hidden');
+      const CT = window.RF_CITIES;
+      const city = CT ? CT.getCity(state.region).name : 'Вологда';
+      const bk = safeLoad('fasad_bookings_v1', []);
+      if ($('#authProfileCard')) {
+        $('#authProfileCard').innerHTML = `
+          <div><strong>Имя:</strong> ${esc(prof.name || 'Пользователь')}</div>
+          <div><strong>${prof.method === 'phone' ? 'Телефон' : 'Email'}:</strong> ${esc(prof.contact)}</div>
+          <div><strong>Город:</strong> ${esc(city)}</div>
+          <div><strong>Сохранённых заявок:</strong> ${bk.length}</div>
+          <div style="font-size:11px;color:var(--ink-muted);">Профиль хранится локально в этом браузере (без SMS/рассылок).</div>`;
+      }
+    } else {
+      outBox?.classList.remove('hidden');
+      inBox?.classList.add('hidden');
+    }
+    modal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function initAuthModal() {
+    const PF = window.FASAD_PROFILE;
+    if (!PF) return;
+    $('#btnNavAuth')?.addEventListener('click', openAuthModal);
+    $$('[data-auth-close]').forEach(el => el.addEventListener('click', () => {
+      $('#authModal')?.classList.add('hidden');
+      document.body.style.overflow = '';
+    }));
+    $$('[data-auth-tab]').forEach(tab => tab.addEventListener('click', () => {
+      authMethod = tab.dataset.authTab;
+      $$('[data-auth-tab]').forEach(t => t.classList.toggle('active', t === tab));
+      $('#authPhoneInput')?.classList.toggle('hidden', authMethod !== 'phone');
+      $('#authEmailInput')?.classList.toggle('hidden', authMethod !== 'email');
+    }));
+    $('#authPhoneInput')?.addEventListener('input', e => {
+      e.target.value = PF.formatPhone(e.target.value);
+    });
+    $('#btnAuthSubmit')?.addEventListener('click', () => {
+      const name = ($('#authNameInput')?.value || '').trim();
+      const contact = authMethod === 'phone'
+        ? ($('#authPhoneInput')?.value || '').trim()
+        : ($('#authEmailInput')?.value || '').trim();
+      if (authMethod === 'phone' && !PF.isValidPhone(contact)) {
+        toast('Введите полный номер телефона (+7 ...)'); return;
+      }
+      if (authMethod === 'email' && !PF.isValidEmail(contact)) {
+        toast('Введите корректный email'); return;
+      }
+      PF.save({ method: authMethod, contact, name, savedAt: new Date().toISOString() });
+      syncWizardBar();
+      openAuthModal();
+      toast('Профиль сохранён в этом браузере!');
+    });
+    $('#btnAuthLogout')?.addEventListener('click', () => {
+      PF.clear();
+      syncWizardBar();
+      openAuthModal();
+      toast('Вы вышли из локального профиля');
+    });
+    $('#btnRestartGuide')?.addEventListener('click', () => {
+      try { localStorage.removeItem('fasad_guide_hidden'); } catch {}
+      $('#guideBar')?.classList.remove('hidden');
+      $('#authModal')?.classList.add('hidden');
+      document.body.style.overflow = '';
+      toast('Подсказки первого запуска снова показаны');
+    });
+    syncWizardBar();
+  }
+
+  function renderLegalTab(kind) {
+    const body = $('#legalBody');
+    const title = $('#legalModalTitle');
+    if (!body) return;
+    $$('[data-legal-tab]').forEach(b => b.classList.toggle('active', b.dataset.legalTab === kind));
+    if (kind === 'privacy') {
+      if (title) title.textContent = 'Политика конфиденциальности';
+      body.innerHTML = `
+        <p><strong>1. Где хранятся данные:</strong> «ФАСАД» работает как статический сайт. Имя, номер телефона или email (в демо-профиле), выбранный город, результаты теста, бюджет, фото и заявки сохраняются <strong>только локально в вашем браузере</strong> (<code>localStorage</code>).</p>
+        <p><strong>2. Передача третьим лицам:</strong> сайт не отправляет SMS, не делает email-рассылок и не передаёт введённые данные на сторонние серверы.</p>
+        <p><strong>3. Удаление данных:</strong> вы в любой момент можете полностью очистить все сохранённые настройки и профиль кнопкой <strong>«Очистить мои данные»</strong> ниже.</p>
+        <p><strong>4. Переходы в магазины:</strong> при нажатии на артикулы открываются официальные сайты продавцов (<code>lemanapro.ru</code>, <code>stroylandiya.ru</code>, <code>idd35.ru</code>), где действуют их собственные политики обработки данных.</p>`;
+    } else if (kind === 'terms') {
+      if (title) title.textContent = 'Условия использования';
+      body.innerHTML = `
+        <p><strong>1. Не является офертой:</strong> вся информация, ориентиры бюджета и диапазоны цен носят справочный характер и не являются публичной офертой.</p>
+        <p><strong>2. Проверка артикулов и остатков:</strong> артикулы (SKU) собраны из открытой выдачи официальных каталогов. Точную цену, комплектацию, сроки доставки и фактический остаток в магазине обязательно проверяйте на странице товара у продавца.</p>
+        <p><strong>3. Авторские права на бренды:</strong> названия и товарные знаки «Лемана ПРО», «Стройландия», «Идеи для дома» и производителей товаров принадлежат их правообладателям.</p>`;
+    } else {
+      if (title) title.textContent = 'О проекте «ФАСАД»';
+      body.innerHTML = `
+        <p><strong>«ФАСАД»</strong> — интерактивный 3D-планировщик квартиры, кухни и подбора ремонта с базой <strong>168 городов РФ</strong> и прямыми ссылками на реальные артикулы.</p>
+        <p><strong>Порядок работы:</strong> 1) выберите город → 2) пройдите короткий тест → 3) задайте бюджет → 4) соберите отделку в 3D → 5) откройте нужный артикул и проверьте наличие в магазинах города или ближайшего радиуса.</p>
+        <p><strong>Ограничение статики:</strong> при необходимости подключения настоящей SMS-авторизации, серверного хранения заявок или API-выгрузок цен потребуется бэкенд-сервер.</p>`;
+    }
+  }
+
+  function initLegalModal() {
+    $$('[data-open-legal]').forEach(btn => btn.addEventListener('click', () => {
+      renderLegalTab(btn.dataset.openLegal);
+      $('#legalModal')?.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }));
+    $$('[data-legal-tab]').forEach(btn => btn.addEventListener('click', () => renderLegalTab(btn.dataset.legalTab)));
+    $$('[data-legal-close]').forEach(el => el.addEventListener('click', () => {
+      $('#legalModal')?.classList.add('hidden');
+      document.body.style.overflow = '';
+    }));
+    $('#btnClearLocalData')?.addEventListener('click', () => {
+      try {
+        ['fasad_profile_v1', 'fasad_city_v1', 'fasad_bookings_v1', 'fasad_retailer_prefs_v1', 'fasad_mobile_simple_v1', 'fasad_guide_hidden', STORAGE_KEY, VARIANTS_KEY].forEach(k => localStorage.removeItem(k));
+      } catch {}
+      toast('Локальные данные очищены. Перезагрузка...');
+      setTimeout(() => location.reload(), 650);
+    });
   }
 
   document.addEventListener('DOMContentLoaded', init);

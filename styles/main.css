@@ -5270,3 +5270,429 @@ button, input, select {
   .kit-book-grid { grid-template-columns: 1fr; }
   .kit-modal-card { padding: 16px; }
 }
+
+/* =========================== v16: MOBILE-FIRST BOTTOM-SHEET CITY, WIZARD, AUTH, SKU SHOWCASE & LEGAL =========================== */
+.nav-auth-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.nav.nav-glass.scrolled .nav-auth-btn {
+  border-color: var(--line-strong);
+  background: var(--bg-elev);
+  color: var(--ink);
+}
+.nav-auth-btn:hover { border-color: var(--red); }
+
+/* Guided 5-Step Wizard Strip */
+.wizard-bar {
+  padding: 18px clamp(14px, 3vw, 40px);
+  background: var(--bg-elev);
+  border-bottom: 1px solid var(--line);
+}
+.wizard-inner {
+  max-width: 1260px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.wizard-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.wizard-head h2 {
+  margin: 0;
+  font-size: clamp(18px, 2.2vw, 24px);
+  font-weight: 900;
+  letter-spacing: -0.025em;
+}
+.wizard-steps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.wz-step {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 11px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-soft);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.14s ease, background 0.15s ease;
+}
+.wz-step:hover { border-color: var(--ink); transform: translateY(-1px); }
+.wz-step.is-done { border-color: rgba(15, 159, 110, 0.45); background: rgba(15, 159, 110, 0.06); }
+.wz-step.is-now { border-color: var(--red); background: var(--red-soft); }
+.wz-num {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+}
+.wz-step.is-done .wz-num { color: #0b7a53; }
+.wz-step.is-now .wz-num { color: var(--red); }
+.wz-step strong { font-size: 12.5px; font-weight: 800; line-height: 1.2; }
+.wz-step small { font-size: 10.5px; color: var(--ink-muted); line-height: 1.25; }
+
+.mobile-mode-banner {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--bg-soft);
+  border: 1px solid var(--line-strong);
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+.mobile-mode-banner strong { color: var(--ink); }
+
+/* Mobile-Simplified Mode: hide secondary clutter unless user expands */
+body.mobile-simple #tierPick,
+body.mobile-simple #roomPicker,
+body.mobile-simple #apartmentPlanner,
+body.mobile-simple #compare,
+body.mobile-simple #upload,
+body.mobile-simple #steps,
+body.mobile-simple #faq,
+body.mobile-simple .rail-section,
+body.mobile-simple .open-strip,
+body.mobile-simple .guide-bar,
+body.mobile-simple .adv-only {
+  display: none !important;
+}
+.mobile-expand-bar {
+  display: none;
+  justify-content: center;
+  padding: 16px 14px 4px;
+}
+body.mobile-simple .mobile-expand-bar { display: flex; }
+
+/* SKU Showcase Cards */
+.sku-section {
+  padding-top: 28px;
+  padding-bottom: 34px;
+}
+.sku-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.sku-tab-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sku-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.sku-card {
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.sku-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.sku-store-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink);
+}
+.sku-store-badge i { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.sku-code-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-soft);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.sku-code-btn:hover { border-color: var(--ink); }
+.sku-title { font-size: 13.5px; font-weight: 800; line-height: 1.3; color: var(--ink); }
+.sku-spec { font-size: 11.5px; color: var(--ink-muted); line-height: 1.3; }
+.sku-avail-line {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: rgba(15, 159, 110, 0.08);
+  color: #0b7a53;
+}
+.sku-avail-line.miss { background: rgba(232, 108, 26, 0.08); color: #b54d0c; }
+.sku-actions {
+  margin-top: auto;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.sku-go-btn {
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-decoration: none;
+  text-align: center;
+}
+.sku-go-btn:hover { background: var(--red); }
+
+.ia-sku-tag {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  opacity: 0.78;
+}
+.ia-color-mini {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  text-decoration: underline;
+  margin-left: 2px;
+}
+
+/* Auth Modal */
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+}
+.auth-tab {
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.auth-tab.active {
+  background: var(--bg-elev);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+.auth-note {
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: rgba(232, 108, 26, 0.08);
+  border: 1px solid rgba(232, 108, 26, 0.25);
+  color: #8f3c08;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.auth-profile-card {
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+}
+
+/* About / Legal Bar */
+.legal-bar {
+  padding: 22px clamp(16px, 3vw, 40px);
+  border-top: 1px solid var(--line);
+  background: var(--bg-soft);
+}
+.legal-inner {
+  max-width: 1260px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 18px;
+  align-items: start;
+}
+.legal-about h4 { margin: 0 0 6px; font-size: 14px; font-weight: 900; }
+.legal-about p { margin: 0; font-size: 12px; line-height: 1.5; color: var(--ink-muted); }
+.legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.legal-body {
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ink-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 55vh;
+  overflow-y: auto;
+}
+.legal-body strong { color: var(--ink); }
+
+/* Mobile-First Responsive Overhaul (Bottom-Sheet City Picker + Clean Phone UX) */
+@media (max-width: 980px) {
+  .wizard-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sku-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .legal-inner { grid-template-columns: 1fr; }
+  .legal-links { justify-content: flex-start; }
+}
+
+@media (max-width: 780px) {
+  .mobile-mode-banner { display: flex; }
+  .nav-right { gap: 5px; }
+  .nav-meta { display: none; }
+  #btnNavAutoTour { display: none; }
+  .nav-auth-btn { padding: 5px 9px; font-size: 11px; }
+  .wizard-steps {
+    grid-template-columns: none;
+    display: flex;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .wz-step { min-width: 148px; flex-shrink: 0; }
+  .sku-grid { grid-template-columns: 1fr; }
+  .sku-tab-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .sku-tab-row > * { flex-shrink: 0; }
+
+  /* True Bottom-Sheet City Modal (fixes mobile keyboard squishing & clipping!) */
+  .city-modal {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .city-modal-card {
+    max-width: none;
+    width: 100%;
+    height: 92vh;
+    height: 92dvh;
+    max-height: 92dvh;
+    border-radius: 22px 22px 0 0;
+    padding: 14px 14px calc(14px + env(safe-area-inset-bottom));
+    gap: 9px;
+    overflow: hidden;
+  }
+  .city-modal-head h3 { font-size: 21px; }
+  .city-modal-head p { font-size: 11.5px; line-height: 1.3; }
+  .city-search {
+    font-size: 16px;
+    min-height: 46px;
+    padding: 10px 12px;
+    flex-shrink: 0;
+  }
+  .city-quick-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    flex-shrink: 0;
+    -webkit-overflow-scrolling: touch;
+  }
+  .city-quick-chips .chip-btn {
+    flex-shrink: 0;
+    padding: 6px 11px;
+    font-size: 12px;
+    min-height: 34px;
+  }
+  .city-list {
+    flex: 1 1 0;
+    min-height: 170px;
+    max-height: none;
+    grid-template-columns: 1fr;
+    -webkit-overflow-scrolling: touch;
+  }
+  .city-item {
+    min-height: 48px;
+    padding: 10px 12px;
+    font-size: 14px;
+  }
+  .city-item.active .ci-name::after {
+    content: ' ✓';
+    font-weight: 900;
+  }
+  .city-preview-box {
+    flex-shrink: 0;
+    padding: 8px 10px;
+    font-size: 11px;
+    max-height: 106px;
+    overflow-y: auto;
+  }
+  .city-modal-foot {
+    flex-shrink: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--line);
+  }
+  .city-legend { justify-content: center; font-size: 10px; }
+  #btnConfirmCity {
+    width: 100%;
+    min-height: 46px;
+    font-size: 14px;
+    justify-content: center;
+  }
+
+  /* Kit / Auth modals as clean bottom sheets on phone too */
+  .kit-modal { align-items: flex-end; padding: 0; }
+  .kit-modal-card {
+    max-width: none;
+    width: 100%;
+    max-height: 92dvh;
+    border-radius: 22px 22px 0 0;
+    padding: 14px 14px calc(14px + env(safe-area-inset-bottom));
+  }
+  .kit-modal-list { max-height: 42dvh; }
+  .up-input { font-size: 16px; }
+}
