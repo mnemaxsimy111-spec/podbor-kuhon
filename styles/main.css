@@ -5936,6 +5936,7 @@ body.mobile-simple.show-upload #upload { display: block !important; }
 @media (max-width: 780px) {
   .apt-canvas-wrap { height: 320px; }
   .apt3d-wrap { height: 300px; }
+  .apt3d-hint { font-size: 9.5px; padding: 3px 8px; left: 8px; bottom: 7px; max-width: calc(100% - 16px); }
   .apt-balcony-bar .budget-select { flex: 1 1 46%; min-height: 36px; }
   .apt-add-row .chip-btn { padding: 7px 10px; font-size: 11.5px; }
   .apt3d-head { padding: 12px 14px; }

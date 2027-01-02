@@ -142,7 +142,14 @@ window.APT_3D = (() => {
         for (let i = 0; i < p2; i++) {
           addBox(parent, stepX + 0.03, 0.08, r.l * 0.34, r.x + r.w * 0.54 + stepX * (i + 0.5), yBase + dh * (p1 + i + 0.5), r.y + r.l * 0.18, matStep);
         }
-        addBox(parent, 0.04, 0.92, r.l * 0.68, r.x + r.w * 0.54, yBase + FLOOR_H * 0.36, r.y + r.l * 0.64, matRail);
+        // Slender posts + angled top handrail bar (no solid wall slab!)
+        addBox(parent, 0.04, 0.85, 0.04, r.x + r.w * 0.54, yBase + 0.42, r.y + r.l * 0.94, matRail);
+        addBox(parent, 0.04, 0.85, 0.04, r.x + r.w * 0.54, yBase + dh * p1 + 0.35, r.y + r.l * 0.34, matRail);
+        const hLen = Math.hypot(r.l * 0.62, dh * p1);
+        const topRail = new T.Mesh(new T.BoxGeometry(0.045, 0.045, hLen), matRail);
+        topRail.position.set(r.x + r.w * 0.54, yBase + dh * p1 * 0.5 + 0.78, r.y + r.l * 0.64);
+        topRail.rotation.x = Math.atan2(dh * p1, r.l * 0.62);
+        parent.add(topRail);
       } else {
         const vertical = r.l >= r.w;
         for (let i = 0; i < steps; i++) {
