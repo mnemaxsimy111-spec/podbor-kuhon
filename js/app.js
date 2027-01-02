@@ -990,9 +990,9 @@
       aptPlan.setActiveFloor(Number(btn.dataset.editFloor)); syncAptControls(); renderAptSummary();
     }));
     $('#aptStairSelect')?.addEventListener('change', e => {
-      aptPlan.setStairStyle(e.target.value); ensureApt3D(true);
+      aptPlan.setStairStyle(e.target.value); renderHousePriceBreakdown(); ensureApt3D(true);
     });
-    // Balcony selectors (live sync to both 3D whole-house cutaway & 1-room balcony studio!)
+    // Balcony selectors (live sync to both 3D whole-house cutaway, itemized budget & 1-room balcony studio!)
     [
       ['balGlazeSel', 'balconyGlazing'],
       ['balWardSel',  'balconyWardrobe'],
@@ -1001,9 +1001,11 @@
     ].forEach(([elId, key]) => {
       $('#' + elId)?.addEventListener('change', e => {
         state.cfg[key] = e.target.value;
+        syncAptControls();
+        renderHousePriceBreakdown();
         ensureApt3D(true);
         if (state.roomType === 'balcony' && engine) syncAll(true);
-        toast('Параметры балкона обновлены!');
+        toast('Параметры балкона и смета обновлены!');
       });
     });
 
