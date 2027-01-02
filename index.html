@@ -17,7 +17,7 @@
   <link rel="shortcut icon" href="assets/favicon.ico" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="stylesheet" href="styles/main.css?v=20261231h" />
+  <link rel="stylesheet" href="styles/main.css?v=20270102a" />
 </head>
 <body>
 
@@ -183,20 +183,20 @@
           <strong>Ваш город</strong>
           <small id="wzCitySub">Магазины и радиус</small>
         </button>
-        <button type="button" class="wz-step" data-wz="quiz">
+        <button type="button" class="wz-step" data-wz="scratch">
           <span class="wz-num">ШАГ 2</span>
+          <strong>Проекция с нуля</strong>
+          <small>1 комн. / кв. / 2 эт.</small>
+        </button>
+        <button type="button" class="wz-step" data-wz="quiz">
+          <span class="wz-num">ШАГ 3</span>
           <strong>Тест ремонта</strong>
           <small>3 быстрых вопроса</small>
         </button>
         <button type="button" class="wz-step" data-wz="budget">
-          <span class="wz-num">ШАГ 3</span>
+          <span class="wz-num">ШАГ 4</span>
           <strong>По деньгам</strong>
           <small id="wzBudgetSub">Лимит бюджета</small>
-        </button>
-        <button type="button" class="wz-step" data-wz="studio">
-          <span class="wz-num">ШАГ 4</span>
-          <strong>Отделка в 3D</strong>
-          <small>Цвета и мебель</small>
         </button>
         <button type="button" class="wz-step" data-wz="skus">
           <span class="wz-num">ШАГ 5</span>
@@ -204,6 +204,41 @@
           <small>Наличие в магазинах</small>
         </button>
       </div>
+    </div>
+  </section>
+
+  <!-- ============================= SCRATCH PROJECTION & MODE CHOOSER ============================= -->
+  <section id="scratchProjection" class="section scratch-section" aria-label="Проекция с нуля: 1 комната, вся квартира или 2-этажный дом">
+    <div class="section-head" style="margin-bottom:16px;">
+      <div>
+        <div class="eyebrow"><span class="eyebrow-dot"></span>Проекция с нуля</div>
+        <h2 class="section-title">Что будем проектировать?</h2>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button id="btnOpenProjChoice" class="pill-btn sm" type="button">✦ Выбрать режим проекции</button>
+        <button id="btnOpenOnboard" class="chip-btn" type="button">📖 Инструкция</button>
+      </div>
+    </div>
+
+    <div class="proj-grid">
+      <button type="button" class="proj-card" data-proj-mode="room">
+        <div class="proj-icon">🚪</div>
+        <span class="proj-tag">ДЕТАЛЬНЫЙ 3D-ВИД</span>
+        <h3>1 комната (вкл. балкон)</h3>
+        <p>Кухня, гостиная, спальня, ванная, прихожая или <strong>балкон со шкафом и верёвками</strong>.</p>
+      </button>
+      <button type="button" class="proj-card" data-proj-mode="apartment">
+        <div class="proj-icon">🏢</div>
+        <span class="proj-tag">2D-ПЛАН + 3D-КВАРТИРА</span>
+        <h3>Вся квартира целиком</h3>
+        <p>Соберите все комнаты и балкон с нуля и крутите <strong>общую 3D-проекцию квартиры</strong>.</p>
+      </button>
+      <button type="button" class="proj-card is-accent" data-proj-mode="house2">
+        <div class="proj-icon">🏡</div>
+        <span class="proj-tag">2 ЭТАЖА + ЛЕСТНИЦЫ</span>
+        <h3>2-этажный дом</h3>
+        <p>Переключайте <strong>1 и 2 этаж</strong>, ставьте лестницу (прямая/Г/П) и балконы в живом 3D.</p>
+      </button>
     </div>
   </section>
 
@@ -252,15 +287,15 @@
     <div id="roomGrid" class="room-grid"></div>
   </section>
 
-  <!-- ============================= WHOLE-APARTMENT PLANNER ============================= -->
+  <!-- ============================= WHOLE-APARTMENT & 2-STORY HOUSE PLANNER ============================= -->
   <section id="apartmentPlanner" class="section">
     <div class="section-head" style="margin-bottom:18px;">
       <div>
-        <div class="eyebrow"><span class="eyebrow-dot"></span>Конструктор квартиры</div>
-        <h2 class="section-title">Своя планировка всей квартиры</h2>
+        <div class="eyebrow"><span class="eyebrow-dot"></span>Конструктор квартиры и 2-эт. дома</div>
+        <h2 class="section-title">Планировка, балконы и лестницы</h2>
       </div>
       <p class="section-sub">
-        Перетаскивайте комнаты и тяните за нижний правый угол, чтобы менять размеры. Кликните по любой комнате и нажмите <strong>«Открыть в 3D»</strong>.
+        Перетаскивайте комнаты и тяните за нижний правый угол. Включайте <strong>2 этажа</strong>, ставьте <strong>лестницы</strong> (синхронизируются между этажами) и <strong>балконы со шкафами и верёвками</strong>.
       </p>
     </div>
 
@@ -268,9 +303,24 @@
       <div class="apt-canvas-card">
         <div class="apt-toolbar">
           <div id="aptTemplates" class="apt-templates"></div>
+          <div class="apt-floor-row">
+            <div class="apt-floor-switch" role="group" aria-label="Этажность дома">
+              <button id="btnFloors1" class="chip-btn active" type="button">1 этаж</button>
+              <button id="btnFloors2" class="chip-btn" type="button">2 этажа</button>
+            </div>
+            <div id="aptFloorPickWrap" class="apt-floor-switch hidden" role="group" aria-label="Активный этаж">
+              <button class="chip-btn active" data-edit-floor="1" type="button">Ред. 1 эт.</button>
+              <button class="chip-btn" data-edit-floor="2" type="button">Ред. 2 эт.</button>
+            </div>
+            <select id="aptStairSelect" class="budget-select" title="Тип лестницы" style="font-size:11px;padding:5px 9px;">
+              <option value="straight">Лестница: прямая</option>
+              <option value="l_shape">Лестница: Г-образная</option>
+              <option value="u_shape">Лестница: П-образная</option>
+            </select>
+          </div>
         </div>
         <div class="apt-canvas-wrap">
-          <canvas id="aptPlanCanvas" aria-label="Интерактивный план всей квартиры"></canvas>
+          <canvas id="aptPlanCanvas" aria-label="Интерактивный план всей квартиры и дома"></canvas>
         </div>
         <div class="apt-add-row">
           <span class="jt-label">Добавить:</span>
@@ -279,13 +329,41 @@
           <button class="chip-btn" data-apt-add="bedroom" type="button">+ Спальня</button>
           <button class="chip-btn" data-apt-add="bathroom" type="button">+ Ванная</button>
           <button class="chip-btn" data-apt-add="hallway" type="button">+ Прихожая</button>
+          <button class="chip-btn wish active" data-apt-add="balcony" type="button">+ Балкон</button>
+          <button class="chip-btn" data-apt-add="stairs" type="button">+ Лестница</button>
           <button id="btnAptDel" class="chip-btn" type="button">🗑 Удалить</button>
+        </div>
+        <div class="apt-balcony-bar">
+          <span class="jt-label">Балкон:</span>
+          <select id="balGlazeSel" class="budget-select" title="Остекление балкона">
+            <option value="sliding">Раздвижное остекление</option>
+            <option value="panoramic">Панорамное в пол</option>
+            <option value="open">Открытый парапет</option>
+          </select>
+          <select id="balWardSel" class="budget-select" title="Шкаф на балконе">
+            <option value="tall_closed">Шкаф до потолка</option>
+            <option value="half_bench">Тумба + скамья</option>
+            <option value="rack">Стеллаж хранения</option>
+            <option value="none">Без шкафа</option>
+          </select>
+          <select id="balRopesSel" class="budget-select" title="Верёвки для белья">
+            <option value="liana_5">Сушилка «Лиана» (5 верёвок)</option>
+            <option value="wall_ropes">Натяжные верёвки вдоль</option>
+            <option value="folding">Напольная складная</option>
+            <option value="none">Без верёвок</option>
+          </select>
+          <select id="balSeatSel" class="budget-select" title="Зона отдыха">
+            <option value="lounge_set">Кресло + столик</option>
+            <option value="pouf">Пуф + плед</option>
+            <option value="none">Свободный пол</option>
+          </select>
         </div>
       </div>
 
       <div class="apt-summary">
-        <div class="cat-meta">ИТОГО ПО КВАРТИРЕ</div>
+        <div class="cat-meta">ИТОГО ПО ОБЪЕКТУ</div>
         <div id="aptAreaTotal" class="apt-stat">58.0 м²</div>
+        <div id="aptFloorsBadge" class="cat-meta">1 этаж · с балконом</div>
         <div id="aptBudgetTotal" class="apt-budget">≈ 0 ₽</div>
         <div id="aptBudgetNote" class="apt-note"></div>
 
@@ -293,8 +371,33 @@
           <div class="cat-meta">ВЫБРАННАЯ КОМНАТА</div>
           <h4 id="aptSelName">Кухня</h4>
           <div id="aptSelDims" class="cat-meta">2.85 × 3.65 м · 10.4 м²</div>
-          <button id="btnAptOpen3D" class="pill-btn sm" type="button" style="width:100%;margin-top:10px;">Открыть эту комнату в 3D →</button>
+          <button id="btnAptOpen3D" class="pill-btn sm" type="button" style="width:100%;margin-top:10px;">Открыть комнату в 3D →</button>
+          <button id="btnAptSavePrivate" class="pill-btn ghost sm" type="button" style="width:100%;margin-top:8px;">🔒 Сохранить в мой профиль</button>
+          <div id="aptPrivateNote" style="font-size:10.5px;color:var(--ink-muted);margin-top:6px;">Личная планировка видна только владельцу аккаунта.</div>
         </div>
+      </div>
+    </div>
+
+    <!-- WHOLE-APARTMENT & 2-STORY HOUSE 3D PROJECTION CARD -->
+    <div id="apt3dCard" class="apt3d-card">
+      <div class="apt3d-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:2px;"><span class="eyebrow-dot"></span>3D-ПРОЕКЦИЯ ВСЕЙ КВАРТИРЫ / ДОМА</div>
+          <h3 style="margin:0;font-size:18px;font-weight:900;">Объёмный разрез со всеми этажами, лестницей и балконом</h3>
+        </div>
+        <div class="apt3d-controls">
+          <button type="button" class="chip-btn active" data-a3d-view="all">Все этажи</button>
+          <button type="button" class="chip-btn" data-a3d-view="1">1 этаж</button>
+          <button type="button" class="chip-btn" data-a3d-view="2" id="btnA3dFloor2">2 этаж</button>
+          <button type="button" class="chip-btn active" id="btnA3dWalls">Стены</button>
+          <button type="button" class="chip-btn" id="btnA3dRoof">Крыша</button>
+          <button type="button" class="chip-btn" id="btnA3dReset">↺ Вид</button>
+        </div>
+      </div>
+      <div class="apt3d-wrap">
+        <canvas id="apt3dCanvas" aria-label="3D-проекция всей квартиры или 2-этажного дома"></canvas>
+        <div id="apt3dFallback" class="apt3d-fallback hidden">3D-проекция недоступна в этом браузере — пользуйтесь 2D-планом выше.</div>
+        <div class="apt3d-hint">Крутите 1 пальцем · приближайте 2 пальцами · нажмите на комнату</div>
       </div>
     </div>
   </section>
@@ -912,8 +1015,8 @@
 
         <label id="dropzone" class="dropzone">
           <input id="photoInput" type="file" accept="image/*" multiple />
-          <div class="dz-title">Нажмите или перетащите фото сюда</div>
-          <div class="dz-sub">JPG / PNG / WebP · можно сразу несколько ракурсов (авто-сжатие)</div>
+          <div class="dz-title">🔒 Нажмите или перетащите фото сюда (нужен вход)</div>
+          <div class="dz-sub">Личные фото и планировка видны только в вашем аккаунте · JPG / PNG / WebP</div>
         </label>
 
         <div id="uploadPhotoList" class="photo-list"></div>
@@ -1194,8 +1297,70 @@
       <div id="authSignedInBox" class="auth-stack hidden">
         <div class="auth-profile-card" id="authProfileCard"></div>
         <div class="auth-btn-row">
-          <button id="btnRestartGuide" class="pill-btn ghost sm" type="button">Показать подсказки заново</button>
+          <button id="btnRestartGuide" class="pill-btn ghost sm" type="button">Показать инструкцию</button>
           <button id="btnAuthLogout" class="pill-btn sm" type="button">Выйти</button>
+        </div>
+      </div>
+      <div id="authGateReason" class="auth-note hidden"></div>
+      <button id="btnAuthSkip" class="chip-btn hidden" type="button" style="align-self:center;margin-top:2px;">Пропустить пока →</button>
+    </div>
+  </div>
+
+  <!-- PROJECTION MODE CHOOSER MODAL -->
+  <div id="projChoiceModal" class="kit-modal hidden" role="dialog" aria-modal="true" aria-labelledby="projChoiceTitle">
+    <div class="city-modal-backdrop" data-proj-close="1"></div>
+    <div class="kit-modal-card" style="max-width:680px;">
+      <div class="city-modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:4px;"><span class="eyebrow-dot"></span>ПРОЕКЦИЯ С НУЛЯ</div>
+          <h3 id="projChoiceTitle">Выберите масштаб вашей проекции</h3>
+          <p>Можно начать с одной комнаты (включая балкон) или сразу собрать всю квартиру / 2-этажный дом с лестницей в 3D.</p>
+        </div>
+        <button class="city-close-btn" type="button" data-proj-close="1" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="proj-modal-grid">
+        <button type="button" class="proj-card" data-proj-mode="room">
+          <div class="proj-icon">🚪</div>
+          <h3>1 комната / балкон</h3>
+          <p>Детальный 3D-разбор: шкафы, техника, верёвки на балконе.</p>
+        </button>
+        <button type="button" class="proj-card" data-proj-mode="apartment">
+          <div class="proj-icon">🏢</div>
+          <h3>Вся квартира</h3>
+          <p>2D-план + объёмная 3D-проекция всех комнат и балкона.</p>
+        </button>
+        <button type="button" class="proj-card is-accent" data-proj-mode="house2">
+          <div class="proj-icon">🏡</div>
+          <h3>2-этажный дом</h3>
+          <p>Два этажа, лестница (прямая/Г/П), терраса и балконы в 3D.</p>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NEW USER ONBOARDING GUIDE MODAL (Skip or Defer!) -->
+  <div id="onboardModal" class="kit-modal hidden" role="dialog" aria-modal="true" aria-labelledby="onboardTitle">
+    <div class="city-modal-backdrop" data-ob-action="later"></div>
+    <div class="kit-modal-card" style="max-width:560px;">
+      <div class="city-modal-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:4px;"><span class="eyebrow-dot"></span>БЫСТРЫЙ СТАРТ · ШАГ 3 ИЗ 3</div>
+          <h3 id="onboardTitle">Как пользоваться «ФАСАД 3D»</h3>
+          <p>Короткая памятка на 20 секунд — её можно пропустить или открыть позже из профиля.</p>
+        </div>
+        <button class="city-close-btn" type="button" data-ob-action="later" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="ob-steps">
+        <div class="ob-step"><span>1</span><div><strong>Выберите проекцию с нуля</strong><small>1 комната (включая балкон со шкафом и верёвками), вся квартира или 2-этажный дом с лестницей.</small></div></div>
+        <div class="ob-step"><span>2</span><div><strong>Подстройте планировку</strong><small>На телефоне и ПК двигайте комнаты пальцем, переключайте «1 эт. / 2 эт.» и смотрите общий 3D-разрез.</small></div></div>
+        <div class="ob-step"><span>3</span><div><strong>Настройте отделку и бюджет</strong><small>Пройдите мини-тест или крутите 3D-студию — цвета, диваны, свет и смета обновляются сразу.</small></div></div>
+        <div class="ob-step"><span>4</span><div><strong>Личная приватность и магазины</strong><small>Ваши фото и планировки видны только вам после входа. Ссылки ведут прямо на товары в вашем городе.</small></div></div>
+      </div>
+      <div class="ob-actions">
+        <button type="button" class="pill-btn sm" data-ob-action="done">Понятно, начать →</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="chip-btn" data-ob-action="later">Отложить на потом</button>
+          <button type="button" class="chip-btn" data-ob-action="skip">Пропустить</button>
         </div>
       </div>
     </div>
@@ -1231,17 +1396,18 @@
   <script src="js/vendor/RGBELoader.js?v=20261230m"></script>
   <script src="js/vendor/gsap.min.js?v=20261230d"></script>
   <script src="js/vendor/ScrollTrigger.min.js?v=20261230d"></script>
-  <script src="js/catalog.js?v=20261230d"></script>
+  <script src="js/catalog.js?v=20270102a"></script>
   <script src="js/cities.js?v=20261231a"></script>
   <script src="js/skuCatalog.js?v=20261231k"></script>
   <script src="js/profile.js?v=20261231a"></script>
-  <script src="js/supabaseClient.js?v=20261231j"></script>
+  <script src="js/supabaseClient.js?v=20270102a"></script>
   <script src="js/retailers.js?v=20261231i"></script>
   <script src="js/textures.js?v=20261230d"></script>
-  <script src="js/scene3d.js?v=20261230d"></script>
+  <script src="js/scene3d.js?v=20270102a"></script>
   <script src="js/plan2d.js?v=20261230d"></script>
   <script src="js/heroThree.js?v=20261230s"></script>
-  <script src="js/floorPlanner.js?v=20261230d"></script>
-  <script src="js/app.js?v=20261231j"></script>
+  <script src="js/floorPlanner.js?v=20270102a"></script>
+  <script src="js/apt3d.js?v=20270102a"></script>
+  <script src="js/app.js?v=20270102a"></script>
 </body>
 </html>

@@ -43,11 +43,14 @@
   function clone(obj) { return JSON.parse(JSON.stringify(obj)); }
 
   const state = {
-    userProjects: safeLoad(STORAGE_KEY, []),
+    userProjects: [],
     savedVariants: safeLoad(VARIANTS_KEY, []),
     activeProjectId: 'kitchen-01',
     styleId: 'scandi_bw',
-    cfg: { ...CAT.STYLES[0], wallpaper: 'paint', useCustomFacade: false },
+    cfg: {
+      ...CAT.STYLES[0], wallpaper: 'paint', useCustomFacade: false,
+      balconyGlazing: 'sliding', balconyWardrobe: 'tall_closed', balconyRopes: 'liana_5', balconySeating: 'lounge_set'
+    },
     layout: CAT.cloneDefaultLayout(),
     roomOverride: null, // live W/L/H slider tweaks
     openState: { dw: 0, oven: 0, mw: 0, fridge_top: 0, fridge_bot: 0, upper: 0, mezz: 0, sink_cab: 0, drawers: 0, balcony_door: 0, entry_door: 0 },
@@ -86,6 +89,10 @@
   let plan = null;
   let ft = null;
   let aptPlan = null;
+  let apt3d = null;
+  let apt3dTried = false;
+  let flowStep = 'idle'; // 'idle' | 'auth' | 'city' | 'onboard' | 'done'
+  let pendingAuthAction = null;
   let beforeRendered = false;
 
   const $ = sel => document.querySelector(sel);
@@ -314,6 +321,191 @@
     }));
   }
 
+  function isSignedIn() {
+    const SB = window.FASAD_SUPABASE;
+    const PF = window.FASAD_PROFILE;
+    return !!((SB && SB.getUser()) || (PF && PF.load()));
+  }
+
+  function getAccountId() {
+    const SB = window.FASAD_SUPABASE;
+    const PF = window.FASAD_PROFILE;
+    const u = SB && SB.getUser();
+    if (u && u.id) return 'sb_' + u.id;
+    const p = PF && PF.load();
+    if (p && p.contact) return 'loc_' + String(p.contact).replace(/[^a-zA-Z0-9]/g, '').slice(-16);
+    return null;
+  }
+
+  function getPrivateStorageKey() {
+    const aid = getAccountId();
+    return aid ? `fasad_priv_${aid}_projects_v1` : null;
+  }
+
+  function savePrivateProjects() {
+    const key = getPrivateStorageKey();
+    if (key) safeSave(key, state.userProjects);
+  }
+
+  async function loadAccountProjects() {
+    const aid = getAccountId();
+    if (!aid) {
+      state.userProjects = [];
+      state.activeProjectId = 'kitchen-01';
+      renderCatalog();
+      return;
+    }
+    const localKey = getPrivateStorageKey();
+    let list = safeLoad(localKey, []);
+    if (!Array.isArray(list)) list = [];
+    const SB = window.FASAD_SUPABASE;
+    if (SB && SB.getUser() && SB.loadUserProjects) {
+      const res = await SB.loadUserProjects();
+      if (res && Array.isArray(res.rows) && res.rows.length) {
+        const byId = new Map(list.map(p => [p.id, p]));
+        res.rows.forEach(row => {
+          byId.set(row.id, {
+            id: row.id,
+            builtIn: false,
+            title: row.title || 'Мой проект',
+            kind: row.kind || 'apartment',
+            room: (row.notes && row.notes.room) || { W: 3.0, L: 3.8, H: 2.6 },
+            floorPlan: row.floor_plan && row.floor_plan.rooms ? row.floor_plan : null,
+            savedCfg: row.studio_cfg && Object.keys(row.studio_cfg).length ? row.studio_cfg : null,
+            balconyCfg: row.balcony_cfg || null,
+            keep: (row.notes && row.notes.keep) || [],
+            change: (row.notes && row.notes.change) || [],
+            wishes: (row.notes && row.notes.wishes) || [],
+            note: (row.notes && row.notes.note) || '',
+            photos: (row.notes && row.notes.photos) || []
+          });
+        });
+        list = Array.from(byId.values());
+        safeSave(localKey, list);
+      }
+    }
+    state.userProjects = list;
+    renderCatalog();
+  }
+
+  function requireAuthFor(reasonText, callback = null) {
+    if (isSignedIn()) {
+      if (callback) callback();
+      return true;
+    }
+    pendingAuthAction = callback || null;
+    const reasonEl = $('#authGateReason');
+    if (reasonEl) {
+      reasonEl.textContent = reasonText || '🔒 Войдите или зарегистрируйтесь, чтобы загружать фото и сохранять личную планировку — её увидите только вы.';
+      reasonEl.classList.remove('hidden');
+    }
+    $('#btnAuthSkip')?.classList.add('hidden');
+    openAuthModal();
+    return false;
+  }
+
+  function openOnboardModal(force = false) {
+    const modal = $('#onboardModal');
+    if (!modal) return;
+    if (!force) {
+      const st = safeLoad('fasad_onboard_v1', '');
+      if (st === 'done' || st === 'skip' || st === 'later') return;
+    }
+    modal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeOnboardModal(action = 'later') {
+    const modal = $('#onboardModal');
+    if (modal) modal.classList.add('hidden');
+    document.body.style.overflow = '';
+    if (action === 'done' || action === 'skip' || action === 'later') {
+      safeSave('fasad_onboard_v1', action);
+    }
+    flowStep = 'done';
+    if (action === 'later') toast('Инструкция отложена — кнопка «📖 Инструкция» всегда сверху');
+  }
+
+  function openProjChoiceModal() {
+    $('#projChoiceModal')?.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeProjChoiceModal() {
+    $('#projChoiceModal')?.classList.add('hidden');
+    document.body.style.overflow = '';
+  }
+
+  function activateProjectionMode(mode) {
+    closeProjChoiceModal();
+    if (mode === 'room') {
+      document.body.classList.remove('mobile-simple');
+      safeSave('fasad_mobile_simple_v1', false);
+      $('#roomPicker')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      toast('Выберите любую комнату — включая балкон со шкафом и верёвками!');
+      return;
+    }
+    document.body.classList.add('show-planner');
+    if (aptPlan) {
+      if (mode === 'house2') {
+        aptPlan.setTemplate('house2_110');
+        toast('Открыт 2-этажный дом с лестницей и балконами!');
+      } else {
+        aptPlan.setTemplate('scratch1');
+        toast('Открыта проекция квартиры с нуля — добавляйте комнаты и балкон!');
+      }
+      syncAptControls();
+      renderAptSummary();
+      ensureApt3D(true);
+    }
+    $('#apartmentPlanner')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function syncAptControls() {
+    if (!aptPlan) return;
+    const fl = aptPlan.getFloors();
+    const af = aptPlan.getActiveFloor();
+    $('#btnFloors1')?.classList.toggle('active', fl === 1);
+    $('#btnFloors2')?.classList.toggle('active', fl === 2);
+    $('#aptFloorPickWrap')?.classList.toggle('hidden', fl !== 2);
+    $$('[data-edit-floor]').forEach(b => b.classList.toggle('active', Number(b.dataset.editFloor) === af));
+    if ($('#aptStairSelect')) $('#aptStairSelect').value = aptPlan.getStairStyle();
+    if ($('#btnA3dFloor2')) $('#btnA3dFloor2').classList.toggle('hidden', fl !== 2);
+    if ($('#balGlazeSel')) $('#balGlazeSel').value = state.cfg.balconyGlazing || 'sliding';
+    if ($('#balWardSel')) $('#balWardSel').value = state.cfg.balconyWardrobe || 'tall_closed';
+    if ($('#balRopesSel')) $('#balRopesSel').value = state.cfg.balconyRopes || 'liana_5';
+    if ($('#balSeatSel')) $('#balSeatSel').value = state.cfg.balconySeating || 'lounge_set';
+    if ($('#aptFloorsBadge')) {
+      const cntBal = aptPlan.getRooms().filter(r => r.type === 'balcony').length;
+      const cntSt = aptPlan.getRooms().filter(r => r.type === 'stairs').length;
+      $('#aptFloorsBadge').textContent = `${fl === 2 ? '2 этажа' : '1 этаж'} · балконов: ${cntBal}${cntSt ? ' · лестница' : ''}`;
+    }
+    $$('[data-apt-tpl]').forEach(b => {
+      b.classList.remove('active', 'wish');
+    });
+  }
+
+  function ensureApt3D(forceUpdate = false) {
+    const cv = $('#apt3dCanvas');
+    if (!cv || !aptPlan) return;
+    if (!apt3d && !apt3dTried && window.APT_3D) {
+      apt3dTried = true;
+      apt3d = window.APT_3D.create(cv, {
+        onSelectRoom: info => {
+          if (!info) return;
+          toast(`Выбрано: ${info.roomName} (${Number(info.roomW).toFixed(1)}×${Number(info.roomL).toFixed(1)} м)`);
+        }
+      });
+      if (!apt3d) {
+        $('#apt3dFallback')?.classList.remove('hidden');
+        return;
+      }
+    }
+    if (apt3d && (forceUpdate || apt3d)) {
+      apt3d.resize();
+      apt3d.update(aptPlan.exportState(), state.cfg);
+    }
+  }
+
   function renderAptSummary() {
     if (!aptPlan) return;
     const area = aptPlan.totalArea();
@@ -325,14 +517,18 @@
     if ($('#aptBudgetNote')) $('#aptBudgetNote').textContent = `${modeObj.name} · уровень «${tierObj.name}» (от ${CAT.formatRub(Math.round(tierObj.rateM2 * modeObj.perM2Bonus))}/м²)`;
     const sel = aptPlan.getSelected();
     if (sel) {
-      if ($('#aptSelName')) $('#aptSelName').textContent = sel.name;
+      if ($('#aptSelName')) $('#aptSelName').textContent = sel.name + (aptPlan.getFloors() === 2 ? ` (${sel.floor || 1} эт.)` : '');
       if ($('#aptSelDims')) $('#aptSelDims').textContent = `${sel.w.toFixed(2)} × ${sel.l.toFixed(2)} м · ${(sel.w * sel.l).toFixed(1)} м²`;
-      if ($('#btnAptOpen3D')) $('#btnAptOpen3D').disabled = false;
+      if ($('#btnAptOpen3D')) {
+        $('#btnAptOpen3D').disabled = sel.type === 'stairs';
+        $('#btnAptOpen3D').textContent = sel.type === 'stairs' ? 'Лестница видна в 3D-доме ↓' : 'Открыть комнату в 3D →';
+      }
     } else {
       if ($('#aptSelName')) $('#aptSelName').textContent = 'Не выбрана';
       if ($('#aptSelDims')) $('#aptSelDims').textContent = 'Нажмите на любую комнату на плане';
       if ($('#btnAptOpen3D')) $('#btnAptOpen3D').disabled = true;
     }
+    if (apt3d) apt3d.update(aptPlan.exportState(), state.cfg);
   }
 
   function initFlythrough() {
@@ -490,7 +686,7 @@
       onAutoEnd: () => {
         if (playBtn) playBtn.textContent = '↺ Повторить';
         syncScrollToProgress();
-        maybePromptCity();
+        maybeStartPostHeroFlow();
       }
     });
 
@@ -592,7 +788,7 @@
       stageEl.classList.toggle('is-past', y > total + 40);
       ft.setActive(!past);
       if (nav) nav.classList.toggle('scrolled', y >= total + 60);
-      if (y > total + 40) maybePromptCity();
+      if (y > total + 40) maybeStartPostHeroFlow();
     };
 
     // GSAP ScrollTrigger scrub (with graceful native scroll fallback!)
@@ -634,7 +830,10 @@
     const cv = $('#aptPlanCanvas');
     if (!cv || !window.FLOOR_PLANNER) return;
     aptPlan = window.FLOOR_PLANNER.create(cv, {
-      onChange: () => renderAptSummary()
+      onChange: () => {
+        syncAptControls();
+        renderAptSummary();
+      }
     });
     const tpls = $('#aptTemplates');
     if (tpls && aptPlan) {
@@ -643,27 +842,145 @@
       ).join('');
       tpls.querySelectorAll('[data-apt-tpl]').forEach(btn => btn.addEventListener('click', () => {
         aptPlan.setTemplate(btn.dataset.aptTpl);
-        tpls.querySelectorAll('[data-apt-tpl]').forEach(b => b.classList.toggle('active', b === btn));
-        tpls.querySelectorAll('[data-apt-tpl]').forEach(b => b.classList.toggle('wish', b === btn));
+        tpls.querySelectorAll('[data-apt-tpl]').forEach(b => {
+          b.classList.toggle('active', b === btn);
+          b.classList.toggle('wish', b === btn);
+        });
+        syncAptControls();
         renderAptSummary();
+        ensureApt3D(true);
       }));
     }
     $$('[data-apt-add]').forEach(btn => btn.addEventListener('click', () => {
       if (!aptPlan) return;
       aptPlan.addRoom(btn.dataset.aptAdd);
+      syncAptControls();
       renderAptSummary();
+      ensureApt3D(true);
     }));
     $('#btnAptDel')?.addEventListener('click', () => {
       if (!aptPlan) return;
       aptPlan.removeSelected();
+      syncAptControls();
       renderAptSummary();
+      ensureApt3D(true);
     });
+    $('#btnFloors1')?.addEventListener('click', () => {
+      aptPlan.setFloorCount(1); syncAptControls(); renderAptSummary(); ensureApt3D(true);
+      toast('Режим: 1 этаж');
+    });
+    $('#btnFloors2')?.addEventListener('click', () => {
+      aptPlan.setFloorCount(2); syncAptControls(); renderAptSummary(); ensureApt3D(true);
+      toast('Режим: 2 этажа + лестница! Переключайте 1 и 2 этаж выше.');
+    });
+    $$('[data-edit-floor]').forEach(btn => btn.addEventListener('click', () => {
+      aptPlan.setActiveFloor(Number(btn.dataset.editFloor)); syncAptControls(); renderAptSummary();
+    }));
+    $('#aptStairSelect')?.addEventListener('change', e => {
+      aptPlan.setStairStyle(e.target.value); ensureApt3D(true);
+    });
+    // Balcony selectors (live sync to both 3D whole-house cutaway & 1-room balcony studio!)
+    [
+      ['balGlazeSel', 'balconyGlazing'],
+      ['balWardSel',  'balconyWardrobe'],
+      ['balRopesSel', 'balconyRopes'],
+      ['balSeatSel',  'balconySeating']
+    ].forEach(([elId, key]) => {
+      $('#' + elId)?.addEventListener('change', e => {
+        state.cfg[key] = e.target.value;
+        ensureApt3D(true);
+        if (state.roomType === 'balcony' && engine) syncAll(true);
+        toast('Параметры балкона обновлены!');
+      });
+    });
+
     $('#btnAptOpen3D')?.addEventListener('click', () => {
       if (!aptPlan) return;
       const sel = aptPlan.getSelected();
-      if (!sel) return;
-      switchRoomType(sel.type, { W: sel.w, L: sel.l, H: sel.type === 'kitchen' ? 2.58 : 2.70 }, true);
+      if (!sel || sel.type === 'stairs') return;
+      const dims = sel.type === 'balcony'
+        ? { W: Math.max(sel.w, sel.l), L: Math.max(1.4, Math.min(sel.w, sel.l)), H: 2.58 }
+        : { W: sel.w, L: sel.l, H: sel.type === 'kitchen' ? 2.58 : 2.70 };
+      switchRoomType(sel.type, dims, true);
     });
+
+    $('#btnAptSavePrivate')?.addEventListener('click', () => {
+      requireAuthFor('🔒 Войдите или зарегистрируйтесь, чтобы сохранить планировку дома/квартиры — её увидите только вы.', async () => {
+        const snap = aptPlan.exportState();
+        const title = (snap.floors === 2 ? 'Мой 2-эт. дом' : 'Моя квартира') + ` · ${aptPlan.totalArea().toFixed(0)} м²`;
+        const pid = 'plan_' + Date.now();
+        const proj = {
+          id: pid, builtIn: false, title,
+          kind: snap.floors === 2 ? 'house2' : 'apartment',
+          room: { W: 3.0, L: 3.8, H: 2.6 },
+          floorPlan: snap,
+          styleId: state.styleId,
+          savedCfg: clone(state.cfg),
+          balconyCfg: {
+            glazing: state.cfg.balconyGlazing,
+            wardrobe: state.cfg.balconyWardrobe,
+            ropes: state.cfg.balconyRopes,
+            seating: state.cfg.balconySeating
+          },
+          keep: [], change: [], wishes: [], note: 'Личная планировка', photos: []
+        };
+        state.userProjects.push(proj);
+        savePrivateProjects();
+        renderCatalog();
+        const SB = window.FASAD_SUPABASE;
+        if (SB && SB.getUser() && SB.saveUserProject) {
+          const r = await SB.saveUserProject({
+            id: pid, title, kind: proj.kind,
+            floor_plan: snap, studio_cfg: state.cfg, balcony_cfg: proj.balconyCfg,
+            notes: { room: proj.room, note: proj.note }
+          });
+          if (r && r.missingTable) {
+            if ($('#aptPrivateNote')) $('#aptPrivateNote').textContent = '✓ Сохранено в вашем локальном профиле. Чтобы включить облако Supabase — выполните supabase/schema_projects.sql.';
+          } else if (r && !r.error) {
+            if ($('#aptPrivateNote')) $('#aptPrivateNote').textContent = '✓ Сохранено приватно в облаке Supabase (RLS: только вы)!';
+          }
+        } else if ($('#aptPrivateNote')) {
+          $('#aptPrivateNote').textContent = '✓ Сохранено приватно в вашем профиле!';
+        }
+        toast('Личная планировка сохранена в профиле!');
+      });
+    });
+
+    // Whole-apartment 3D controls
+    $$('[data-a3d-view]').forEach(btn => btn.addEventListener('click', () => {
+      $$('[data-a3d-view]').forEach(b => b.classList.toggle('active', b === btn));
+      const v = btn.dataset.a3dView;
+      ensureApt3D(true);
+      if (apt3d) apt3d.setViewMode(v === 'all' ? 'all' : Number(v));
+    }));
+    $('#btnA3dWalls')?.addEventListener('click', e => {
+      const on = e.currentTarget.classList.toggle('active');
+      ensureApt3D(true);
+      if (apt3d) apt3d.setShowWalls(on);
+    });
+    $('#btnA3dRoof')?.addEventListener('click', e => {
+      const on = e.currentTarget.classList.toggle('active');
+      ensureApt3D(true);
+      if (apt3d) apt3d.setShowRoof(on);
+    });
+    $('#btnA3dReset')?.addEventListener('click', () => {
+      ensureApt3D(true);
+      if (apt3d) apt3d.resetCamera();
+    });
+
+    // Lazy init 3D viewer when visible on screen (saves GPU/WebGL on mobile boot!)
+    const card3d = $('#apt3dCard');
+    if (card3d && 'IntersectionObserver' in window) {
+      const io = new IntersectionObserver(entries => {
+        entries.forEach(en => {
+          if (en.isIntersecting) ensureApt3D(true);
+          if (apt3d) apt3d.setActive(en.isIntersecting);
+        });
+      }, { threshold: 0.05 });
+      io.observe(card3d);
+    }
+
+    syncAptControls();
     renderAptSummary();
   }
 
@@ -846,11 +1163,20 @@
         </article>`;
     }).join('');
     grid.innerHTML = cards + `
-      <a href="#upload" class="cat-card slot slot-btn">
+      <a href="#upload" class="cat-card slot slot-btn" id="catUploadLink">
         <div style="font-size:28px;font-weight:300;line-height:1;">+</div>
         <div style="font-weight:800;font-size:15px;">Загрузить свою кухню</div>
-        <span style="font-size:12px;">Прикрепите фото, размеры и пожелания</span>
+        <span style="font-size:12px;">🔒 Нужен вход · фото и личная планировка</span>
       </a>`;
+    $('#catUploadLink')?.addEventListener('click', e => {
+      document.body.classList.add('show-upload');
+      if (!isSignedIn()) {
+        e.preventDefault();
+        requireAuthFor('🔒 Войдите или зарегистрируйтесь, чтобы загрузить фото и сохранить личную планировку.', () => {
+          $('#upload')?.scrollIntoView({ behavior: 'smooth' });
+        });
+      }
+    });
     grid.querySelectorAll('[data-open-proj]').forEach(btn => btn.addEventListener('click', () => {
       selectProject(btn.dataset.openProj);
       $('#studio').scrollIntoView({ behavior: 'smooth' });
@@ -860,9 +1186,13 @@
       openKitModal();
     }));
     grid.querySelectorAll('[data-del-proj]').forEach(btn => btn.addEventListener('click', () => {
-      state.userProjects = state.userProjects.filter(p => p.id !== btn.dataset.delProj);
-      if (state.activeProjectId === btn.dataset.delProj) state.activeProjectId = 'kitchen-01';
-      safeSave(STORAGE_KEY, state.userProjects);
+      const delId = btn.dataset.delProj;
+      state.userProjects = state.userProjects.filter(p => p.id !== delId);
+      if (state.activeProjectId === delId) state.activeProjectId = 'kitchen-01';
+      savePrivateProjects();
+      if (window.FASAD_SUPABASE && window.FASAD_SUPABASE.getUser() && window.FASAD_SUPABASE.deleteUserProject) {
+        window.FASAD_SUPABASE.deleteUserProject(delId);
+      }
       renderCatalog(); syncAll(); toast('Проект удалён');
     }));
   }
@@ -871,7 +1201,20 @@
     const p = getAllProjects().find(x => x.id === id); if (!p) return;
     state.activeProjectId = id;
     state.roomOverride = null;
-    if (p.savedCfg) { state.cfg = { ...CAT.STYLES[0], ...p.savedCfg }; state.styleId = p.styleId || state.styleId; }
+    if (p.savedCfg) { state.cfg = { ...CAT.STYLES[0], ...state.cfg, ...p.savedCfg }; state.styleId = p.styleId || state.styleId; }
+    if (p.balconyCfg) {
+      if (p.balconyCfg.glazing) state.cfg.balconyGlazing = p.balconyCfg.glazing;
+      if (p.balconyCfg.wardrobe) state.cfg.balconyWardrobe = p.balconyCfg.wardrobe;
+      if (p.balconyCfg.ropes) state.cfg.balconyRopes = p.balconyCfg.ropes;
+      if (p.balconyCfg.seating) state.cfg.balconySeating = p.balconyCfg.seating;
+    }
+    if (p.floorPlan && aptPlan) {
+      aptPlan.setState(p.floorPlan);
+      document.body.classList.add('show-planner');
+      syncAptControls();
+      renderAptSummary();
+      ensureApt3D(true);
+    }
     if (p.savedLayout) state.layout = clone(p.savedLayout);
     else state.layout = CAT.cloneDefaultLayout();
     renderCatalog(); syncAll(); toast(`Открыт проект: ${p.title}`);
@@ -1001,7 +1344,7 @@
       p.styleId = state.styleId;
       p.savedCfg = clone(state.cfg);
       p.savedLayout = clone(state.layout);
-      safeSave(STORAGE_KEY, state.userProjects);
+      savePrivateProjects();
     }
   }
 
@@ -1392,13 +1735,61 @@
     }
   }
 
-  let cityPrompted = false;
+  let postHeroStarted = false;
   let pendingCityId = null;
 
-  function maybePromptCity() {
-    if (cityPrompted || state.cityConfirmed || !window.RF_CITIES) return;
-    cityPrompted = true;
-    setTimeout(() => openCityModal(), 280);
+  function maybeStartPostHeroFlow() {
+    if (postHeroStarted) return;
+    postHeroStarted = true;
+    const authPromptDone = !!safeLoad('fasad_auth_prompt_done_v1', false);
+    if (!isSignedIn() && !authPromptDone) {
+      flowStep = 'auth';
+      setTimeout(() => {
+        const r = $('#authGateReason');
+        if (r) {
+          r.textContent = 'Шаг 1 из 3 · Войдите или зарегистрируйтесь, чтобы ваши фото, 2-эт. дом и отделка были приватными. Можно пропустить пока.';
+          r.classList.remove('hidden');
+        }
+        $('#btnAuthSkip')?.classList.remove('hidden');
+        openAuthModal();
+      }, 280);
+      return;
+    }
+    if (!state.cityConfirmed && window.RF_CITIES) {
+      flowStep = 'city';
+      setTimeout(() => openCityModal(), 280);
+      return;
+    }
+    if (!safeLoad('fasad_onboard_v1', '')) {
+      flowStep = 'onboard';
+      setTimeout(() => openOnboardModal(false), 320);
+    }
+  }
+
+  function advancePostHeroFlow(from) {
+    if (from === 'auth') {
+      safeSave('fasad_auth_prompt_done_v1', true);
+      if (flowStep !== 'auth') return;
+      if (!state.cityConfirmed && window.RF_CITIES) {
+        flowStep = 'city';
+        setTimeout(() => openCityModal(), 200);
+        return;
+      }
+      if (!safeLoad('fasad_onboard_v1', '')) {
+        flowStep = 'onboard';
+        setTimeout(() => openOnboardModal(false), 240);
+        return;
+      }
+      flowStep = 'done';
+    } else if (from === 'city') {
+      if (flowStep !== 'city') return;
+      if (!safeLoad('fasad_onboard_v1', '')) {
+        flowStep = 'onboard';
+        setTimeout(() => openOnboardModal(false), 240);
+      } else {
+        flowStep = 'done';
+      }
+    }
   }
 
   function syncCityLabels() {
@@ -1528,6 +1919,7 @@
     if (!modal) return;
     modal.classList.add('hidden');
     document.body.style.overflow = '';
+    advancePostHeroFlow('city');
   }
 
   function setCity(cityId, showToast = false) {
@@ -1996,6 +2388,7 @@
       });
     }
     renderAdvisor();
+    if (apt3d && aptPlan) apt3d.update(aptPlan.exportState(), state.cfg);
     if (!isCustom || beforeRendered) refreshScanImages(false);
   }
 
@@ -2033,6 +2426,7 @@
   }
 
   async function handlePhotoFiles(files) {
+    if (!requireAuthFor('🔒 Чтобы загрузить личные фото, сначала войдите или зарегистрируйтесь — снимки увидите только вы.')) return;
     const arr = Array.from(files || []).filter(f => f.type.startsWith('image/')).slice(0, 10);
     if (!arr.length) return;
     for (const f of arr) {
@@ -2048,7 +2442,15 @@
     renderChipSelector('upWishChips', CAT.WISH_OPTIONS, state.draft.wishes, true);
     renderDraftPhotos();
     const inp = $('#photoInput'), dz = $('#dropzone');
-    if (inp) inp.addEventListener('change', e => { handlePhotoFiles(e.target.files); inp.value = ''; });
+    if (inp) {
+      inp.addEventListener('click', e => {
+        if (!isSignedIn()) {
+          e.preventDefault();
+          requireAuthFor('🔒 Для загрузки фото войдите или зарегистрируйтесь — ваши фото и планировку увидите только вы.');
+        }
+      });
+      inp.addEventListener('change', e => { handlePhotoFiles(e.target.files); inp.value = ''; });
+    }
     if (dz) {
       ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('drag'); }));
       ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('drag'); }));
@@ -2058,31 +2460,48 @@
       $('#upTitle').value = ''; $('#upNote').value = ''; state.draft.photos = []; renderDraftPhotos();
     });
     $('#btnCreateProject').addEventListener('click', () => {
-      const title = ($('#upTitle').value || '').trim() || `Моя кухня #${state.userProjects.length + 2}`;
-      const W = Math.max(2.2, Math.min(5.0, parseFloat($('#upW').value) || 3.0));
-      const L = Math.max(2.8, Math.min(5.5, parseFloat($('#upL').value) || 3.8));
-      const H = Math.max(2.3, Math.min(3.4, parseFloat($('#upH').value) || 2.6));
-      const stObj = CAT.STYLES.find(s => s.id === ($('#upStyle').value || 'scandi_bw')) || CAT.STYLES[0];
-      const newProj = {
-        id: 'user_' + Date.now(), builtIn: false, title, room: { W, L, H },
-        styleId: stObj.id, savedCfg: { ...stObj }, savedLayout: CAT.cloneDefaultLayout(),
-        keep: [...state.draft.keep], change: [...state.draft.change], wishes: [...state.draft.wishes],
-        note: ($('#upNote').value || '').trim(), photos: clone(state.draft.photos),
-        createdAt: new Date().toISOString().slice(0, 10)
-      };
-      state.userProjects.push(newProj); safeSave(STORAGE_KEY, state.userProjects);
-      selectProject(newProj.id); switchTab(newProj.photos.length ? 'photos' : 'cabinets');
-      $('#studio').scrollIntoView({ behavior: 'smooth' });
+      requireAuthFor('🔒 Войдите или зарегистрируйтесь, чтобы создать и сохранить личный проект с фото.', async () => {
+        const title = ($('#upTitle').value || '').trim() || `Моя кухня #${state.userProjects.length + 2}`;
+        const W = Math.max(2.2, Math.min(5.0, parseFloat($('#upW').value) || 3.0));
+        const L = Math.max(2.8, Math.min(5.5, parseFloat($('#upL').value) || 3.8));
+        const H = Math.max(2.3, Math.min(3.4, parseFloat($('#upH').value) || 2.6));
+        const stObj = CAT.STYLES.find(s => s.id === ($('#upStyle').value || 'scandi_bw')) || CAT.STYLES[0];
+        const newProj = {
+          id: 'user_' + Date.now(), builtIn: false, kind: 'room', title, room: { W, L, H },
+          styleId: stObj.id, savedCfg: { ...state.cfg, ...stObj }, savedLayout: CAT.cloneDefaultLayout(),
+          keep: [...state.draft.keep], change: [...state.draft.change], wishes: [...state.draft.wishes],
+          note: ($('#upNote').value || '').trim(), photos: clone(state.draft.photos),
+          createdAt: new Date().toISOString().slice(0, 10)
+        };
+        state.userProjects.push(newProj); savePrivateProjects();
+        const SB = window.FASAD_SUPABASE;
+        if (SB && SB.getUser() && SB.saveUserProject) {
+          SB.saveUserProject({
+            id: newProj.id, title: newProj.title, kind: 'room',
+            floor_plan: aptPlan ? aptPlan.exportState() : {},
+            studio_cfg: newProj.savedCfg,
+            balcony_cfg: { glazing: state.cfg.balconyGlazing, wardrobe: state.cfg.balconyWardrobe, ropes: state.cfg.balconyRopes, seating: state.cfg.balconySeating },
+            notes: { room: newProj.room, keep: newProj.keep, change: newProj.change, wishes: newProj.wishes, note: newProj.note }
+          });
+        }
+        selectProject(newProj.id); switchTab(newProj.photos.length ? 'photos' : 'cabinets');
+        $('#studio').scrollIntoView({ behavior: 'smooth' });
+      });
     });
     $('#importJsonInput').addEventListener('change', e => {
       const f = e.target.files[0]; if (!f) return;
+      if (!isSignedIn()) {
+        e.target.value = '';
+        requireAuthFor('🔒 Войдите, чтобы импортировать проект в ваш личный профиль.');
+        return;
+      }
       const rd = new FileReader();
       rd.onload = () => {
         try {
           const data = JSON.parse(rd.result);
           const proj = data.userProject || { id: 'imp_' + Date.now(), builtIn: false, title: data.project || 'Импорт', room: data.room || DEFAULT_PROJECT.room, styleId: data.style || 'scandi_bw', savedCfg: data.config || { ...CAT.STYLES[0] }, savedLayout: data.layout || CAT.cloneDefaultLayout(), keep: ['Большой холодильник', 'Обеденный стол', 'Телевизор'], photos: [] };
           proj.id = 'imp_' + Date.now(); proj.builtIn = false;
-          state.userProjects.push(proj); safeSave(STORAGE_KEY, state.userProjects);
+          state.userProjects.push(proj); savePrivateProjects();
           selectProject(proj.id); $('#studio').scrollIntoView({ behavior: 'smooth' });
           toast(`Импортирован проект «${proj.title}»`);
         } catch { toast('Ошибка чтения .JSON'); }
@@ -2268,8 +2687,15 @@
     $('#btnUndo')?.addEventListener('click', undo);
     $('#btnRedo')?.addEventListener('click', redo);
     document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && $('#projChoiceModal') && !$('#projChoiceModal').classList.contains('hidden')) {
+        closeProjChoiceModal(); return;
+      }
+      if (e.key === 'Escape' && $('#onboardModal') && !$('#onboardModal').classList.contains('hidden')) {
+        closeOnboardModal('later'); return;
+      }
       if (e.key === 'Escape' && $('#authModal') && !$('#authModal').classList.contains('hidden')) {
-        $('#authModal').classList.add('hidden'); document.body.style.overflow = ''; return;
+        $('#authModal').classList.add('hidden'); document.body.style.overflow = '';
+        advancePostHeroFlow('auth'); return;
       }
       if (e.key === 'Escape' && $('#legalModal') && !$('#legalModal').classList.contains('hidden')) {
         $('#legalModal').classList.add('hidden'); document.body.style.overflow = ''; return;
@@ -2331,17 +2757,25 @@
     $('#btnResetRoom')?.addEventListener('click', () => { state.roomOverride = null; state.layout = CAT.cloneDefaultLayout(); syncAll(); toast('Восстановлен образец 2.85 × 3.65 × 2.58 м'); });
     $('#btnBackToKitchen')?.addEventListener('click', () => switchRoomType('kitchen', null, false));
 
-    // Custom wallpaper & facade uploads
+    // Custom wallpaper & facade uploads (gated behind registration for privacy!)
+    $('#customWallFile')?.addEventListener('click', e => {
+      if (!isSignedIn()) { e.preventDefault(); requireAuthFor('🔒 Войдите, чтобы загружать свои фото обоев.'); }
+    });
     $('#customWallFile')?.addEventListener('change', async e => {
       const f = e.target.files[0]; if (!f) return;
+      if (!isSignedIn()) { e.target.value = ''; requireAuthFor('🔒 Войдите, чтобы загружать свои фото обоев.'); return; }
       const d = await compressImage(f, 512, 0.85);
       state.customWallImg = d; state.cfg.wallpaper = 'custom';
       if (engine) engine.setCustomTexture('custom_wall', d);
       syncAll(); toast('Ваши обои нанесены на 3D-стены!'); e.target.value = '';
     });
     $('#btnClearWall')?.addEventListener('click', () => { state.customWallImg = null; state.cfg.wallpaper = 'paint'; if (engine) engine.setCustomTexture('custom_wall', null); syncAll(); });
+    $('#customFacadeFile')?.addEventListener('click', e => {
+      if (!isSignedIn()) { e.preventDefault(); requireAuthFor('🔒 Войдите, чтобы загружать свои фото фасадов.'); }
+    });
     $('#customFacadeFile')?.addEventListener('change', async e => {
       const f = e.target.files[0]; if (!f) return;
+      if (!isSignedIn()) { e.target.value = ''; requireAuthFor('🔒 Войдите, чтобы загружать свои фото фасадов.'); return; }
       const d = await compressImage(f, 512, 0.85);
       state.customFacadeImg = d; state.cfg.useCustomFacade = true;
       if (engine) engine.setCustomTexture('custom_facade', d);
@@ -2435,9 +2869,23 @@
     $$('[data-wz]').forEach(btn => btn.addEventListener('click', () => {
       const k = btn.dataset.wz;
       if (k === 'city') { openCityModal(); return; }
+      if (k === 'scratch') { openProjChoiceModal(); return; }
       const map = { quiz: '#advisor', budget: '#budgetBarCard', studio: '#studio', skus: '#skuShowcase' };
       const target = document.querySelector(map[k]);
       if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }));
+    // Scratch Projection cards & modal + Onboarding guide modal
+    $$('[data-proj-mode]').forEach(btn => btn.addEventListener('click', () => {
+      activateProjectionMode(btn.dataset.projMode);
+    }));
+    $('#btnOpenProjChoice')?.addEventListener('click', openProjChoiceModal);
+    $$('[data-proj-close]').forEach(el => el.addEventListener('click', closeProjChoiceModal));
+    $('#btnOpenOnboard')?.addEventListener('click', () => openOnboardModal(true));
+    document.querySelectorAll('a[href="#upload"]').forEach(a => a.addEventListener('click', () => {
+      document.body.classList.add('show-upload');
+    }));
+    $$('[data-ob-action]').forEach(btn => btn.addEventListener('click', () => {
+      closeOnboardModal(btn.dataset.obAction);
     }));
     $('#btnWzProfileHint')?.addEventListener('click', openAuthModal);
     $('#btnLegalCity')?.addEventListener('click', openCityModal);
@@ -2623,11 +3071,21 @@
     const PF = window.FASAD_PROFILE;
     const SB = window.FASAD_SUPABASE;
     if (!PF) return;
-    $('#btnNavAuth')?.addEventListener('click', openAuthModal);
+    $('#btnNavAuth')?.addEventListener('click', () => {
+      $('#authGateReason')?.classList.add('hidden');
+      $('#btnAuthSkip')?.classList.add('hidden');
+      openAuthModal();
+    });
     $$('[data-auth-close]').forEach(el => el.addEventListener('click', () => {
       $('#authModal')?.classList.add('hidden');
       document.body.style.overflow = '';
+      advancePostHeroFlow('auth');
     }));
+    $('#btnAuthSkip')?.addEventListener('click', () => {
+      $('#authModal')?.classList.add('hidden');
+      document.body.style.overflow = '';
+      advancePostHeroFlow('auth');
+    });
     $$('[data-auth-tab]').forEach(tab => tab.addEventListener('click', () => {
       authMethod = tab.dataset.authTab;
       $$('[data-auth-tab]').forEach(t => t.classList.toggle('active', t === tab));
@@ -2667,7 +3125,16 @@
       if ($('#cAuthStatus')) $('#cAuthStatus').textContent = 'Выполняем вход...';
       const res = await SB.signInPassword(email, pass);
       if (res.error) { if ($('#cAuthStatus')) $('#cAuthStatus').textContent = `Ошибка: ${res.error}`; }
-      else { toast('Вы вошли в аккаунт!'); syncWizardBar(); openAuthModal(); }
+      else {
+        toast('Вы вошли в аккаунт!');
+        $('#authGateReason')?.classList.add('hidden');
+        $('#btnAuthSkip')?.classList.add('hidden');
+        await loadAccountProjects();
+        syncWizardBar();
+        if (pendingAuthAction) { const fn = pendingAuthAction; pendingAuthAction = null; $('#authModal')?.classList.add('hidden'); document.body.style.overflow = ''; fn(); }
+        else if (flowStep === 'auth') { $('#authModal')?.classList.add('hidden'); document.body.style.overflow = ''; advancePostHeroFlow('auth'); }
+        else openAuthModal();
+      }
     });
     $('#btnCloudSignUp')?.addEventListener('click', async () => {
       if (!SB || !SB.isEnabled()) return;
@@ -2700,35 +3167,49 @@
         toast('Введите корректный email'); return;
       }
       PF.save({ method: authMethod, contact, name, savedAt: new Date().toISOString() });
+      loadAccountProjects();
       syncWizardBar();
-      openAuthModal();
+      $('#authGateReason')?.classList.add('hidden');
+      $('#btnAuthSkip')?.classList.add('hidden');
+      if (pendingAuthAction) { const fn = pendingAuthAction; pendingAuthAction = null; $('#authModal')?.classList.add('hidden'); document.body.style.overflow = ''; fn(); }
+      else if (flowStep === 'auth') { $('#authModal')?.classList.add('hidden'); document.body.style.overflow = ''; advancePostHeroFlow('auth'); }
+      else openAuthModal();
       toast('Профиль сохранён в этом браузере!');
     });
     $('#btnAuthLogout')?.addEventListener('click', async () => {
       if (SB && SB.getUser()) await SB.signOut();
       PF.clear();
+      await loadAccountProjects();
       syncWizardBar();
       openAuthModal();
-      toast('Вы вышли из профиля');
+      toast('Вы вышли — личные планировки и фото скрыты');
     });
     $('#btnRestartGuide')?.addEventListener('click', () => {
-      try { localStorage.removeItem('fasad_guide_hidden'); } catch {}
+      try { localStorage.removeItem('fasad_guide_hidden'); localStorage.removeItem('fasad_onboard_v1'); } catch {}
       $('#guideBar')?.classList.remove('hidden');
       $('#authModal')?.classList.add('hidden');
       document.body.style.overflow = '';
-      toast('Подсказки первого запуска снова показаны');
+      openOnboardModal(true);
     });
     if (SB) {
       SB.onChange(async st => {
         syncWizardBar();
+        await loadAccountProjects();
         if (st.user) {
           const profCloud = await SB.loadProfile();
           if (profCloud && profCloud.city_id && profCloud.city_id !== state.region) {
             setCity(profCloud.city_id, false);
           }
+          if (flowStep === 'auth') {
+            $('#authModal')?.classList.add('hidden');
+            document.body.style.overflow = '';
+            advancePostHeroFlow('auth');
+          }
         }
       });
-      SB.init().then(() => syncWizardBar());
+      SB.init().then(async () => { await loadAccountProjects(); syncWizardBar(); });
+    } else {
+      loadAccountProjects();
     }
     syncWizardBar();
   }
@@ -2742,9 +3223,9 @@
       if (title) title.textContent = 'Политика конфиденциальности';
       const cloudOn = !!(window.FASAD_SUPABASE && window.FASAD_SUPABASE.isEnabled());
       body.innerHTML = `
-        <p><strong>1. Где хранятся данные:</strong> ${cloudOn
-          ? 'при входе через <strong>Supabase Auth</strong> ваш email, имя, выбранный город и сохранённые заявки хранятся в облачной базе Postgres проекта <code>fasad-app</code> (защита строгим <strong>RLS</strong> — доступ есть только у владельца аккаунта). Без входа настройки остаются только локально в вашем браузере.'
-          : '«ФАСАД» сохраняет имя, город, результаты теста, бюджет, фото и заявки <strong>только локально в вашем браузере</strong> (<code>localStorage</code>).'}</p>
+        <p><strong>1. Приватность планировок и фото:</strong> ${cloudOn
+          ? 'загрузка личных фото и сохранение планировок квартир/2-этажных домов доступны только после входа. Данные изолированы по аккаунту: локально (<code>fasad_priv_u_...</code>) и в облаке Supabase (таблицы <code>profiles</code>, <code>bookings</code>, <code>user_projects</code> с жёстким <strong>RLS</strong> — доступ только владельцу). Без входа отображается только общий Образец №01.'
+          : 'личные фото и планировки изолированы в профиле пользователя (<code>localStorage</code>).'}</p>
         <p><strong>2. Рассылки и третьи лица:</strong> сайт не делает рекламных рассылок и не передаёт данные третьим лицам. Письма отправляются исключительно при вашем запросе на вход / регистрацию по email.</p>
         <p><strong>3. Удаление данных:</strong> вы в любой момент можете полностью удалить свои сохранённые заявки, профиль и локальные настройки кнопкой <strong>«Очистить мои данные»</strong> ниже.</p>
         <p><strong>4. Переходы в магазины:</strong> при нажатии на артикулы открываются официальные сайты продавцов (<code>lemanapro.ru</code>, <code>stroylandiya.ru</code>, <code>idd35.ru</code>), где действуют их собственные политики обработки данных.</p>`;
@@ -2779,7 +3260,7 @@
         try { await window.FASAD_SUPABASE.clearMyData(); await window.FASAD_SUPABASE.signOut(); } catch {}
       }
       try {
-        ['fasad_profile_v1', 'fasad_city_v1', 'fasad_bookings_v1', 'fasad_retailer_prefs_v1', 'fasad_mobile_simple_v1', 'fasad_guide_hidden', STORAGE_KEY, VARIANTS_KEY].forEach(k => localStorage.removeItem(k));
+        ['fasad_profile_v1', 'fasad_city_v1', 'fasad_bookings_v1', 'fasad_retailer_prefs_v1', 'fasad_mobile_simple_v1', 'fasad_guide_hidden', 'fasad_onboard_v1', 'fasad_auth_prompt_done_v1', STORAGE_KEY, VARIANTS_KEY].forEach(k => localStorage.removeItem(k));
       } catch {}
       toast('Данные очищены. Перезагрузка...');
       setTimeout(() => location.reload(), 650);

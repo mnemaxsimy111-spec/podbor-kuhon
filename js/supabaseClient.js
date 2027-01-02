@@ -200,8 +200,53 @@ window.FASAD_SUPABASE = (() => {
     return { error: error ? error.message : '' };
   }
 
+  async function loadUserProjects() {
+    if (!isEnabled() || !state.user) return { rows: [], missingTable: false };
+    const { data, error } = await state.client
+      .from('user_projects')
+      .select('id, title, kind, floor_plan, studio_cfg, balcony_cfg, notes, updated_at')
+      .eq('user_id', state.user.id)
+      .order('updated_at', { ascending: false })
+      .limit(20);
+    if (error) {
+      const msg = String(error.message || '');
+      const missing = error.code === '42P01' || msg.includes('user_projects') || msg.includes('schema cache');
+      return { rows: [], missingTable: missing, error: msg };
+    }
+    return { rows: Array.isArray(data) ? data : [], missingTable: false };
+  }
+
+  async function saveUserProject(proj) {
+    if (!isEnabled() || !state.user) return { error: 'Нужен вход в аккаунт' };
+    const row = {
+      id: String(proj.id || ('p_' + Date.now())),
+      user_id: state.user.id,
+      title: String(proj.title || 'Мой проект'),
+      kind: ['room', 'apartment', 'house2'].includes(proj.kind) ? proj.kind : 'apartment',
+      floor_plan: proj.floor_plan || {},
+      studio_cfg: proj.studio_cfg || {},
+      balcony_cfg: proj.balcony_cfg || {},
+      notes: proj.notes || {},
+      updated_at: new Date().toISOString()
+    };
+    const { error } = await state.client.from('user_projects').upsert(row, { onConflict: 'user_id,id' });
+    if (error) {
+      const msg = String(error.message || '');
+      const missing = error.code === '42P01' || msg.includes('user_projects') || msg.includes('schema cache');
+      return { error: msg, missingTable: missing };
+    }
+    return { error: '', missingTable: false };
+  }
+
+  async function deleteUserProject(id) {
+    if (!isEnabled() || !state.user) return { error: '' };
+    const { error } = await state.client.from('user_projects').delete().eq('user_id', state.user.id).eq('id', String(id));
+    return { error: error ? error.message : '' };
+  }
+
   async function clearMyData() {
     if (!isEnabled() || !state.user) return { error: '' };
+    try { await state.client.from('user_projects').delete().eq('user_id', state.user.id); } catch {}
     await state.client.from('bookings').delete().eq('user_id', state.user.id);
     await state.client.from('profiles').delete().eq('user_id', state.user.id);
     return { error: '' };
@@ -210,6 +255,7 @@ window.FASAD_SUPABASE = (() => {
   return {
     init, onChange, isEnabled, getUser, getLastError,
     sendMagicLink, signUpPassword, signInPassword, signOut,
-    loadProfile, upsertProfile, loadBookings, saveBooking, clearMyData
+    loadProfile, upsertProfile, loadBookings, saveBooking,
+    loadUserProjects, saveUserProject, deleteUserProject, clearMyData
   };
 })();

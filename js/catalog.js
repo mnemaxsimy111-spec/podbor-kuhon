@@ -128,8 +128,9 @@ window.KITCHEN_CATALOG = (() => {
     { id: 'living',      icon: '🛋', name: 'Гостиная',      badge: '3D-СЦЕНА',    desc: 'Диваны (9 моделей), ТВ-зона, журнальный столик, ковёр, стеллаж и свет.', defRoom: { W: 3.80, L: 5.00, H: 2.75 } },
     { id: 'bedroom',     icon: '🛏', name: 'Спальня',       badge: '3D-СЦЕНА',    desc: 'Мягкая кровать, шкаф до потолка (открывается!), тумбы, комод, шторы и свет.', defRoom: { W: 3.40, L: 4.20, H: 2.70 } },
     { id: 'bathroom',    icon: '🚿', name: 'Ванная',        badge: '3D-СЦЕНА',    desc: 'Ванна, душевое стекло, тумба с раковиной, зеркало с LED и плитка.', defRoom: { W: 2.20, L: 2.40, H: 2.65 } },
-    { id: 'hallway',     icon: '🚪', name: 'Прихожая',      badge: '3D-СЦЕНА',    desc: 'Шкаф во всю стену, банкетка, консоль, ростовое зеркало и трековый свет.', defRoom: { W: 1.90, L: 3.40, H: 2.65 } },
-    { id: 'custom_plan', icon: '🧩', name: 'Своя планировка',badge: 'КВАРТИРА',    desc: 'Соберите всю квартиру целиком из комнат, меняйте размеры и бюджет.', defRoom: { W: 3.20, L: 4.00, H: 2.70 } }
+    { id: 'hallway',     icon: '🚪', name: 'Прихожая',       badge: '3D-СЦЕНА',      desc: 'Шкаф во всю стену, банкетка, консоль, ростовое зеркало и трековый свет.', defRoom: { W: 1.90, L: 3.40, H: 2.65 } },
+    { id: 'balcony',     icon: '🌿', name: 'Балкон / лоджия',badge: 'ШКАФ + ВЕРЁВКИ',desc: 'Шкаф хранения, потолочная сушилка и верёвки для белья, кресло, растения и остекление.', defRoom: { W: 3.40, L: 1.70, H: 2.58 } },
+    { id: 'custom_plan', icon: '🧩', name: 'Квартира / 2 эт.',badge: '2D + 3D ДОМ',  desc: 'Вся квартира или 2-этажный дом с лестницами, балконами и 3D-проекцией.', defRoom: { W: 3.20, L: 4.00, H: 2.70 } }
   ];
 
   // 16 rich sofa/chair upholstery colors
@@ -364,6 +365,29 @@ window.KITCHEN_CATALOG = (() => {
     lshape:    { id: 'lshape',    name: 'Угол под ТВ',      price: 46000 },
     slats:     { id: 'slats',     name: 'Рейки + полка',    price: 29000 },
     coffeebar: { id: 'coffeebar', name: 'Кофе-бар',         price: 34000 }
+  };
+
+  const BALCONY_GLAZING = {
+    sliding:   { id: 'sliding',   name: 'Раздвижное остекление', price: 32000 },
+    panoramic: { id: 'panoramic', name: 'Панорамное в пол',      price: 54000 },
+    open:      { id: 'open',      name: 'Открытый парапет',      price: 12000 }
+  };
+  const BALCONY_WARDROBES = {
+    tall_closed: { id: 'tall_closed', name: 'Шкаф до потолка',        price: 26000 },
+    half_bench:  { id: 'half_bench',  name: 'Тумба + скамья',         price: 18000 },
+    rack:        { id: 'rack',        name: 'Стеллаж для хранения',   price: 9500 },
+    none:        { id: 'none',        name: 'Без шкафа',              price: 0 }
+  };
+  const BALCONY_ROPES = {
+    liana_5:    { id: 'liana_5',    name: 'Сушилка «Лиана» (5 верёвок)', price: 3800 },
+    wall_ropes: { id: 'wall_ropes', name: 'Натяжные верёвки вдоль',      price: 1500 },
+    folding:    { id: 'folding',    name: 'Напольная складная',          price: 4200 },
+    none:       { id: 'none',       name: 'Без верёвок',                 price: 0 }
+  };
+  const BALCONY_SEATING = {
+    lounge_set: { id: 'lounge_set', name: 'Кресло + столик', price: 14500 },
+    pouf:       { id: 'pouf',       name: 'Пуф + плед',      price: 6800 },
+    none:       { id: 'none',       name: 'Свободный пол',   price: 0 }
   };
 
   const BUDGET_PRESETS = [
@@ -1089,6 +1113,7 @@ window.KITCHEN_CATALOG = (() => {
 
   return {
     PROJECTS, REPAIR_MODES, REPAIR_TIERS, ROOM_TYPES,
+    BALCONY_GLAZING, BALCONY_WARDROBES, BALCONY_ROPES, BALCONY_SEATING,
     FACADE_COLORS, SOFA_COLORS, SOFA_MODELS, SOFA_FABRICS, CHAIR_MODELS, TABLE_MODELS,
     CURTAIN_COLORS, WALL_COLORS, WALLPAPERS,
     PHOTO_TAGS, KEEP_OPTIONS, CHANGE_OPTIONS, WISH_OPTIONS,

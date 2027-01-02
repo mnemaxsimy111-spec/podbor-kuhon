@@ -5747,3 +5747,200 @@ body.mobile-simple .mobile-expand-bar { display: flex; }
   .kit-modal-list { max-height: 42dvh; }
   .up-input { font-size: 16px; }
 }
+
+
+/* =========================== v25: SCRATCH PROJECTION, 2-STORY HOUSE, BALCONY, 3D APT & ONBOARDING =========================== */
+.scratch-section {
+  padding-top: 26px;
+  padding-bottom: 24px;
+}
+.proj-grid,
+.proj-modal-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.proj-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  text-align: left;
+  padding: 18px;
+  border-radius: 18px;
+  border: 1.5px solid var(--line-strong);
+  background: var(--bg-elev);
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.proj-card:hover { transform: translateY(-2px); border-color: var(--ink); box-shadow: var(--shadow-md); }
+.proj-card.is-accent { border-color: rgba(232, 44, 33, 0.45); background: linear-gradient(160deg, #fff, #fff6f5); }
+.proj-icon { font-size: 28px; line-height: 1; }
+.proj-tag {
+  align-self: flex-start;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--bg-soft);
+  color: var(--ink-muted);
+  border: 1px solid var(--line);
+}
+.proj-card.is-accent .proj-tag { background: var(--red-soft); color: var(--red); border-color: rgba(232, 44, 33, 0.25); }
+.proj-card h3 { margin: 0; font-size: 16.5px; font-weight: 900; }
+.proj-card p { margin: 0; font-size: 12px; color: var(--ink-muted); line-height: 1.4; }
+
+.apt-floor-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.apt-floor-switch {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.apt-balcony-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--line);
+  background: rgba(16, 185, 129, 0.06);
+}
+.apt-balcony-bar .budget-select {
+  font-size: 11px;
+  padding: 5px 9px;
+}
+
+.apt3d-card {
+  margin-top: 18px;
+  background: var(--bg-elev);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-md);
+}
+.apt3d-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+.apt3d-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.apt3d-wrap {
+  position: relative;
+  width: 100%;
+  height: clamp(320px, 46vw, 460px);
+  background: #ebe9e3;
+}
+#apt3dCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.apt3d-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--ink-muted);
+  background: #ebe9e3;
+}
+.apt3d-fallback.hidden { display: none; }
+.apt3d-hint {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(17, 17, 19, 0.72);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.ob-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+.ob-step {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  background: var(--bg-soft);
+}
+.ob-step > span {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.ob-step strong { display: block; font-size: 13px; font-weight: 800; margin-bottom: 2px; }
+.ob-step small { display: block; font-size: 11.5px; color: var(--ink-muted); line-height: 1.35; }
+.ob-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+/* Keep Scratch Projection visible even in mobile-simple; allow planner/upload when user taps into them */
+body.mobile-simple.show-planner #apartmentPlanner { display: block !important; }
+body.mobile-simple.show-upload #upload { display: block !important; }
+
+@media (max-width: 900px) {
+  .proj-grid, .proj-modal-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 780px) {
+  .apt-canvas-wrap { height: 320px; }
+  .apt3d-wrap { height: 300px; }
+  .apt-balcony-bar .budget-select { flex: 1 1 46%; min-height: 36px; }
+  .apt-add-row .chip-btn { padding: 7px 10px; font-size: 11.5px; }
+  .apt3d-head { padding: 12px 14px; }
+  .ob-actions { flex-direction: column; align-items: stretch; }
+  .ob-actions > .pill-btn { width: 100%; justify-content: center; }
+  .ob-actions > div { justify-content: center; }
+  .proj-card { padding: 14px; }
+}

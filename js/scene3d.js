@@ -1155,6 +1155,122 @@ window.KITCHEN_3D = (() => {
         sb.addBox({ group: 'Toilet', color: [0.96, 0.96, 0.96], rough: 0.18 }, W - 0.56, 0.24, 1.15, W - 0.02, 0.46, 1.54);
         sb.addBox({ group: 'TowelRail', color: [0.10, 0.10, 0.12], metal: 0.78, rough: 0.28 }, W - 0.08, 0.92, 0.30, W - 0.02, 1.82, 0.78);
         sb.pins = [{ pos: [0.90, 0.70, 0.52], text: 'Ванна', cls: 'pin-new' }, { pos: [0.32, 1.48, 1.52], text: 'Зеркало LED', cls: 'pin-keep' }];
+      } else if (roomType === 'balcony') {
+        const bGlaze = cfg.balconyGlazing || 'sliding';
+        const bWard  = cfg.balconyWardrobe || 'tall_closed';
+        const bRopes = cfg.balconyRopes || 'liana_5';
+        const bSeat  = cfg.balconySeating || 'lounge_set';
+
+        // 1) Wide exterior glazing / panoramic window / open railing along back edge (Z = 0)
+        sb.addBox({ group: '_Exterior', wallTag: 'back', tex: isDay ? 'sky_day' : 'sky_night', emissive: isDay ? [0.76, 0.82, 0.90] : [0.30, 0.36, 0.48], fitUV: true, faces: '+z' }, -0.05, -0.05, -0.32, W + 0.05, H + 0.05, -0.30);
+        if (bGlaze === 'panoramic') {
+          sb.addBox({ group: 'Balcony_Glazing', wallTag: 'back', color: [0.80, 0.90, 0.98], opacity: 0.20, rough: 0.06, noDepthWrite: true }, 0.08, 0.06, 0.01, W - 0.08, H - 0.06, 0.025);
+          [0.06, W * 0.33, W * 0.66, W - 0.06].forEach(mx => {
+            sb.addBox({ group: 'Balcony_Glazing', wallTag: 'back', color: [0.12, 0.13, 0.15], metal: 0.65, rough: 0.30 }, mx - 0.022, 0.02, 0.0, mx + 0.022, H - 0.02, 0.05);
+          });
+          sb.addBox({ group: 'Balcony_Glazing', wallTag: 'back', color: [0.12, 0.13, 0.15], metal: 0.65, rough: 0.30 }, 0.04, 0.96, 0.0, W - 0.04, 1.00, 0.055);
+        } else if (bGlaze === 'open') {
+          sb.addBox({ group: 'Balcony_Glazing', wallTag: 'back', color: [0.14, 0.15, 0.17], metal: 0.72, rough: 0.34 }, 0.02, 1.00, 0.01, W - 0.02, 1.045, 0.065);
+          for (let i = 0; i <= 10; i++) {
+            const rx = 0.06 + (W - 0.12) * (i / 10);
+            sb.addBox({ group: 'Balcony_Glazing', wallTag: 'back', color: [0.16, 0.17, 0.19], metal: 0.7, rough: 0.36 }, rx - 0.012, 0.02, 0.02, rx + 0.012, 1.00, 0.05);
+          }
+          sb.addBox({ group: 'Balcony_Glazing', wallTag: 'back', color: [0.80, 0.90, 0.98], opacity: 0.18, rough: 0.08, noDepthWrite: true }, 0.05, 0.12, 0.03, W - 0.05, 0.98, 0.042);
+        } else {
+          sb.addBox({ group: 'Balcony_Glazing', wallTag: 'back', color: [0.95, 0.95, 0.96], rough: 0.35 }, 0.02, 0.88, 0.0, W - 0.02, 0.92, 0.18);
+          sb.addBox({ group: 'Balcony_Glazing', wallTag: 'back', color: [0.82, 0.91, 0.98], opacity: 0.22, rough: 0.08, noDepthWrite: true }, 0.05, 0.92, 0.02, W - 0.05, H - 0.10, 0.035);
+          [0.04, W * 0.28, W * 0.52, W * 0.76, W - 0.04].forEach(mx => {
+            sb.addBox({ group: 'Balcony_Glazing', wallTag: 'back', color: [0.94, 0.94, 0.95], rough: 0.34 }, mx - 0.022, 0.90, 0.0, mx + 0.022, H - 0.06, 0.065);
+          });
+        }
+
+        // 2) Balcony Wardrobe / Bench / Rack (left wall X = 0)
+        const wD = Math.min(0.56, W * 0.20), wL = Math.min(L - 0.24, 1.38), wZ0 = 0.14, wZ1 = wZ0 + wL;
+        if (bWard === 'tall_closed') {
+          sb.addHit('upper', 'open', 'Шкаф на балконе (открыть)', 0, 0.02, wZ0, wD + 0.06, H - 0.08, wZ1);
+          sb.addBox({ group: 'Balcony_Wardrobe', color: [0.90, 0.89, 0.86], rough: 0.6 }, 0.01, 0.02, wZ0, 0.04, H - 0.08, wZ1);
+          sb.addBox({ group: 'Balcony_Wardrobe', color: lowerRGB, rough: 0.48 }, 0.01, 0.02, wZ0, wD, H - 0.08, wZ0 + 0.03);
+          sb.addBox({ group: 'Balcony_Wardrobe', color: lowerRGB, rough: 0.48 }, 0.01, 0.02, wZ1 - 0.03, wD, H - 0.08, wZ1);
+          [0.48, 0.94, 1.40, 1.88].forEach(sy => {
+            sb.addBox({ group: 'Balcony_Wardrobe', tex: 'oak_warm', color: [1, 1, 1], rough: 0.5 }, 0.04, sy, wZ0 + 0.03, wD - 0.02, sy + 0.025, wZ1 - 0.03);
+            sb.addBox({ group: 'Curtains_Decor', color: [0.92, 0.72, 0.46], rough: 0.55 }, 0.16, sy + 0.025, wZ0 + 0.16, 0.40, sy + 0.22, wZ0 + 0.42);
+            sb.addCylinder({ group: 'Curtains_Decor', color: [0.80, 0.90, 0.82], rough: 0.35 }, 0.28, sy + 0.12, wZ1 - 0.28, 0.07, 0.07, 0.18, 10, 'y');
+          });
+          const wZm = (wZ0 + wZ1) * 0.5;
+          sb.addDoorX(doorInfo, wD, 0.04, wZ0, H - 0.08, wZm, 'upper_right', handleInfo, { key: 'upper', type: 'rotY', pivot: [wD + 0.01, 0.04, wZ0 + 0.01], angle: 1.32 });
+          sb.addDoorX(doorInfo, wD, 0.04, wZm, H - 0.08, wZ1, 'upper_left', handleInfo, { key: 'upper', type: 'rotY', pivot: [wD + 0.01, 0.04, wZ1 - 0.01], angle: -1.32 });
+        } else if (bWard === 'half_bench') {
+          sb.addBox({ group: 'Balcony_Wardrobe', color: lowerRGB, rough: 0.46 }, 0.02, 0.02, wZ0, wD + 0.06, 0.46, wZ1);
+          sb.addBox({ group: 'Balcony_Wardrobe', color: cushRGB, rough: 0.90, tex: 'fabric' }, 0.04, 0.46, wZ0 + 0.03, wD + 0.05, 0.54, wZ1 - 0.03);
+          sb.addBox({ group: 'Balcony_Wardrobe', tex: 'oak_warm', color: [1, 1, 1], rough: 0.52 }, 0.02, 1.18, wZ0 + 0.05, 0.30, 1.22, wZ1 - 0.05);
+          sb.addBox({ group: 'Balcony_Wardrobe', tex: 'oak_warm', color: [1, 1, 1], rough: 0.52 }, 0.02, 1.62, wZ0 + 0.05, 0.30, 1.66, wZ1 - 0.05);
+        } else if (bWard === 'rack') {
+          [[0.06, wZ0 + 0.04], [wD - 0.04, wZ0 + 0.04], [0.06, wZ1 - 0.04], [wD - 0.04, wZ1 - 0.04]].forEach(([px, pz]) => {
+            sb.addBox({ group: 'Balcony_Wardrobe', color: [0.14, 0.14, 0.16], metal: 0.72, rough: 0.35 }, px - 0.015, 0, pz - 0.015, px + 0.015, 2.04, pz + 0.015);
+          });
+          [0.14, 0.62, 1.10, 1.58, 2.00].forEach((sy, idx) => {
+            sb.addBox({ group: 'Balcony_Wardrobe', tex: 'oak_warm', color: [1, 1, 1], rough: 0.52 }, 0.04, sy, wZ0 + 0.02, wD - 0.02, sy + 0.028, wZ1 - 0.02);
+            if (idx === 1 || idx === 2) sb.addPlant(wD * 0.52, sy + 0.028, wZ0 + 0.36 + (idx * 0.18), 0.92, [0.76, 0.42, 0.28]);
+            if (idx === 0) sb.addBox({ group: 'Curtains_Decor', color: [0.90, 0.90, 0.88], rough: 0.4 }, 0.10, sy + 0.028, wZ0 + 0.20, 0.44, sy + 0.36, wZ1 - 0.25);
+          });
+        }
+
+        // 3) Hanging Laundry Ropes / Liana Ceiling Drying Rack (clickable lower/raise via key: 'mezz'!)
+        if (bRopes === 'liana_5' || bRopes === 'wall_ropes') {
+          const x0 = bWard === 'none' ? 0.18 : 0.74, x1 = W - 0.22;
+          const baseY = bRopes === 'liana_5' ? H - 0.22 : H - 0.46;
+          sb.addHit('mezz', 'open', 'Верёвки / сушилка (опустить)', x0, baseY - 0.65, 0.22, x1, H - 0.04, 1.24);
+          [x0, x1].forEach(bx => {
+            sb.addBox({ group: 'Balcony_Ropes', color: [0.95, 0.95, 0.95], rough: 0.32 }, bx - 0.02, H - 0.08, 0.26, bx + 0.02, H - 0.01, 1.18);
+          });
+          sb.setAnim({ key: 'mezz', type: 'trans', dy: -0.58 });
+          const ropeCount = bRopes === 'liana_5' ? 5 : 4;
+          for (let i = 0; i < ropeCount; i++) {
+            const rz = 0.34 + i * (0.80 / Math.max(1, ropeCount - 1));
+            sb.addCylinder({ group: 'Balcony_Ropes', color: [0.96, 0.96, 0.96], rough: 0.35 }, (x0 + x1) * 0.5, baseY, rz, 0.006, 0.006, x1 - x0, 8, 'x');
+            if (bRopes === 'liana_5') {
+              sb.addCylinder({ group: 'Balcony_Ropes', color: [0.80, 0.80, 0.82], rough: 0.55 }, x0 + 0.04, (H + baseY) * 0.5, rz, 0.0025, 0.0025, H - baseY, 5, 'y');
+              sb.addCylinder({ group: 'Balcony_Ropes', color: [0.80, 0.80, 0.82], rough: 0.55 }, x1 - 0.04, (H + baseY) * 0.5, rz, 0.0025, 0.0025, H - baseY, 5, 'y');
+            }
+          }
+          if (showDecor) {
+            sb.addBox({ group: 'Balcony_Ropes', color: [0.95, 0.95, 0.96], rough: 0.92, tex: 'fabric' }, x0 + 0.25, baseY - 0.42, 0.33, x0 + 0.65, baseY + 0.015, 0.36);
+            sb.addBox({ group: 'Balcony_Ropes', color: [0.56, 0.72, 0.84], rough: 0.92, tex: 'fabric' }, x0 + 0.82, baseY - 0.36, 0.53, x0 + 1.18, baseY + 0.015, 0.56);
+            sb.addBox({ group: 'Balcony_Ropes', color: [0.88, 0.78, 0.66], rough: 0.92, tex: 'fabric' }, x0 + 1.32, baseY - 0.48, 0.73, x0 + 1.72, baseY + 0.015, 0.76);
+            [x0 + 0.30, x0 + 0.60, x0 + 0.88, x0 + 1.12].forEach(cx => {
+              sb.addBox({ group: 'Balcony_Ropes', color: [0.86, 0.66, 0.36], rough: 0.55 }, cx - 0.01, baseY, 0.32, cx + 0.01, baseY + 0.04, 0.37);
+            });
+          }
+          sb.setAnim(null);
+          sb.addBox({ group: 'Balcony_Ropes', color: [0.92, 0.92, 0.92], rough: 0.35 }, W - 0.05, 1.30, 0.42, W - 0.01, 1.56, 0.60);
+        } else if (bRopes === 'folding') {
+          const rx = W * 0.52, rz = L * 0.56;
+          sb.addBox({ group: 'Balcony_Ropes', color: [0.88, 0.90, 0.92], metal: 0.7, rough: 0.3 }, rx - 0.62, 0.92, rz - 0.28, rx + 0.62, 0.94, rz + 0.28);
+          for (let i = 0; i < 6; i++) {
+            sb.addCylinder({ group: 'Balcony_Ropes', color: [0.94, 0.94, 0.96], rough: 0.3 }, rx, 0.94, rz - 0.24 + i * 0.096, 0.004, 0.004, 1.22, 6, 'x');
+          }
+          sb.addBox({ group: 'Balcony_Ropes', color: [0.82, 0.84, 0.86], metal: 0.7, rough: 0.3 }, rx - 0.48, 0.0, rz - 0.24, rx - 0.45, 0.94, rz - 0.21);
+          sb.addBox({ group: 'Balcony_Ropes', color: [0.82, 0.84, 0.86], metal: 0.7, rough: 0.3 }, rx + 0.45, 0.0, rz + 0.21, rx + 0.48, 0.94, rz + 0.24);
+          sb.addBox({ group: 'Balcony_Ropes', color: [0.82, 0.84, 0.86], metal: 0.7, rough: 0.3 }, rx - 0.48, 0.0, rz + 0.21, rx - 0.45, 0.94, rz + 0.24);
+          sb.addBox({ group: 'Balcony_Ropes', color: [0.82, 0.84, 0.86], metal: 0.7, rough: 0.3 }, rx + 0.45, 0.0, rz - 0.24, rx + 0.48, 0.94, rz - 0.21);
+        }
+
+        // 4) Lounge Seating + Side Table + Plants
+        if (bSeat === 'lounge_set') {
+          sb.addChair('chair1', W - 0.56, L * 0.62, 145, 'armchair', sofaRGB, [0.52, 0.36, 0.22], 0.15);
+          sb.addCylinder({ group: 'Coffee_Table', tex: 'oak_warm', color: [1, 1, 1], rough: 0.46 }, W - 1.18, 0.48, L * 0.54, 0.24, 0.24, 0.03, 18, 'y');
+          sb.addCylinder({ group: 'Coffee_Table', color: [0.14, 0.14, 0.16], metal: 0.6, rough: 0.32 }, W - 1.18, 0.24, L * 0.54, 0.025, 0.06, 0.46, 10, 'y');
+          sb.addCylinder({ group: 'Curtains_Decor', color: [0.96, 0.95, 0.92], rough: 0.25 }, W - 1.14, 0.53, L * 0.52, 0.038, 0.032, 0.08, 10, 'y');
+        } else if (bSeat === 'pouf') {
+          sb.addCylinder({ group: 'Sofa', color: sofaRGB, rough: 0.94, tex: 'boucle' }, W - 0.62, 0.22, L * 0.58, 0.30, 0.32, 0.44, 18, 'y');
+        }
+        sb.addPlant(W - 0.24, 0, 0.24, 1.25, [0.76, 0.42, 0.28]);
+        sb.addPlant(W - 0.85, 0.92, 0.10, 0.72, [0.92, 0.92, 0.90]);
+        sb.pins = [
+          { pos: [0.40, 1.25, 0.82], text: 'Шкаф (открыть)', cls: 'pin-free' },
+          { pos: [W * 0.52, H - 0.30, 0.72], text: 'Верёвки (опустить)', cls: 'pin-new' },
+          { pos: [W - 0.56, 0.65, L * 0.62], text: 'Зона отдыха', cls: 'pin-keep' }
+        ];
       } else {
         // Hallway: floor-to-ceiling wardrobe + bench + mirror + console!
         sb.addHit('upper', 'open', 'Шкаф прихожей (открыть)', 0, 0.05, 0.22, 0.62, H - 0.06, 2.30);

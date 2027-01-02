@@ -1,9 +1,12 @@
 /* ==========================================================================
-   КОНСТРУКТОР ПЛАНИРОВКИ ВСЕЙ КВАРТИРЫ (Canvas 2D)
-   - Готовые планировки: Студия 28 м², 1-комн. 40 м², 2-комн. 58 м², 3-комн. 78 м²
-   - Перетаскивайте комнаты и меняйте их размер, добавляйте новые зоны
-   - Клик по комнате → открывает её в 3D-конструкторе!
-   - Живой расчёт общей площади (м²) и бюджета ремонта всей квартиры
+   КОНСТРУКТОР ПЛАНИРОВКИ КВАРТИРЫ И 2-ЭТАЖНОГО ДОМА (Canvas 2D)
+   - Поддержка 1 или 2 этажей с переключением (1 эт. / 2 эт. / проекция-призрак)
+   - Лестницы (прямая, Г-образная, П-образная) — автоматически синхронизируются
+     между 1 и 2 этажами!
+   - Балконы и лоджии (значок шкафа + верёвки для белья) на любом этаже
+   - Шаблоны: С нуля, Студия 28, 1-комн 40, 2-комн 58, 3-комн 78,
+     Дом 2 эт. 110 м², Коттедж 2 эт. 165 м²
+   - Удобное перетаскивание и масштабирование пальцем на телефонах
    ========================================================================== */
 
 window.FLOOR_PLANNER = (() => {
@@ -12,47 +15,119 @@ window.FLOOR_PLANNER = (() => {
     living:   { fill: 'rgba(59,130,246,0.14)', stroke: '#2563eb', label: 'Гостиная' },
     bedroom:  { fill: 'rgba(139,92,246,0.14)', stroke: '#7c3aed', label: 'Спальня' },
     bathroom: { fill: 'rgba(14,165,233,0.18)', stroke: '#0284c7', label: 'Ванная' },
-    hallway:  { fill: 'rgba(100,116,139,0.14)',stroke: '#475569', label: 'Прихожая' }
+    hallway:  { fill: 'rgba(100,116,139,0.14)',stroke: '#475569', label: 'Прихожая' },
+    balcony:  { fill: 'rgba(16,185,129,0.16)', stroke: '#059669', label: 'Балкон' },
+    stairs:   { fill: 'rgba(245,158,11,0.20)', stroke: '#d97706', label: 'Лестница' }
+  };
+
+  const STAIR_STYLES = {
+    straight: { id: 'straight', name: 'Прямая маршевая' },
+    l_shape:  { id: 'l_shape',  name: 'Г-образная' },
+    u_shape:  { id: 'u_shape',  name: 'П-образная' }
   };
 
   const TEMPLATES = {
-    studio28: {
-      name: 'Студия · ~28 м²',
+    scratch1: {
+      name: 'С нуля · 1 эт.',
+      floors: 1,
+      stairStyle: 'straight',
       rooms: [
-        { id: 'r1', type: 'kitchen',  name: 'Кухня',    x: 0.4, y: 0.4, w: 2.85, l: 3.65 },
-        { id: 'r2', type: 'living',   name: 'Гостиная', x: 3.3, y: 0.4, w: 3.4,  l: 3.65 },
-        { id: 'r3', type: 'hallway',  name: 'Прихожая', x: 0.4, y: 4.1, w: 3.2,  l: 1.6 },
-        { id: 'r4', type: 'bathroom', name: 'Ванная',   x: 3.65,y: 4.1, w: 2.2,  l: 1.8 }
+        { id: 's1', type: 'living',  name: 'Комната 1', x: 0.6, y: 0.6, w: 3.6, l: 4.0, floor: 1 },
+        { id: 's2', type: 'balcony', name: 'Балкон',    x: 0.6, y: 4.65,w: 3.6, l: 1.5, floor: 1 }
+      ]
+    },
+    studio28: {
+      name: 'Студия · 28 м²',
+      floors: 1,
+      stairStyle: 'straight',
+      rooms: [
+        { id: 'r1', type: 'kitchen',  name: 'Кухня',    x: 0.4, y: 0.4, w: 2.85, l: 3.65, floor: 1 },
+        { id: 'r2', type: 'living',   name: 'Гостиная', x: 3.3, y: 0.4, w: 3.4,  l: 3.65, floor: 1 },
+        { id: 'r3', type: 'hallway',  name: 'Прихожая', x: 0.4, y: 4.1, w: 3.2,  l: 1.6,  floor: 1 },
+        { id: 'r4', type: 'bathroom', name: 'Ванная',   x: 3.65,y: 4.1, w: 2.2,  l: 1.8,  floor: 1 },
+        { id: 'r5', type: 'balcony',  name: 'Балкон',   x: 3.3, y: 5.95, w: 3.4, l: 1.45, floor: 1 }
       ]
     },
     one40: {
-      name: '1-комнатная · ~40 м²',
+      name: '1-комн · 40 м²',
+      floors: 1,
+      stairStyle: 'straight',
       rooms: [
-        { id: 'r1', type: 'kitchen',  name: 'Кухня',    x: 0.4, y: 0.4, w: 2.85, l: 3.65 },
-        { id: 'r2', type: 'bedroom',  name: 'Спальня',  x: 3.3, y: 0.4, w: 3.8,  l: 4.2 },
-        { id: 'r3', type: 'hallway',  name: 'Прихожая', x: 0.4, y: 4.1, w: 2.85, l: 2.2 },
-        { id: 'r4', type: 'bathroom', name: 'Ванная',   x: 3.3, y: 4.65,w: 2.4,  l: 1.9 }
+        { id: 'r1', type: 'kitchen',  name: 'Кухня',    x: 0.4, y: 0.4, w: 2.85, l: 3.65, floor: 1 },
+        { id: 'r2', type: 'bedroom',  name: 'Спальня',  x: 3.3, y: 0.4, w: 3.8,  l: 4.2,  floor: 1 },
+        { id: 'r3', type: 'hallway',  name: 'Прихожая', x: 0.4, y: 4.1, w: 2.85, l: 2.2,  floor: 1 },
+        { id: 'r4', type: 'bathroom', name: 'Ванная',   x: 3.3, y: 4.65,w: 2.4,  l: 1.9,  floor: 1 },
+        { id: 'r5', type: 'balcony',  name: 'Балкон',   x: 0.4, y: 6.35,w: 3.4,  l: 1.45, floor: 1 }
       ]
     },
     two58: {
-      name: '2-комнатная · ~58 м²',
+      name: '2-комн · 58 м²',
+      floors: 1,
+      stairStyle: 'straight',
       rooms: [
-        { id: 'r1', type: 'kitchen',  name: 'Кухня',    x: 0.4, y: 0.4, w: 2.85, l: 3.65 },
-        { id: 'r2', type: 'living',   name: 'Гостиная', x: 3.3, y: 0.4, w: 4.4,  l: 4.2 },
-        { id: 'r3', type: 'bedroom',  name: 'Спальня',  x: 0.4, y: 4.1, w: 3.4,  l: 3.8 },
-        { id: 'r4', type: 'hallway',  name: 'Прихожая', x: 3.85,y: 4.65,w: 3.2,  l: 2.0 },
-        { id: 'r5', type: 'bathroom', name: 'Ванная',   x: 3.85,y: 6.7, w: 2.4,  l: 1.9 }
+        { id: 'r1', type: 'kitchen',  name: 'Кухня',    x: 0.4, y: 0.4, w: 2.85, l: 3.65, floor: 1 },
+        { id: 'r2', type: 'living',   name: 'Гостиная', x: 3.3, y: 0.4, w: 4.4,  l: 4.2,  floor: 1 },
+        { id: 'r3', type: 'bedroom',  name: 'Спальня',  x: 0.4, y: 4.1, w: 3.4,  l: 3.8,  floor: 1 },
+        { id: 'r4', type: 'hallway',  name: 'Прихожая', x: 3.85,y: 4.65,w: 3.2,  l: 2.0,  floor: 1 },
+        { id: 'r5', type: 'bathroom', name: 'Ванная',   x: 3.85,y: 6.7, w: 2.4,  l: 1.9,  floor: 1 },
+        { id: 'r6', type: 'balcony',  name: 'Балкон',   x: 7.75,y: 0.6, w: 1.5,  l: 3.6,  floor: 1 }
       ]
     },
     three78: {
-      name: '3-комнатная · ~78 м²',
+      name: '3-комн · 78 м²',
+      floors: 1,
+      stairStyle: 'straight',
       rooms: [
-        { id: 'r1', type: 'kitchen',  name: 'Кухня',      x: 0.4, y: 0.4, w: 3.2,  l: 3.8 },
-        { id: 'r2', type: 'living',   name: 'Гостиная',   x: 3.65,y: 0.4, w: 4.8,  l: 4.4 },
-        { id: 'r3', type: 'bedroom',  name: 'Спальня 1',  x: 0.4, y: 4.25,w: 3.6,  l: 4.0 },
-        { id: 'r4', type: 'bedroom',  name: 'Детская',    x: 4.05,y: 4.85,w: 3.6,  l: 3.8 },
-        { id: 'r5', type: 'hallway',  name: 'Прихожая',   x: 0.4, y: 8.3, w: 4.6,  l: 1.9 },
-        { id: 'r6', type: 'bathroom', name: 'Ванная',     x: 5.05,y: 8.7, w: 2.6,  l: 2.0 }
+        { id: 'r1', type: 'kitchen',  name: 'Кухня',    x: 0.4, y: 0.4, w: 3.2,  l: 3.8,  floor: 1 },
+        { id: 'r2', type: 'living',   name: 'Гостиная', x: 3.65,y: 0.4, w: 4.8,  l: 4.4,  floor: 1 },
+        { id: 'r3', type: 'bedroom',  name: 'Спальня 1',x: 0.4, y: 4.25,w: 3.6,  l: 4.0,  floor: 1 },
+        { id: 'r4', type: 'bedroom',  name: 'Детская',  x: 4.05,y: 4.85,w: 3.6,  l: 3.8,  floor: 1 },
+        { id: 'r5', type: 'hallway',  name: 'Прихожая', x: 0.4, y: 8.3, w: 4.6,  l: 1.9,  floor: 1 },
+        { id: 'r6', type: 'bathroom', name: 'Ванная',   x: 5.05,y: 8.7, w: 2.6,  l: 2.0,  floor: 1 },
+        { id: 'r7', type: 'balcony',  name: 'Лоджия',   x: 8.5, y: 0.6, w: 1.55, l: 3.8,  floor: 1 }
+      ]
+    },
+    house2_110: {
+      name: 'Дом 2 эт. · 110 м²',
+      floors: 2,
+      stairStyle: 'l_shape',
+      rooms: [
+        // Этаж 1
+        { id: 'h1_k',  type: 'kitchen',  name: 'Кухня',          x: 0.4, y: 0.4, w: 3.4, l: 3.6, floor: 1 },
+        { id: 'h1_lv', type: 'living',   name: 'Гостиная',       x: 3.85,y: 0.4, w: 4.5, l: 4.2, floor: 1 },
+        { id: 'h1_hw', type: 'hallway',  name: 'Холл 1 эт.',     x: 0.4, y: 4.05,w: 3.4, l: 2.2, floor: 1 },
+        { id: 'h1_bt', type: 'bathroom', name: 'Санузел 1',      x: 3.85,y: 4.65,w: 2.2, l: 2.0, floor: 1 },
+        { id: 'h1_st', type: 'stairs',   name: 'Лестница',       x: 6.1, y: 4.65,w: 2.25,l: 3.0, floor: 1 },
+        { id: 'h1_bl', type: 'balcony',  name: 'Терраса / балк.',x: 8.4, y: 0.6, w: 1.7, l: 3.8, floor: 1 },
+        // Этаж 2
+        { id: 'h2_b1', type: 'bedroom',  name: 'Спальня 1',      x: 0.4, y: 0.4, w: 3.9, l: 4.0, floor: 2 },
+        { id: 'h2_b2', type: 'bedroom',  name: 'Детская',        x: 4.35,y: 0.4, w: 4.0, l: 4.0, floor: 2 },
+        { id: 'h2_hw', type: 'hallway',  name: 'Холл 2 эт.',     x: 0.4, y: 4.45,w: 3.4, l: 2.2, floor: 2 },
+        { id: 'h2_bt', type: 'bathroom', name: 'Ванная 2',       x: 3.85,y: 4.45,w: 2.2, l: 2.2, floor: 2 },
+        { id: 'h2_st', type: 'stairs',   name: 'Лестница',       x: 6.1, y: 4.65,w: 2.25,l: 3.0, floor: 2 },
+        { id: 'h2_bl', type: 'balcony',  name: 'Балкон 2 эт.',   x: 8.4, y: 0.6, w: 1.7, l: 3.6, floor: 2 }
+      ]
+    },
+    house2_165: {
+      name: 'Коттедж 2 эт. · 165 м²',
+      floors: 2,
+      stairStyle: 'u_shape',
+      rooms: [
+        // Этаж 1
+        { id: 'c1_k',  type: 'kitchen',  name: 'Кухня-столовая', x: 0.4, y: 0.4, w: 4.0, l: 4.4, floor: 1 },
+        { id: 'c1_lv', type: 'living',   name: 'Гостиная',       x: 4.45,y: 0.4, w: 5.2, l: 4.8, floor: 1 },
+        { id: 'c1_hw', type: 'hallway',  name: 'Прихожая',       x: 0.4, y: 4.85,w: 4.0, l: 2.6, floor: 1 },
+        { id: 'c1_bt', type: 'bathroom', name: 'Санузел 1',      x: 4.45,y: 5.25,w: 2.6, l: 2.2, floor: 1 },
+        { id: 'c1_st', type: 'stairs',   name: 'Лестница',       x: 7.1, y: 5.25,w: 2.55,l: 3.4, floor: 1 },
+        { id: 'c1_bl', type: 'balcony',  name: 'Терраса 1 эт.',  x: 9.7, y: 0.6, w: 1.9, l: 4.4, floor: 1 },
+        // Этаж 2
+        { id: 'c2_b1', type: 'bedroom',  name: 'Мастер-спальня', x: 0.4, y: 0.4, w: 4.4, l: 4.6, floor: 2 },
+        { id: 'c2_b2', type: 'bedroom',  name: 'Спальня 2',      x: 4.85,y: 0.4, w: 3.8, l: 4.2, floor: 2 },
+        { id: 'c2_b3', type: 'bedroom',  name: 'Кабинет',        x: 0.4, y: 5.05,w: 3.6, l: 3.2, floor: 2 },
+        { id: 'c2_bt', type: 'bathroom', name: 'Ванная 2',       x: 4.05,y: 5.05,w: 3.0, l: 2.6, floor: 2 },
+        { id: 'c2_st', type: 'stairs',   name: 'Лестница',       x: 7.1, y: 5.25,w: 2.55,l: 3.4, floor: 2 },
+        { id: 'c2_bl', type: 'balcony',  name: 'Балкон 2 эт.',   x: 9.7, y: 0.6, w: 1.85,l: 4.0, floor: 2 },
+        { id: 'c2_b4', type: 'balcony',  name: 'Лоджия (каб.)',  x: 0.4, y: 8.3, w: 3.6, l: 1.5, floor: 2 }
       ]
     }
   };
@@ -64,30 +139,119 @@ window.FLOOR_PLANNER = (() => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
 
+    let floors = TEMPLATES.two58.floors;
+    let activeFloor = 1;
+    let stairStyle = 'straight';
     let rooms = clone(TEMPLATES.two58.rooms);
     let selectedId = 'r1';
     let dragId = null, mode = 'move', dragOff = { x: 0, y: 0 };
-    let tf = { ox: 0, oy: 0, sc: 44 };
+    let tf = { ox: 0, oy: 0, sc: 40 };
+
+    function visibleRooms() {
+      return rooms.filter(r => (r.floor || 1) === activeFloor);
+    }
 
     function totalArea() {
-      return rooms.reduce((s, r) => s + r.w * r.l, 0);
+      return rooms.reduce((s, r) => s + (r.type === 'stairs' ? r.w * r.l * 0.5 : r.w * r.l), 0);
+    }
+
+    function floorArea(f) {
+      return rooms.filter(r => (r.floor || 1) === f).reduce((s, r) => s + r.w * r.l, 0);
+    }
+
+    function exportState() {
+      return { floors, activeFloor, stairStyle, rooms: clone(rooms) };
+    }
+
+    function notify() {
+      if (opts.onChange) opts.onChange(rooms, selectedId, exportState());
+    }
+
+    function syncStairTwin(src) {
+      if (src.type !== 'stairs' || floors < 2) return;
+      const otherFloor = (src.floor || 1) === 1 ? 2 : 1;
+      let twin = rooms.find(r => r.type === 'stairs' && (r.floor || 1) === otherFloor);
+      if (!twin) {
+        twin = { id: 'st_f' + otherFloor, type: 'stairs', name: 'Лестница', x: src.x, y: src.y, w: src.w, l: src.l, floor: otherFloor };
+        rooms.push(twin);
+      } else {
+        twin.x = src.x; twin.y = src.y; twin.w = src.w; twin.l = src.l;
+      }
     }
 
     function fit() {
       const cw = Math.max(280, canvas.clientWidth || 640);
-      const ch = Math.max(280, canvas.clientHeight || 380);
+      const ch = Math.max(280, canvas.clientHeight || 390);
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       if (canvas.width !== Math.floor(cw * dpr) || canvas.height !== Math.floor(ch * dpr)) {
         canvas.width = Math.floor(cw * dpr);
         canvas.height = Math.floor(ch * dpr);
       }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const maxX = Math.max(8, ...rooms.map(r => r.x + r.w)) + 0.8;
-      const maxY = Math.max(7, ...rooms.map(r => r.y + r.l)) + 0.8;
-      tf.sc = Math.min((cw - 32) / maxX, (ch - 32) / maxY);
-      tf.ox = (cw - maxX * tf.sc) * 0.5 + 16;
-      tf.oy = (ch - maxY * tf.sc) * 0.5 + 16;
+      const maxX = Math.max(9.5, ...rooms.map(r => r.x + r.w)) + 0.7;
+      const maxY = Math.max(7.6, ...rooms.map(r => r.y + r.l)) + 0.7;
+      tf.sc = Math.min((cw - 28) / maxX, (ch - 28) / maxY);
+      tf.ox = (cw - maxX * tf.sc) * 0.5 + 14;
+      tf.oy = (ch - maxY * tf.sc) * 0.5 + 14;
       return { cw, ch };
+    }
+
+    function drawStairGlyph(r, x, y, w, h) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(180,83,9,0.58)';
+      ctx.lineWidth = 1.4;
+      const vertical = h >= w;
+      if (stairStyle === 'u_shape') {
+        const steps = 6;
+        for (let i = 1; i < steps; i++) {
+          const yy = y + (h * 0.72) * (i / steps);
+          ctx.beginPath(); ctx.moveTo(x + 3, yy); ctx.lineTo(x + w * 0.48, yy); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(x + w * 0.52, yy); ctx.lineTo(x + w - 3, yy); ctx.stroke();
+        }
+        ctx.strokeRect(x + w * 0.48, y + 4, w * 0.04, h * 0.68);
+      } else if (stairStyle === 'l_shape') {
+        const steps = 7;
+        for (let i = 1; i < steps; i++) {
+          const px = vertical ? x + 3 : x + w * (i / steps);
+          const py = vertical ? y + h * (i / steps) : y + 3;
+          ctx.beginPath();
+          if (vertical) { ctx.moveTo(px, py); ctx.lineTo(x + w * 0.76, py); }
+          else { ctx.moveTo(px, py); ctx.lineTo(px, y + h * 0.76); }
+          ctx.stroke();
+        }
+      } else {
+        const steps = 8;
+        for (let i = 1; i < steps; i++) {
+          ctx.beginPath();
+          if (vertical) { const yy = y + h * (i / steps); ctx.moveTo(x + 3, yy); ctx.lineTo(x + w - 3, yy); }
+          else { const xx = x + w * (i / steps); ctx.moveTo(xx, y + 3); ctx.lineTo(xx, y + h - 3); }
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawBalconyGlyph(x, y, w, h) {
+      ctx.save();
+      // Dashed laundry ropes across balcony!
+      ctx.strokeStyle = 'rgba(5,150,105,0.52)';
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([4, 3]);
+      for (let i = 1; i <= 3; i++) {
+        if (h >= w) {
+          const rx = x + (w * 0.24) + i * (w * 0.16);
+          ctx.beginPath(); ctx.moveTo(rx, y + 8); ctx.lineTo(rx, y + h - 18); ctx.stroke();
+        } else {
+          const ry = y + (h * 0.24) + i * (h * 0.16);
+          ctx.beginPath(); ctx.moveTo(x + 18, ry); ctx.lineTo(x + w - 8, ry); ctx.stroke();
+        }
+      }
+      ctx.setLineDash([]);
+      // Mini wardrobe rectangle
+      ctx.fillStyle = 'rgba(5,150,105,0.38)';
+      if (h >= w) ctx.fillRect(x + 4, y + 4, w - 8, Math.min(12, h * 0.14));
+      else ctx.fillRect(x + 4, y + 4, Math.min(12, w * 0.14), h - 8);
+      ctx.restore();
     }
 
     function draw() {
@@ -99,16 +263,35 @@ window.FLOOR_PLANNER = (() => {
       // 1-meter architectural grid
       ctx.strokeStyle = 'rgba(17,17,19,0.06)';
       ctx.lineWidth = 1;
-      for (let gx = 0; gx < 14; gx++) {
+      for (let gx = 0; gx < 16; gx++) {
         const px = tf.ox + gx * tf.sc;
         ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, ch); ctx.stroke();
       }
-      for (let gy = 0; gy < 14; gy++) {
+      for (let gy = 0; gy < 16; gy++) {
         const py = tf.oy + gy * tf.sc;
         ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(cw, py); ctx.stroke();
       }
 
-      rooms.forEach(r => {
+      // Subtle ghost of Floor 1 when editing Floor 2 so walls & stairs align cleanly
+      if (floors === 2 && activeFloor === 2) {
+        ctx.save();
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = 'rgba(17,17,19,0.16)';
+        ctx.lineWidth = 1.2;
+        rooms.filter(r => (r.floor || 1) === 1).forEach(r => {
+          ctx.strokeRect(tf.ox + r.x * tf.sc, tf.oy + r.y * tf.sc, r.w * tf.sc, r.l * tf.sc);
+        });
+        ctx.restore();
+      }
+
+      // Floor badge watermark
+      ctx.fillStyle = 'rgba(17,17,19,0.45)';
+      ctx.font = '800 11px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText(floors === 2 ? `ЭТАЖ ${activeFloor} / 2 · ${floorArea(activeFloor).toFixed(1)} м²` : `1 ЭТАЖ · ${floorArea(1).toFixed(1)} м²`, 12, 10);
+
+      visibleRooms().forEach(r => {
         const st = ROOM_COLORS[r.type] || ROOM_COLORS.living;
         const x = tf.ox + r.x * tf.sc, y = tf.oy + r.y * tf.sc;
         const w = r.w * tf.sc, h = r.l * tf.sc;
@@ -116,32 +299,39 @@ window.FLOOR_PLANNER = (() => {
 
         ctx.fillStyle = st.fill;
         ctx.fillRect(x, y, w, h);
+
+        if (r.type === 'stairs') drawStairGlyph(r, x, y, w, h);
+        if (r.type === 'balcony') drawBalconyGlyph(x, y, w, h);
+
         ctx.strokeStyle = isSel ? '#111113' : st.stroke;
         ctx.lineWidth = isSel ? 3 : 2;
         ctx.strokeRect(x, y, w, h);
 
-        // Resize corner handle
+        // Resize corner handle (bigger & touch-friendly!)
+        const hs = 12;
         ctx.fillStyle = isSel ? '#e82c21' : st.stroke;
-        ctx.fillRect(x + w - 10, y + h - 10, 10, 10);
+        ctx.fillRect(x + w - hs, y + h - hs, hs, hs);
 
         // Title + area
+        const dirTag = r.type === 'stairs' ? (activeFloor === 1 ? ' ↑ 2 эт.' : ' ↓ 1 эт.') : '';
         ctx.fillStyle = '#111113';
-        ctx.font = '800 12px Inter, sans-serif';
+        ctx.font = w < 64 ? '800 9.5px Inter, sans-serif' : '800 11.5px Inter, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(r.name, x + w * 0.5, y + h * 0.5 - 8);
-        ctx.fillStyle = '#5b5b62';
-        ctx.font = '700 10px ui-monospace, monospace';
-        ctx.fillText(`${r.w.toFixed(2)}×${r.l.toFixed(2)} м · ${(r.w * r.l).toFixed(1)} м²`, x + w * 0.5, y + h * 0.5 + 10);
+        ctx.fillText(r.name + dirTag, x + w * 0.5, y + h * 0.5 - 7);
+        ctx.fillStyle = '#47474e';
+        ctx.font = w < 64 ? '700 8.5px ui-monospace, monospace' : '700 10px ui-monospace, monospace';
+        ctx.fillText(`${r.w.toFixed(1)}×${r.l.toFixed(1)} м`, x + w * 0.5, y + h * 0.5 + 8);
       });
     }
 
     function hit(cx, cy) {
-      for (let i = rooms.length - 1; i >= 0; i--) {
-        const r = rooms[i];
+      const list = visibleRooms();
+      for (let i = list.length - 1; i >= 0; i--) {
+        const r = list[i];
         const x = tf.ox + r.x * tf.sc, y = tf.oy + r.y * tf.sc;
         const w = r.w * tf.sc, h = r.l * tf.sc;
-        if (cx >= x + w - 16 && cx <= x + w + 6 && cy >= y + h - 16 && cy <= y + h + 6) {
+        if (cx >= x + w - 24 && cx <= x + w + 10 && cy >= y + h - 24 && cy <= y + h + 10) {
           return { room: r, mode: 'resize' };
         }
         if (cx >= x && cx <= x + w && cy >= y && cy <= y + h) {
@@ -159,12 +349,11 @@ window.FLOOR_PLANNER = (() => {
         selectedId = h.room.id; dragId = h.room.id; mode = h.mode;
         try { canvas.setPointerCapture(e.pointerId); } catch {}
         dragOff = { x: (cx - tf.ox) / tf.sc - h.room.x, y: (cy - tf.oy) / tf.sc - h.room.y };
-        if (opts.onChange) opts.onChange(rooms, selectedId);
       } else {
         selectedId = null;
-        if (opts.onChange) opts.onChange(rooms, null);
       }
       draw();
+      notify();
     });
     canvas.addEventListener('pointermove', e => {
       const rect = canvas.getBoundingClientRect();
@@ -177,14 +366,16 @@ window.FLOOR_PLANNER = (() => {
       const r = rooms.find(q => q.id === dragId); if (!r) return;
       const rx = (cx - tf.ox) / tf.sc, ry = (cy - tf.oy) / tf.sc;
       if (mode === 'resize') {
-        r.w = Math.max(1.6, Math.min(7.0, Math.round((rx - r.x) * 10) / 10));
-        r.l = Math.max(1.6, Math.min(7.0, Math.round((ry - r.y) * 10) / 10));
+        const minS = (r.type === 'balcony' || r.type === 'stairs') ? 1.1 : 1.5;
+        r.w = Math.max(minS, Math.min(8.0, Math.round((rx - r.x) * 10) / 10));
+        r.l = Math.max(minS, Math.min(8.0, Math.round((ry - r.y) * 10) / 10));
       } else {
-        r.x = Math.max(0.1, Math.min(10, Math.round((rx - dragOff.x) * 10) / 10));
-        r.y = Math.max(0.1, Math.min(10, Math.round((ry - dragOff.y) * 10) / 10));
+        r.x = Math.max(0.1, Math.min(12.0, Math.round((rx - dragOff.x) * 10) / 10));
+        r.y = Math.max(0.1, Math.min(12.0, Math.round((ry - dragOff.y) * 10) / 10));
       }
+      if (r.type === 'stairs') syncStairTwin(r);
       draw();
-      if (opts.onChange) opts.onChange(rooms, selectedId);
+      notify();
     });
     const end = () => { dragId = null; };
     canvas.addEventListener('pointerup', end);
@@ -193,31 +384,112 @@ window.FLOOR_PLANNER = (() => {
     draw();
     return {
       TEMPLATES,
+      STAIR_STYLES,
       setTemplate(id) {
         const tpl = TEMPLATES[id]; if (!tpl) return;
+        floors = tpl.floors || 1;
+        stairStyle = tpl.stairStyle || 'straight';
+        activeFloor = 1;
         rooms = clone(tpl.rooms);
         selectedId = rooms[0] ? rooms[0].id : null;
         draw();
-        if (opts.onChange) opts.onChange(rooms, selectedId);
+        notify();
+      },
+      setState(st) {
+        if (!st || !Array.isArray(st.rooms) || !st.rooms.length) return;
+        floors = st.floors === 2 ? 2 : 1;
+        stairStyle = STAIR_STYLES[st.stairStyle] ? st.stairStyle : 'straight';
+        rooms = clone(st.rooms);
+        activeFloor = st.activeFloor === 2 && floors === 2 ? 2 : 1;
+        selectedId = (visibleRooms()[0] || rooms[0]).id;
+        draw();
+        notify();
+      },
+      setFloorCount(n) {
+        const next = n === 2 ? 2 : 1;
+        if (next === floors) return;
+        floors = next;
+        if (floors === 2) {
+          // Ensure Floor 2 has at least a stairs opening + bedroom + balcony if empty
+          if (!rooms.some(r => r.type === 'stairs' && (r.floor || 1) === 1)) {
+            const st1 = { id: 'st_f1_' + Date.now(), type: 'stairs', name: 'Лестница', x: 6.1, y: 4.4, w: 2.2, l: 2.9, floor: 1 };
+            rooms.push(st1);
+            syncStairTwin(st1);
+          } else {
+            const st1 = rooms.find(r => r.type === 'stairs' && (r.floor || 1) === 1);
+            if (st1) syncStairTwin(st1);
+          }
+          if (!rooms.some(r => (r.floor || 1) === 2 && r.type !== 'stairs')) {
+            rooms.push(
+              { id: 'f2_b1_' + Date.now(), type: 'bedroom', name: 'Спальня (2 эт.)', x: 0.4, y: 0.4, w: 3.8, l: 4.0, floor: 2 },
+              { id: 'f2_bl_' + Date.now(), type: 'balcony', name: 'Балкон 2 эт.',   x: 4.3, y: 0.4, w: 3.2, l: 1.5, floor: 2 }
+            );
+          }
+          activeFloor = 2;
+        } else {
+          activeFloor = 1;
+        }
+        selectedId = (visibleRooms()[0] || rooms[0] || {}).id || null;
+        draw();
+        notify();
+      },
+      setActiveFloor(f) {
+        activeFloor = (f === 2 && floors === 2) ? 2 : 1;
+        const vis = visibleRooms();
+        if (!vis.some(r => r.id === selectedId)) selectedId = vis[0] ? vis[0].id : null;
+        draw();
+        notify();
+      },
+      setStairStyle(s) {
+        if (!STAIR_STYLES[s]) return;
+        stairStyle = s;
+        draw();
+        notify();
       },
       addRoom(type) {
         const st = ROOM_COLORS[type] || ROOM_COLORS.living;
-        const nr = { id: 'r' + Date.now(), type, name: st.label, x: 1.0 + (rooms.length % 3) * 0.6, y: 1.0 + (rooms.length % 3) * 0.5, w: 3.0, l: 3.4 };
-        rooms.push(nr); selectedId = nr.id; draw();
-        if (opts.onChange) opts.onChange(rooms, selectedId);
+        const w = type === 'balcony' ? 3.4 : (type === 'stairs' ? 2.2 : 3.0);
+        const l = type === 'balcony' ? 1.5 : (type === 'stairs' ? 2.9 : 3.4);
+        const count = rooms.filter(r => r.type === type && (r.floor || 1) === activeFloor).length;
+        const nr = {
+          id: 'r' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+          type,
+          name: count ? `${st.label} ${count + 1}` : st.label,
+          x: 0.8 + (rooms.length % 4) * 0.65,
+          y: 0.8 + (rooms.length % 4) * 0.55,
+          w, l,
+          floor: activeFloor
+        };
+        rooms.push(nr);
+        if (type === 'stairs' && floors === 2) syncStairTwin(nr);
+        selectedId = nr.id;
+        draw();
+        notify();
       },
       removeSelected() {
-        if (!selectedId || rooms.length <= 1) return;
-        rooms = rooms.filter(r => r.id !== selectedId);
-        selectedId = rooms[0].id; draw();
-        if (opts.onChange) opts.onChange(rooms, selectedId);
+        if (!selectedId) return;
+        const target = rooms.find(r => r.id === selectedId);
+        if (!target || visibleRooms().length <= 1) return;
+        if (target.type === 'stairs') {
+          rooms = rooms.filter(r => r.type !== 'stairs');
+        } else {
+          rooms = rooms.filter(r => r.id !== selectedId);
+        }
+        selectedId = (visibleRooms()[0] || rooms[0] || {}).id || null;
+        draw();
+        notify();
       },
+      getFloors() { return floors; },
+      getActiveFloor() { return activeFloor; },
+      getStairStyle() { return stairStyle; },
       getSelected() { return rooms.find(r => r.id === selectedId) || null; },
       getRooms() { return rooms; },
+      exportState,
       totalArea,
+      floorArea,
       draw
     };
   }
 
-  return { create, TEMPLATES, ROOM_COLORS };
+  return { create, TEMPLATES, ROOM_COLORS, STAIR_STYLES };
 })();
