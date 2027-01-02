@@ -631,6 +631,18 @@
         : (fl === 3 ? '3 этажа (дом)' : (fl === 2 ? '2 этажа (дом)' : '1 этаж (квартира)'));
       $('#aptFloorsBadge').textContent = `${flWord} · балконов: ${cntBal}${cntSt ? ' · лестница' : ''}`;
     }
+    if ($('#apt3dEyebrow') && $('#apt3dHeading')) {
+      if (obj === 'garage') {
+        $('#apt3dEyebrow').textContent = fl >= 2 ? '3D-МАКЕТ 2-ЭТАЖНОГО ГАРАЖА' : '3D-МАКЕТ ГАРАЖА И МАСТЕРСКОЙ';
+        $('#apt3dHeading').textContent = 'Автомобиль, секционные ворота, стеллажи и верстак в 3D';
+      } else if (obj === 'house' || fl >= 2) {
+        $('#apt3dEyebrow').textContent = `3D-МАКЕТ ЧАСТНОГО ДОМА (${fl} ЭТАЖА)`;
+        $('#apt3dHeading').textContent = 'Все комнаты, окна, лестница и балконы в объёмном разрезе';
+      } else {
+        $('#apt3dEyebrow').textContent = '3D-МАКЕТ КВАРТИРЫ';
+        $('#apt3dHeading').textContent = 'Кухня, гостиная, спальня, ванная и балкон в объёмном разрезе';
+      }
+    }
     const curTpl = aptPlan.getTemplateId ? aptPlan.getTemplateId() : '';
     $$('[data-apt-tpl]').forEach(b => {
       const act = b.dataset.aptTpl === curTpl;
@@ -3114,12 +3126,12 @@
         { id: 'sink', lbl: 'Мойки' },
         { id: 'bath_sink', lbl: 'Раковины' },
         { id: 'sofa', lbl: 'Диваны' },
-        { id: 'lamp', lbl: 'Свет / IP65' },
+        { id: 'lamp', lbl: 'Свет и лампы' },
         { id: 'counter', lbl: 'Столешницы' },
         { id: 'backsplash', lbl: 'Плитка / фартук' },
         { id: 'floor', lbl: 'Пол' },
         { id: 'wallpaper', lbl: 'Обои' },
-        { id: 'dishwasher', lbl: 'ПММ' },
+        { id: 'dishwasher', lbl: 'Посудомойки' },
         { id: 'hood', lbl: 'Вытяжки' },
         { id: 'chair', lbl: 'Стулья' },
         { id: 'table', lbl: 'Столы' }

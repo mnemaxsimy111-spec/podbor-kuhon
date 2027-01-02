@@ -6373,3 +6373,79 @@ body[data-ws="house"] #catalog { display: block !important; }
   .hub-tabs { flex-wrap: nowrap; gap: 6px; }
   .hub-tab { font-size: 12px; padding: 9px 10px; }
 }
+
+/* =========================== v28: PLAIN 4-STEP GUIDE, INLINE PLANNER TIP & LEGEND =========================== */
+.guide-strip-4 {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #fffdf8, #f4f1ea);
+  border: 1.5px solid #dfd9cc;
+}
+.gs4-title {
+  font-size: 13.5px;
+  font-weight: 900;
+  color: var(--ink);
+  margin-bottom: 10px;
+}
+.gs4-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.gs4-item {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  padding: 9px 10px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid var(--line);
+}
+.gs4-item > span {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--red);
+  color: #fff;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.gs4-item strong { display: block; font-size: 12.5px; font-weight: 800; line-height: 1.25; }
+.gs4-item small { display: block; font-size: 11px; color: var(--ink-muted); line-height: 1.32; margin-top: 2px; }
+
+.plan-inline-tip {
+  padding: 9px 14px;
+  font-size: 12px;
+  line-height: 1.42;
+  color: var(--ink);
+  background: #fff8eb;
+  border-top: 1px solid #f0dfbe;
+  border-bottom: 1px solid #f0dfbe;
+}
+.plan-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+.plan-legend span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.plan-legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+@media (max-width: 980px) {
+  .gs4-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .gs4-grid { grid-template-columns: 1fr; }
+  .plan-inline-tip { font-size: 11.5px; padding: 8px 11px; }
+}

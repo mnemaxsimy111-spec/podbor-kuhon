@@ -1283,45 +1283,123 @@ window.KITCHEN_3D = (() => {
           { pos: [W - 0.56, 0.65, L * 0.62], text: 'Зона отдыха', cls: 'pin-keep' }
         ];
       } else if (roomType === 'garage') {
-        // Concrete/epoxy floor look + sectional gate + car silhouette + metal racks + workbench + IP65 LED tubes!
-        sb.addBox({ group: 'Floor', color: [0.46, 0.48, 0.51], rough: 0.68 }, 0.02, 0.002, 0.02, W - 0.02, 0.012, L - 0.02);
-        // Sectional roll-up garage door on back wall (Z = 0)
-        const gateW = Math.min(W - 0.7, 3.0);
+        // Epoxy floor + dark parking bay + yellow safety striping + rubber wheel stop
+        sb.addBox({ group: 'Floor', color: [0.56, 0.58, 0.61], rough: 0.52 }, 0.02, 0.002, 0.02, W - 0.02, 0.010, L - 0.02);
+        const bx0 = W * 0.17, bx1 = W * 0.83, bz0 = 0.45, bz1 = L - 0.45;
+        sb.addBox({ group: 'Floor', color: [0.30, 0.33, 0.37], rough: 0.46, metal: 0.08 }, bx0, 0.010, bz0, bx1, 0.016, bz1);
+        sb.addBox({ group: 'Floor', color: [0.93, 0.72, 0.08], rough: 0.45 }, bx0 - 0.05, 0.012, bz0, bx0 + 0.01, 0.019, bz1);
+        sb.addBox({ group: 'Floor', color: [0.93, 0.72, 0.08], rough: 0.45 }, bx1 - 0.01, 0.012, bz0, bx1 + 0.05, 0.019, bz1);
+        sb.addBox({ group: 'Floor', color: [0.93, 0.72, 0.08], rough: 0.45 }, bx0 - 0.05, 0.012, bz1 - 0.06, bx1 + 0.05, 0.019, bz1);
+        // Rubber wheel stop
+        sb.addBox({ group: 'Floor', color: [0.12, 0.12, 0.14], rough: 0.85 }, W * 0.5 - 0.75, 0.016, L - 0.88, W * 0.5 + 0.75, 0.095, L - 0.74);
+        sb.addBox({ group: 'Floor', color: [0.93, 0.72, 0.08], rough: 0.45 }, W * 0.5 - 0.55, 0.02, L - 0.885, W * 0.5 - 0.25, 0.097, L - 0.735);
+        sb.addBox({ group: 'Floor', color: [0.93, 0.72, 0.08], rough: 0.45 }, W * 0.5 + 0.25, 0.02, L - 0.885, W * 0.5 + 0.55, 0.097, L - 0.735);
+
+        // Sectional roll-up gate on back wall (Z = 0) with frosted top window row, steel tracks & motor rail!
+        const gateW = Math.min(W - 0.65, 3.05);
         const gx0 = (W - gateW) * 0.5;
-        sb.addBox({ group: 'Garage_Gate', wallTag: 'back', color: [0.16, 0.18, 0.21], metal: 0.62, rough: 0.38 }, gx0 - 0.06, 0.02, 0.0, gx0 + gateW + 0.06, 2.26, 0.08);
+        sb.addBox({ group: 'Garage_Gate', wallTag: 'back', color: [0.13, 0.15, 0.18], metal: 0.72, rough: 0.34 }, gx0 - 0.08, 0.0, 0.0, gx0 + gateW + 0.08, 2.34, 0.09);
         for (let i = 0; i < 6; i++) {
-          const sy = 0.08 + i * 0.36;
-          sb.addBox({ group: 'Garage_Gate', wallTag: 'back', color: [0.24, 0.27, 0.32], metal: 0.45, rough: 0.44 }, gx0, sy, 0.01, gx0 + gateW, sy + 0.33, 0.095);
+          const sy = 0.04 + i * 0.38;
+          sb.addBox({ group: 'Garage_Gate', wallTag: 'back', color: [0.22, 0.25, 0.30], metal: 0.52, rough: 0.38 }, gx0, sy, 0.012, gx0 + gateW, sy + 0.35, 0.10);
+          sb.addBox({ group: 'Garage_Gate', wallTag: 'back', color: [0.14, 0.16, 0.20], metal: 0.65, rough: 0.35 }, gx0, sy + 0.35, 0.02, gx0 + gateW, sy + 0.365, 0.105);
         }
-        // Car silhouette in center bay
+        // Top frosted window row across the gate
+        for (let wi = 0; wi < 4; wi++) {
+          const wx0 = gx0 + 0.20 + wi * ((gateW - 0.40) / 4) + 0.04;
+          const wx1 = gx0 + 0.20 + (wi + 1) * ((gateW - 0.40) / 4) - 0.04;
+          sb.addBox({ group: 'Garage_Gate', wallTag: 'back', color: [0.76, 0.88, 0.96], emissive: [0.42, 0.52, 0.64], opacity: 0.82, rough: 0.14 }, wx0, 1.98, 0.092, wx1, 2.22, 0.112);
+        }
+        // Vertical side tracks + overhead ceiling opener rail
+        [gx0 - 0.04, gx0 + gateW + 0.04].forEach(tx => {
+          sb.addBox({ group: 'Garage_Gate', color: [0.72, 0.75, 0.80], metal: 0.82, rough: 0.28 }, tx - 0.025, 0.02, 0.06, tx + 0.025, 2.34, 0.12);
+          sb.addBox({ group: 'Garage_Gate', wallTag: 'ceiling', color: [0.72, 0.75, 0.80], metal: 0.82, rough: 0.28 }, tx - 0.025, 2.32, 0.08, tx + 0.025, 2.37, 2.2);
+        });
+        sb.addBox({ group: 'Garage_Gate', wallTag: 'ceiling', color: [0.16, 0.18, 0.22], metal: 0.6, rough: 0.36 }, W * 0.5 - 0.12, H - 0.28, 2.05, W * 0.5 + 0.12, H - 0.12, 2.35);
+
+        // Detailed multi-part SUV/crossover in parking bay (chassis, bumpers, cabin, glass, mirrors, headlights, taillights, 5-spoke rims!)
         const carX = W * 0.5, carZ = L * 0.52;
-        const carW = Math.min(1.78, W - 1.5), carL = Math.min(4.1, L - 1.3);
-        sb.addShadow(carX - carW * 0.55, carZ - carL * 0.52, carX + carW * 0.55, carZ + carL * 0.52, 0.55, true);
-        sb.addBox({ group: 'Garage_Car', color: [0.72, 0.12, 0.12], metal: 0.58, rough: 0.28 }, carX - carW * 0.5, 0.28, carZ - carL * 0.5, carX + carW * 0.5, 0.86, carZ + carL * 0.5);
-        sb.addBox({ group: 'Garage_Car', color: [0.12, 0.15, 0.20], metal: 0.82, rough: 0.12 }, carX - carW * 0.42, 0.86, carZ - carL * 0.28, carX + carW * 0.42, 1.38, carZ + carL * 0.22);
+        const carW = Math.min(1.80, W - 1.55), carL = Math.min(4.15, L - 1.35);
+        sb.addShadow(carX - carW * 0.58, carZ - carL * 0.54, carX + carW * 0.58, carZ + carL * 0.54, 0.62, true);
+        // Dark lower sills & bumpers
+        sb.addBox({ group: 'Garage_Car', color: [0.10, 0.11, 0.13], rough: 0.62 }, carX - carW * 0.51, 0.22, carZ - carL * 0.51, carX + carW * 0.51, 0.34, carZ + carL * 0.51);
+        // Glossy metallic body lower hull
+        sb.addBox({ group: 'Garage_Car', color: [0.74, 0.11, 0.11], metal: 0.62, rough: 0.20 }, carX - carW * 0.49, 0.34, carZ - carL * 0.49, carX + carW * 0.49, 0.84, carZ + carL * 0.49);
+        // Sculpted hood & trunk steps
+        sb.addBox({ group: 'Garage_Car', color: [0.78, 0.12, 0.12], metal: 0.64, rough: 0.18 }, carX - carW * 0.45, 0.84, carZ - carL * 0.46, carX + carW * 0.45, 0.90, carZ - carL * 0.20);
+        // Cabin body + tinted glass wrap + roof + silver roof rails
+        sb.addBox({ group: 'Garage_Car', color: [0.10, 0.14, 0.20], metal: 0.82, rough: 0.10 }, carX - carW * 0.43, 0.86, carZ - carL * 0.26, carX + carW * 0.43, 1.36, carZ + carL * 0.30);
+        sb.addBox({ group: 'Garage_Car', color: [0.74, 0.11, 0.11], metal: 0.62, rough: 0.20 }, carX - carW * 0.44, 1.35, carZ - carL * 0.25, carX + carW * 0.44, 1.42, carZ + carL * 0.28);
+        [-1, 1].forEach(s => {
+          sb.addBox({ group: 'Garage_Car', color: [0.80, 0.82, 0.86], metal: 0.88, rough: 0.22 }, carX + s * (carW * 0.34) - 0.02, 1.42, carZ - carL * 0.18, carX + s * (carW * 0.34) + 0.02, 1.46, carZ + carL * 0.22);
+          // Side mirrors
+          sb.addBox({ group: 'Garage_Car', color: [0.74, 0.11, 0.11], metal: 0.6, rough: 0.22 }, carX + s * (carW * 0.50) - 0.06, 0.86, carZ - carL * 0.19, carX + s * (carW * 0.50) + 0.08, 0.95, carZ - carL * 0.09);
+          // White LED headlights (facing gate Z = 0) + red LED taillights (facing room rear Z = L)
+          sb.addBox({ group: 'Garage_Car', color: [1, 1, 1], emissive: [1, 0.97, 0.84], rough: 0.1 }, carX + s * (carW * 0.34) - 0.14, 0.60, carZ - carL * 0.505, carX + s * (carW * 0.34) + 0.14, 0.70, carZ - carL * 0.485);
+          sb.addBox({ group: 'Garage_Car', color: [0.95, 0.12, 0.12], emissive: [0.85, 0.08, 0.08], rough: 0.14 }, carX + s * (carW * 0.34) - 0.15, 0.62, carZ + carL * 0.485, carX + s * (carW * 0.34) + 0.15, 0.72, carZ + carL * 0.505);
+        });
+        // Front grille + chrome bar + license plate
+        sb.addBox({ group: 'Garage_Car', color: [0.09, 0.10, 0.12], metal: 0.4, rough: 0.5 }, carX - carW * 0.26, 0.38, carZ - carL * 0.505, carX + carW * 0.26, 0.60, carZ - carL * 0.49);
+        sb.addBox({ group: 'Garage_Car', color: [0.88, 0.90, 0.94], metal: 0.9, rough: 0.16 }, carX - carW * 0.24, 0.52, carZ - carL * 0.51, carX + carW * 0.24, 0.55, carZ - carL * 0.495);
+        sb.addBox({ group: 'Garage_Car', color: [0.96, 0.96, 0.96], rough: 0.35 }, carX - 0.18, 0.35, carZ + carL * 0.495, carX + 0.18, 0.44, carZ + carL * 0.515);
+        // 4 rubber tires + silver alloy rims
         [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
-          sb.addCylinder({ group: 'Garage_Car', color: [0.08, 0.08, 0.09], rough: 0.90 }, carX + sx * (carW * 0.46), 0.30, carZ + sz * (carL * 0.30), 0.30, 0.30, 0.22, 16, 'x');
+          const wx = carX + sx * (carW * 0.48), wz = carZ + sz * (carL * 0.30);
+          sb.addCylinder({ group: 'Garage_Car', color: [0.08, 0.08, 0.10], rough: 0.92 }, wx, 0.31, wz, 0.31, 0.31, 0.22, 20, 'x');
+          sb.addCylinder({ group: 'Garage_Car', color: [0.82, 0.85, 0.90], metal: 0.88, rough: 0.22 }, wx + sx * 0.02, 0.31, wz, 0.19, 0.19, 0.21, 14, 'x');
         });
-        // Metal storage shelving rack on left wall (X = 0)
-        [[0.06, 0.52], [0.46, 0.52], [0.06, 2.32], [0.46, 2.32]].forEach(([px, pz]) => {
-          sb.addBox({ group: 'Garage_Racks', color: [0.12, 0.13, 0.15], metal: 0.75, rough: 0.36 }, px - 0.02, 0, pz - 0.02, px + 0.02, 1.98, pz + 0.02);
+
+        // Open steel shelving rack loaded with storage boxes & spare tires (left wall X = 0)
+        [[0.06, 0.50], [0.46, 0.50], [0.06, 2.38], [0.46, 2.38]].forEach(([px, pz]) => {
+          sb.addBox({ group: 'Garage_Racks', color: [0.14, 0.16, 0.19], metal: 0.78, rough: 0.32 }, px - 0.022, 0, pz - 0.022, px + 0.022, 2.02, pz + 0.022);
         });
-        [0.14, 0.62, 1.10, 1.56, 1.94].forEach((sy, idx) => {
-          sb.addBox({ group: 'Garage_Racks', color: [0.36, 0.39, 0.43], metal: 0.5, rough: 0.48 }, 0.05, sy, 0.50, 0.48, sy + 0.028, 2.34);
-          if (idx === 1 || idx === 2) sb.addBox({ group: 'Curtains_Decor', color: [0.76, 0.56, 0.34], rough: 0.85 }, 0.10, sy + 0.03, 0.72 + idx * 0.12, 0.42, sy + 0.32, 1.24 + idx * 0.12);
+        [0.14, 0.62, 1.12, 1.60, 1.98].forEach((sy, idx) => {
+          sb.addBox({ group: 'Garage_Racks', color: [0.34, 0.37, 0.42], metal: 0.55, rough: 0.44 }, 0.05, sy, 0.48, 0.48, sy + 0.032, 2.40);
+          if (idx === 0) {
+            // 3 spare winter tires on bottom shelf!
+            [0.85, 1.42, 1.98].forEach(tz => {
+              sb.addCylinder({ group: 'Garage_Racks', color: [0.09, 0.09, 0.11], rough: 0.92 }, 0.27, sy + 0.24, tz, 0.22, 0.22, 0.16, 16, 'z');
+            });
+          } else if (idx === 1) {
+            sb.addBox({ group: 'Curtains_Decor', color: [0.18, 0.38, 0.62], rough: 0.48 }, 0.09, sy + 0.032, 0.62, 0.44, sy + 0.32, 1.18);
+            sb.addBox({ group: 'Curtains_Decor', color: [0.76, 0.54, 0.32], rough: 0.85 }, 0.09, sy + 0.032, 1.28, 0.44, sy + 0.36, 1.82);
+            sb.addBox({ group: 'Curtains_Decor', color: [0.70, 0.22, 0.18], rough: 0.48 }, 0.09, sy + 0.032, 1.92, 0.42, sy + 0.28, 2.30);
+          } else if (idx === 2) {
+            sb.addBox({ group: 'Curtains_Decor', color: [0.76, 0.54, 0.32], rough: 0.85 }, 0.10, sy + 0.032, 0.72, 0.43, sy + 0.34, 1.32);
+            sb.addBox({ group: 'Curtains_Decor', color: [0.28, 0.31, 0.36], rough: 0.52 }, 0.10, sy + 0.032, 1.48, 0.43, sy + 0.30, 2.15);
+          }
         });
-        // Heavy-duty wooden workbench + pegboard on right wall (X = W)
-        sb.addBox({ group: 'Garage_Bench', color: [0.18, 0.20, 0.24], metal: 0.65, rough: 0.38 }, W - 0.62, 0.0, L * 0.30, W - 0.02, 0.86, L * 0.70);
-        sb.addBox({ group: 'Garage_Bench', tex: 'oak_warm', color: [1, 1, 1], rough: 0.58 }, W - 0.66, 0.86, L * 0.28, W - 0.01, 0.91, L * 0.72);
-        sb.addBox({ group: 'Garage_Bench', color: [0.22, 0.25, 0.30], metal: 0.55, rough: 0.44 }, W - 0.06, 0.98, L * 0.30, W - 0.01, 1.72, L * 0.70);
-        // Twin IP65 linear LED ceiling fixtures (4000K neutral workshop light)
+        // Red rolling tool chest next to the rack
+        sb.addBox({ group: 'Garage_Racks', color: [0.74, 0.12, 0.12], metal: 0.55, rough: 0.34 }, 0.06, 0.08, 2.66, 0.52, 0.92, 3.42);
+        for (let di = 0; di < 4; di++) {
+          sb.addBox({ group: 'Garage_Racks', color: [0.85, 0.87, 0.90], metal: 0.88, rough: 0.22 }, 0.52, 0.20 + di * 0.18, 2.74, 0.54, 0.24 + di * 0.18, 3.34);
+        }
+
+        // Heavy-duty butcher-block workbench + blue vise + tool pegboard (right wall X = W)
+        const wb0 = L * 0.24, wb1 = L * 0.72;
+        [[W - 0.60, wb0 + 0.06], [W - 0.08, wb0 + 0.06], [W - 0.60, wb1 - 0.06], [W - 0.08, wb1 - 0.06]].forEach(([px, pz]) => {
+          sb.addBox({ group: 'Garage_Bench', color: [0.16, 0.18, 0.22], metal: 0.75, rough: 0.34 }, px - 0.025, 0.0, pz - 0.025, px + 0.025, 0.86, pz + 0.025);
+        });
+        sb.addBox({ group: 'Garage_Bench', color: [0.22, 0.25, 0.30], metal: 0.55, rough: 0.44 }, W - 0.58, 0.22, wb0 + 0.06, W - 0.08, 0.25, wb1 - 0.06);
+        sb.addBox({ group: 'Garage_Bench', tex: 'oak_warm', color: [1, 1, 1], rough: 0.54 }, W - 0.65, 0.86, wb0, W - 0.02, 0.915, wb1);
+        sb.addBox({ group: 'Garage_Bench', color: [0.12, 0.32, 0.76], metal: 0.65, rough: 0.34 }, W - 0.56, 0.915, wb0 + 0.22, W - 0.38, 1.07, wb0 + 0.40);
+        // Pegboard + hanging tools
+        sb.addBox({ group: 'Garage_Bench', color: [0.20, 0.23, 0.27], metal: 0.6, rough: 0.42 }, W - 0.055, 0.98, wb0 + 0.06, W - 0.01, 1.82, wb1 - 0.06);
+        for (let ti = 0; ti < 7; ti++) {
+          const tz = wb0 + 0.26 + ti * ((wb1 - wb0 - 0.52) / 6);
+          const th = 0.24 + (ti % 3) * 0.12;
+          sb.addBox({ group: 'Garage_Bench', color: [0.80, 0.84, 0.88], metal: 0.9, rough: 0.20 }, W - 0.075, 1.40 - th * 0.5, tz - 0.025, W - 0.055, 1.40 + th * 0.5, tz + 0.025);
+        }
+
+        // Twin cool-white suspended LED shop bars (4000K workshop lighting)
         [W * 0.28, W * 0.72].forEach(lx => {
-          sb.addBox({ group: 'Lighting', wallTag: 'ceiling', color: [0.95, 0.98, 1.0], emissive: [0.92, 0.96, 1.0], rough: 0.2 }, lx - 0.04, H - 0.09, L * 0.22, lx + 0.04, H - 0.03, L * 0.76);
+          sb.addBox({ group: 'Lighting', wallTag: 'ceiling', color: [0.95, 0.98, 1.0], emissive: [0.92, 0.97, 1.0], rough: 0.16 }, lx - 0.045, H - 0.10, L * 0.20, lx + 0.045, H - 0.04, L * 0.78);
         });
         sb.pins = [
-          { pos: [W * 0.5, 1.4, 0.25], text: 'Секционные ворота', cls: 'pin-keep' },
-          { pos: [0.35, 1.25, 1.42], text: 'Стеллаж ЛМ 87767422', cls: 'pin-new' },
-          { pos: [W - 0.36, 1.15, L * 0.50], text: 'Верстак / мастерская', cls: 'pin-new' }
+          { pos: [W * 0.5, 1.45, 0.25], text: 'Секционные ворота', cls: 'pin-keep' },
+          { pos: [0.35, 1.35, 1.45], text: 'Стеллаж и шины', cls: 'pin-new' },
+          { pos: [W - 0.36, 1.25, L * 0.48], text: 'Верстак + инструмент', cls: 'pin-new' },
+          { pos: [carX, 1.45, carZ], text: 'Машиноместо', cls: 'pin-free' }
         ];
       } else {
         // Hallway: floor-to-ceiling wardrobe + bench + mirror + console!

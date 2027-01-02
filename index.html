@@ -17,7 +17,7 @@
   <link rel="shortcut icon" href="assets/favicon.ico" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="stylesheet" href="styles/main.css?v=20270102f" />
+  <link rel="stylesheet" href="styles/main.css?v=20270102g" />
 </head>
 <body>
 
@@ -251,17 +251,28 @@
         <div class="proj-icon">🚗</div>
         <span class="proj-tag">ГАРАЖ · 1–2 АВТО</span>
         <h3>Гараж и мастерская</h3>
-        <p>Ворота, стеллажи, верстак, свет IP65 и <strong>2-этажный гараж</strong> в 3D.</p>
+        <p>Ворота, авто, стеллажи, верстак, яркий свет и <strong>2-этажный гараж</strong> в 3D.</p>
       </button>
+    </div>
+
+    <!-- PLAIN-LANGUAGE 4-STEP GUIDE ALWAYS VISIBLE -->
+    <div class="guide-strip-4" aria-label="Простая инструкция: как пользоваться сайтом">
+      <div class="gs4-title">📘 Как пользоваться — за 4 простых шага:</div>
+      <div class="gs4-grid">
+        <div class="gs4-item"><span>1</span><div><strong>Выберите город</strong><small>Покажем ближайшие магазины (Вологда и ещё 167 городов РФ).</small></div></div>
+        <div class="gs4-item"><span>2</span><div><strong>Выберите объект</strong><small>Квартира, дом на 2–3 этажа или гараж — кнопками выше.</small></div></div>
+        <div class="gs4-item"><span>3</span><div><strong>Настройте план и 3D</strong><small>Двигайте комнаты мышью или пальцем, а ниже крутите 3D-макет.</small></div></div>
+        <div class="gs4-item"><span>4</span><div><strong>Смотрите цены и товары</strong><small>Вкладка «3. Цены и товары» покажет ссылки прямо на магазины.</small></div></div>
+      </div>
     </div>
 
     <!-- CLEAN WORKSPACE TABS (separates the site so it's NOT cluttered!) -->
     <div id="hubTabs" class="hub-tabs" role="tablist" aria-label="Разделы сайта">
-      <button type="button" class="hub-tab active" data-ws="house">🏡 Планировки: кв / дом / гараж</button>
-      <button type="button" class="hub-tab" data-ws="room">🎨 3D-комната и кухня №01</button>
-      <button type="button" class="hub-tab" data-ws="prices">💰 Смета и артикулы</button>
-      <button type="button" class="hub-tab" data-ws="extras">📤 Фото и частые вопросы</button>
-      <button type="button" class="hub-tab is-all" data-ws="all" title="Показать все разделы на одной ленте">Всё сразу</button>
+      <button type="button" class="hub-tab active" data-ws="house">1. Планировка</button>
+      <button type="button" class="hub-tab" data-ws="room">2. Дизайн комнаты</button>
+      <button type="button" class="hub-tab" data-ws="prices">3. Цены и товары</button>
+      <button type="button" class="hub-tab" data-ws="extras">4. Своё фото и помощь</button>
+      <button type="button" class="hub-tab is-all" data-ws="all" title="Показать все разделы на одной ленте">Показать всё</button>
     </div>
 
     <!-- READY DEMO CASES: USER'S CURRENT APARTMENT & KITCHEN #01 ALWAYS VISIBLE -->
@@ -343,7 +354,7 @@
         <h2 class="section-title">Планировка, балконы, лестницы и гаражи</h2>
       </div>
       <p class="section-sub">
-        Переключайтесь между <strong>квартирой</strong>, <strong>частным домом</strong> (1–3 этажа) и <strong>гаражом</strong>. Каталог артикулов и смета автоматически подстраиваются под выбранный тип объекта.
+        Сначала выберите тип объекта ниже (<strong>Квартира</strong>, <strong>Частный дом</strong> или <strong>Гараж</strong>), затем нажмите готовый шаблон — 3D-макет, цены и список товаров обновятся сами.
       </p>
     </div>
 
@@ -358,15 +369,15 @@
         <div class="apt-toolbar">
           <div id="aptTemplates" class="apt-templates"></div>
           <div class="apt-floor-row">
-            <div class="apt-floor-switch" role="group" aria-label="Этажность дома">
-              <button id="btnFloors1" class="chip-btn active" type="button">1 эт.</button>
-              <button id="btnFloors2" class="chip-btn" type="button">2 эт.</button>
-              <button id="btnFloors3" class="chip-btn" type="button">3 эт.</button>
+            <div class="apt-floor-switch" role="group" aria-label="Сколько этажей">
+              <button id="btnFloors1" class="chip-btn active" type="button">1 этаж</button>
+              <button id="btnFloors2" class="chip-btn" type="button">2 этажа</button>
+              <button id="btnFloors3" class="chip-btn" type="button">3 этажа</button>
             </div>
-            <div id="aptFloorPickWrap" class="apt-floor-switch hidden" role="group" aria-label="Активный этаж">
-              <button class="chip-btn active" data-edit-floor="1" type="button">Ред. 1 эт.</button>
-              <button class="chip-btn" data-edit-floor="2" type="button">Ред. 2 эт.</button>
-              <button class="chip-btn hidden" data-edit-floor="3" id="btnEditFloor3" type="button">Ред. 3 эт.</button>
+            <div id="aptFloorPickWrap" class="apt-floor-switch hidden" role="group" aria-label="Какой этаж правим">
+              <button class="chip-btn active" data-edit-floor="1" type="button">Правлю: 1 этаж</button>
+              <button class="chip-btn" data-edit-floor="2" type="button">Правлю: 2 этаж</button>
+              <button class="chip-btn hidden" data-edit-floor="3" id="btnEditFloor3" type="button">Правлю: 3 этаж</button>
             </div>
             <select id="aptStairSelect" class="budget-select" title="Тип лестницы" style="font-size:11px;padding:5px 9px;">
               <option value="straight">Лестница: прямая (145 000 ₽/пролёт)</option>
@@ -375,8 +386,22 @@
             </select>
           </div>
         </div>
+        <div class="plan-inline-tip">
+          <strong>✋ Как менять план:</strong> нажмите на любую комнату → тяните за <strong>середину</strong>, чтобы перенести → тяните за <strong>маленький квадрат в правом нижнем углу</strong>, чтобы изменить размер. Чтобы зайти внутрь комнаты, нажмите справа <strong>«Открыть комнату в 3D →»</strong>.
+        </div>
         <div class="apt-canvas-wrap">
           <canvas id="aptPlanCanvas" aria-label="Интерактивный план всей квартиры и дома"></canvas>
+        </div>
+        <div class="plan-legend" aria-label="Обозначения цветов на плане">
+          <span><i style="background:#e82c21"></i>Кухня</span>
+          <span><i style="background:#2563eb"></i>Гостиная</span>
+          <span><i style="background:#7c3aed"></i>Спальня</span>
+          <span><i style="background:#0284c7"></i>Ванная</span>
+          <span><i style="background:#059669"></i>Балкон</span>
+          <span><i style="background:#d97706"></i>Лестница</span>
+          <span><i style="background:#334155"></i>Гараж</span>
+          <span><i style="background:#b45309"></i>Мастерская</span>
+          <span><i style="background:#475569"></i>Хозблок</span>
         </div>
         <div class="apt-add-row">
           <span class="jt-label">Добавить:</span>
@@ -443,8 +468,8 @@
     <div id="apt3dCard" class="apt3d-card">
       <div class="apt3d-head">
         <div>
-          <div class="eyebrow" style="margin-bottom:2px;"><span class="eyebrow-dot"></span>3D-ПРОЕКЦИЯ ВСЕЙ КВАРТИРЫ / ДОМА</div>
-          <h3 style="margin:0;font-size:18px;font-weight:900;">Объёмный разрез со всеми этажами, лестницей и балконом</h3>
+          <div class="eyebrow" style="margin-bottom:2px;"><span class="eyebrow-dot"></span><span id="apt3dEyebrow">3D-МАКЕТ КВАРТИРЫ</span></div>
+          <h3 id="apt3dHeading" style="margin:0;font-size:18px;font-weight:900;">Крутите объёмный макет мышью или пальцем</h3>
         </div>
         <div class="apt3d-controls">
           <button type="button" class="chip-btn active" data-a3d-view="all">Все этажи</button>
@@ -459,7 +484,7 @@
       <div class="apt3d-wrap">
         <canvas id="apt3dCanvas" aria-label="3D-проекция всей квартиры или 2-/3-этажного дома"></canvas>
         <div id="apt3dFallback" class="apt3d-fallback hidden">3D-проекция недоступна в этом браузере — пользуйтесь 2D-планом выше.</div>
-        <div class="apt3d-hint">Крутите 1 пальцем · приближайте 2 пальцами · нажмите на комнату</div>
+        <div class="apt3d-hint">Повернуть: тяните мышью / 1 пальцем · Ближе/дальше: колёсико / 2 пальца</div>
       </div>
     </div>
 
@@ -1490,11 +1515,11 @@
   <script src="js/supabaseClient.js?v=20270102e"></script>
   <script src="js/retailers.js?v=20270102e"></script>
   <script src="js/textures.js?v=20261230d"></script>
-  <script src="js/scene3d.js?v=20270102e"></script>
+  <script src="js/scene3d.js?v=20270102g"></script>
   <script src="js/plan2d.js?v=20261230d"></script>
   <script src="js/heroThree.js?v=20261230s"></script>
   <script src="js/floorPlanner.js?v=20270102e"></script>
-  <script src="js/apt3d.js?v=20270102e"></script>
-  <script src="js/app.js?v=20270102e"></script>
+  <script src="js/apt3d.js?v=20270102g"></script>
+  <script src="js/app.js?v=20270102g"></script>
 </body>
 </html>
