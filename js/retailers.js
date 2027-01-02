@@ -27,7 +27,7 @@ window.RETAILERS = (() => {
       coverage: {
         kitchen: 'core', sofa: 'core', sink: 'core', bath_sink: 'core', lamp: 'core',
         counter: 'core', backsplash: 'core', floor: 'core', wallpaper: 'core',
-        dishwasher: 'core', hood: 'core', chair: 'core', table: 'core'
+        dishwasher: 'core', hood: 'core', chair: 'core', table: 'core', shelving: 'core'
       },
       categoryUrls: {
         kitchen: 'https://lemanapro.ru/catalogue/modulnaya-mebel-dlya-kuhni/',
@@ -40,7 +40,8 @@ window.RETAILERS = (() => {
         floor: 'https://lemanapro.ru/catalogue/laminat/',
         wallpaper: 'https://lemanapro.ru/catalogue/oboi/',
         dishwasher: 'https://lemanapro.ru/catalogue/posudomoechnye-mashiny/',
-        hood: 'https://lemanapro.ru/catalogue/vytyazhki/'
+        hood: 'https://lemanapro.ru/catalogue/vytyazhki/',
+        shelving: 'https://lemanapro.ru/catalogue/stellazhi-metallicheskie/'
       }
     },
     {
@@ -56,14 +57,15 @@ window.RETAILERS = (() => {
       coverage: {
         kitchen: 'core', sofa: 'core', sink: 'core', bath_sink: 'core', lamp: 'core',
         counter: 'core', backsplash: 'core', floor: 'core', wallpaper: 'core',
-        dishwasher: 'limited', hood: 'core', chair: 'core', table: 'core'
+        dishwasher: 'limited', hood: 'core', chair: 'core', table: 'core', shelving: 'core'
       },
       categoryUrls: {
         kitchen: 'https://stroylandiya.ru/catalog/kuhni-951/',
         sofa: 'https://stroylandiya.ru/catalog/divany-913/',
         sink: 'https://stroylandiya.ru/catalog/moyki-kuhonnye-833/',
         bath_sink: 'https://stroylandiya.ru/catalog/rakoviny-943/',
-        lamp: 'https://stroylandiya.ru/catalog/lyustry-i-svetilniki-835/'
+        lamp: 'https://stroylandiya.ru/catalog/lyustry-i-svetilniki-835/',
+        shelving: 'https://stroylandiya.ru/search/?q=%D1%81%D1%82%D0%B5%D0%BB%D0%BB%D0%B0%D0%B6%20%D0%BC%D0%B5%D1%82%D0%B0%D0%BB%D0%BB%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B8%D0%B9'
       }
     },
     {
@@ -79,7 +81,7 @@ window.RETAILERS = (() => {
       coverage: {
         kitchen: 'limited', sofa: 'limited', sink: 'core', bath_sink: 'core', lamp: 'core',
         counter: 'limited', backsplash: 'core', floor: 'core', wallpaper: 'core',
-        dishwasher: 'limited', hood: 'limited', chair: 'core', table: 'core'
+        dishwasher: 'limited', hood: 'limited', chair: 'core', table: 'core', shelving: 'limited'
       },
       categoryUrls: {
         kitchen: 'https://idd35.ru/category/00001796/',
@@ -94,7 +96,8 @@ window.RETAILERS = (() => {
         dishwasher: 'https://idd35.ru/category/00000285/',
         hood: 'https://idd35.ru/category/00000285/',
         chair: 'https://idd35.ru/category/00004035/',
-        table: 'https://idd35.ru/category/00004032/'
+        table: 'https://idd35.ru/category/00004032/',
+        shelving: 'https://idd35.ru/catalog/'
       }
     }
   ];
@@ -124,7 +127,8 @@ window.RETAILERS = (() => {
       dishwasher: { min: 26000, max: 68000,  unit: 'шт.' },
       hood:       { min: 4500,  max: 29000,  unit: 'шт.' },
       chair:      { min: 2900,  max: 14500,  unit: 'шт.' },
-      table:      { min: 6500,  max: 48000,  unit: 'шт.' }
+      table:      { min: 6500,  max: 48000,  unit: 'шт.' },
+      shelving:   { min: 2900,  max: 18500,  unit: 'шт.' }
     }
   };
 
@@ -475,6 +479,16 @@ window.RETAILERS = (() => {
         price: adj(hd.price || 18000),
         range: formatRange('hood')
       };
+    } else if (catKey === 'shelving') {
+      spec = {
+        key: 'shelving', icon: '🗄', label: 'Стеллажи для гаража',
+        title: 'Металлический стеллаж 180×90 см',
+        detail: '4–5 полок, 150–350 кг/полка',
+        swatch: '#334155', colorName: 'чёрный/серый',
+        query: 'стеллаж металлический для гаража',
+        price: adj(6800),
+        range: formatRange('shelving')
+      };
     }
     if (!spec) return null;
     spec.links = makeStoreLinks(spec.key, spec.query, cityId, retailId, cfg, roomType);
@@ -482,11 +496,13 @@ window.RETAILERS = (() => {
   }
 
   function buildFullKit(cfg, roomType, CAT, cityId, retailId = 'all', room = { W: 2.85, L: 3.65 }) {
-    const keys = roomType === 'bathroom'
-      ? ['sink', 'backsplash', 'floor', 'lamp', 'wallpaper']
-      : roomType === 'kitchen'
-        ? ['kitchen', 'sink', 'sofa', 'lamp', 'counter', 'backsplash', 'dishwasher', 'hood', 'chair', 'floor', 'wallpaper']
-        : ['sofa', 'lamp', 'floor', 'wallpaper', 'chair'];
+    const keys = roomType === 'garage'
+      ? ['shelving', 'lamp', 'floor', 'sink', 'backsplash']
+      : roomType === 'bathroom'
+        ? ['sink', 'backsplash', 'floor', 'lamp', 'wallpaper']
+        : roomType === 'kitchen'
+          ? ['kitchen', 'sink', 'sofa', 'lamp', 'counter', 'backsplash', 'dishwasher', 'hood', 'chair', 'floor', 'wallpaper']
+          : ['sofa', 'lamp', 'floor', 'wallpaper', 'chair'];
     return keys
       .map(k => buildItemCard(k, cfg, roomType, CAT, cityId, retailId, room))
       .filter(Boolean)

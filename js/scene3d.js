@@ -1282,6 +1282,47 @@ window.KITCHEN_3D = (() => {
           { pos: [W * 0.52, H - 0.30, 0.72], text: 'Верёвки (опустить)', cls: 'pin-new' },
           { pos: [W - 0.56, 0.65, L * 0.62], text: 'Зона отдыха', cls: 'pin-keep' }
         ];
+      } else if (roomType === 'garage') {
+        // Concrete/epoxy floor look + sectional gate + car silhouette + metal racks + workbench + IP65 LED tubes!
+        sb.addBox({ group: 'Floor', color: [0.46, 0.48, 0.51], rough: 0.68 }, 0.02, 0.002, 0.02, W - 0.02, 0.012, L - 0.02);
+        // Sectional roll-up garage door on back wall (Z = 0)
+        const gateW = Math.min(W - 0.7, 3.0);
+        const gx0 = (W - gateW) * 0.5;
+        sb.addBox({ group: 'Garage_Gate', wallTag: 'back', color: [0.16, 0.18, 0.21], metal: 0.62, rough: 0.38 }, gx0 - 0.06, 0.02, 0.0, gx0 + gateW + 0.06, 2.26, 0.08);
+        for (let i = 0; i < 6; i++) {
+          const sy = 0.08 + i * 0.36;
+          sb.addBox({ group: 'Garage_Gate', wallTag: 'back', color: [0.24, 0.27, 0.32], metal: 0.45, rough: 0.44 }, gx0, sy, 0.01, gx0 + gateW, sy + 0.33, 0.095);
+        }
+        // Car silhouette in center bay
+        const carX = W * 0.5, carZ = L * 0.52;
+        const carW = Math.min(1.78, W - 1.5), carL = Math.min(4.1, L - 1.3);
+        sb.addShadow(carX - carW * 0.55, carZ - carL * 0.52, carX + carW * 0.55, carZ + carL * 0.52, 0.55, true);
+        sb.addBox({ group: 'Garage_Car', color: [0.72, 0.12, 0.12], metal: 0.58, rough: 0.28 }, carX - carW * 0.5, 0.28, carZ - carL * 0.5, carX + carW * 0.5, 0.86, carZ + carL * 0.5);
+        sb.addBox({ group: 'Garage_Car', color: [0.12, 0.15, 0.20], metal: 0.82, rough: 0.12 }, carX - carW * 0.42, 0.86, carZ - carL * 0.28, carX + carW * 0.42, 1.38, carZ + carL * 0.22);
+        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+          sb.addCylinder({ group: 'Garage_Car', color: [0.08, 0.08, 0.09], rough: 0.90 }, carX + sx * (carW * 0.46), 0.30, carZ + sz * (carL * 0.30), 0.30, 0.30, 0.22, 16, 'x');
+        });
+        // Metal storage shelving rack on left wall (X = 0)
+        [[0.06, 0.52], [0.46, 0.52], [0.06, 2.32], [0.46, 2.32]].forEach(([px, pz]) => {
+          sb.addBox({ group: 'Garage_Racks', color: [0.12, 0.13, 0.15], metal: 0.75, rough: 0.36 }, px - 0.02, 0, pz - 0.02, px + 0.02, 1.98, pz + 0.02);
+        });
+        [0.14, 0.62, 1.10, 1.56, 1.94].forEach((sy, idx) => {
+          sb.addBox({ group: 'Garage_Racks', color: [0.36, 0.39, 0.43], metal: 0.5, rough: 0.48 }, 0.05, sy, 0.50, 0.48, sy + 0.028, 2.34);
+          if (idx === 1 || idx === 2) sb.addBox({ group: 'Curtains_Decor', color: [0.76, 0.56, 0.34], rough: 0.85 }, 0.10, sy + 0.03, 0.72 + idx * 0.12, 0.42, sy + 0.32, 1.24 + idx * 0.12);
+        });
+        // Heavy-duty wooden workbench + pegboard on right wall (X = W)
+        sb.addBox({ group: 'Garage_Bench', color: [0.18, 0.20, 0.24], metal: 0.65, rough: 0.38 }, W - 0.62, 0.0, L * 0.30, W - 0.02, 0.86, L * 0.70);
+        sb.addBox({ group: 'Garage_Bench', tex: 'oak_warm', color: [1, 1, 1], rough: 0.58 }, W - 0.66, 0.86, L * 0.28, W - 0.01, 0.91, L * 0.72);
+        sb.addBox({ group: 'Garage_Bench', color: [0.22, 0.25, 0.30], metal: 0.55, rough: 0.44 }, W - 0.06, 0.98, L * 0.30, W - 0.01, 1.72, L * 0.70);
+        // Twin IP65 linear LED ceiling fixtures (4000K neutral workshop light)
+        [W * 0.28, W * 0.72].forEach(lx => {
+          sb.addBox({ group: 'Lighting', wallTag: 'ceiling', color: [0.95, 0.98, 1.0], emissive: [0.92, 0.96, 1.0], rough: 0.2 }, lx - 0.04, H - 0.09, L * 0.22, lx + 0.04, H - 0.03, L * 0.76);
+        });
+        sb.pins = [
+          { pos: [W * 0.5, 1.4, 0.25], text: 'Секционные ворота', cls: 'pin-keep' },
+          { pos: [0.35, 1.25, 1.42], text: 'Стеллаж ЛМ 87767422', cls: 'pin-new' },
+          { pos: [W - 0.36, 1.15, L * 0.50], text: 'Верстак / мастерская', cls: 'pin-new' }
+        ];
       } else {
         // Hallway: floor-to-ceiling wardrobe + bench + mirror + console!
         sb.addHit('upper', 'open', 'Шкаф прихожей (открыть)', 0, 0.05, 0.22, 0.62, H - 0.06, 2.30);

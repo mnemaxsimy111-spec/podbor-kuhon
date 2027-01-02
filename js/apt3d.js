@@ -21,7 +21,10 @@ window.APT_3D = (() => {
     bathroom: 0xcbd4dc,
     hallway:  0xbdbab3,
     balcony:  0x9ca79f,
-    stairs:   0xc5aa82
+    stairs:   0xc5aa82,
+    garage:   0x8e959e,
+    workshop: 0xb6a894,
+    utility:  0x9ca3ad
   };
 
   function create(canvas, opts = {}) {
@@ -277,6 +280,44 @@ window.APT_3D = (() => {
         addBox(parent, 0.46, 0.80, 0.88, r.x + 0.30, yBase + 0.40, r.y + r.l - 0.55, mLow);
       } else if (r.type === 'hallway') {
         addBox(parent, 0.52, 1.88, Math.min(1.9, r.l * 0.72), r.x + 0.32, yBase + 0.94, cz, mLow);
+      } else if (r.type === 'garage') {
+        const mMetal = new T.MeshStandardMaterial({ color: 0x2a2f38, metalness: 0.65, roughness: 0.35 });
+        const mDoor = new T.MeshStandardMaterial({ color: 0x3b4252, metalness: 0.55, roughness: 0.42 });
+        const mCar = new T.MeshStandardMaterial({ color: 0xb91c1c, metalness: 0.55, roughness: 0.28 });
+        const mGlass = new T.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8, roughness: 0.15 });
+        const mTire = new T.MeshStandardMaterial({ color: 0x111317, roughness: 0.9 });
+        // Sectional roll-up gate on front wall (Z = r.y + r.l)
+        const gateW = Math.min(r.w - 0.6, r.w > 5.0 ? 4.8 : 2.8);
+        addBox(parent, gateW, 1.25, 0.08, cx, yBase + 0.625, r.y + r.l - 0.05, mDoor, false);
+        // Car silhouette(s)
+        const cars = r.w > 5.0 ? 2 : 1;
+        for (let i = 0; i < cars; i++) {
+          const carX = r.x + (i + 0.5) * (r.w / cars);
+          const carZ = cz + 0.15;
+          const cw = Math.min(1.75, (r.w / cars) - 0.75);
+          const cl = Math.min(4.0, r.l - 1.35);
+          addBox(parent, cw, 0.58, cl, carX, yBase + 0.48, carZ, i === 1 ? mDoor : mCar);
+          addBox(parent, cw * 0.84, 0.48, cl * 0.52, carX, yBase + 0.96, carZ - cl * 0.06, mGlass);
+          [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+            addBox(parent, 0.20, 0.50, 0.54, carX + sx * (cw * 0.46), yBase + 0.25, carZ + sz * (cl * 0.30), mTire, false);
+          });
+        }
+        // Wall storage rack at back edge
+        addBox(parent, Math.min(2.2, r.w - 0.6), 1.85, 0.45, cx, yBase + 0.925, r.y + 0.32, mMetal);
+      } else if (r.type === 'workshop') {
+        const mMetal = new T.MeshStandardMaterial({ color: 0x262b33, metalness: 0.7, roughness: 0.35 });
+        const mTop = new T.MeshStandardMaterial({ color: 0xa67c52, roughness: 0.58 });
+        // Workbench + pegboard
+        addBox(parent, 0.68, 0.84, Math.min(2.2, r.l - 0.6), r.x + 0.42, yBase + 0.42, cz, mMetal);
+        addBox(parent, 0.74, 0.06, Math.min(2.3, r.l - 0.5), r.x + 0.42, yBase + 0.87, cz, mTop);
+        addBox(parent, 0.04, 0.75, Math.min(2.0, r.l - 0.8), r.x + 0.14, yBase + 1.32, cz, mMetal);
+      } else if (r.type === 'utility') {
+        const mRack = new T.MeshStandardMaterial({ color: 0x374151, metalness: 0.65, roughness: 0.4 });
+        const mBox = new T.MeshStandardMaterial({ color: 0xc29563, roughness: 0.85 });
+        const rw = Math.min(0.50, r.w * 0.32), rl = Math.min(r.l - 0.4, 2.2);
+        addBox(parent, rw, 1.85, rl, r.x + rw * 0.5 + 0.14, yBase + 0.925, cz, mRack);
+        addBox(parent, rw * 0.75, 0.36, 0.50, r.x + rw * 0.5 + 0.16, yBase + 1.15, cz - 0.32, mBox);
+        addBox(parent, rw * 0.75, 0.34, 0.48, r.x + rw * 0.5 + 0.16, yBase + 1.62, cz + 0.24, mBox);
       }
     }
 

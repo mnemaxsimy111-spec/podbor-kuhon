@@ -21,7 +21,8 @@ window.SKU_CATALOG = (() => {
     hood:       'https://idd35.ru/category/00000285/',
     table:      'https://idd35.ru/category/00004032/',
     chair:      'https://idd35.ru/category/00004035/',
-    sofa:       'https://idd35.ru/category/00004035/'
+    sofa:       'https://idd35.ru/category/00004035/',
+    shelving:   'https://idd35.ru/catalog/'
   };
 
   const LEM_CATS = {
@@ -35,7 +36,9 @@ window.SKU_CATALOG = (() => {
     floor:      'https://lemanapro.ru/catalogue/laminat/',
     wallpaper:  'https://lemanapro.ru/catalogue/oboi/',
     dishwasher: 'https://lemanapro.ru/catalogue/posudomoechnye-mashiny/',
-    hood:       'https://lemanapro.ru/catalogue/vytyazhki/'
+    hood:       'https://lemanapro.ru/catalogue/vytyazhki/',
+    shelving:   'https://lemanapro.ru/catalogue/stellazhi-metallicheskie/',
+    workshop:   'https://lemanapro.ru/catalogue/verstaki/'
   };
 
   const SL_CATS = {
@@ -43,7 +46,8 @@ window.SKU_CATALOG = (() => {
     sofa:       'https://stroylandiya.ru/catalog/divany-913/',
     sink:       'https://stroylandiya.ru/catalog/moyki-kuhonnye-833/',
     bath_sink:  'https://stroylandiya.ru/catalog/rakoviny-943/',
-    lamp:       'https://stroylandiya.ru/catalog/lyustry-i-svetilniki-835/'
+    lamp:       'https://stroylandiya.ru/catalog/lyustry-i-svetilniki-835/',
+    shelving:   'https://stroylandiya.ru/search/?q=%D1%81%D1%82%D0%B5%D0%BB%D0%BB%D0%B0%D0%B6%20%D0%BC%D0%B5%D1%82%D0%B0%D0%BB%D0%BB%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B8%D0%B9'
   };
 
   const ITEMS = [
@@ -185,8 +189,43 @@ window.SKU_CATALOG = (() => {
     { cat: 'table', store: 'lemana', sku: '89401536', title: 'Стол раздвижной TBL-005', spec: '79–109×68 см, белый', match: {}, url: 'https://lemanapro.ru/product/tovar-89401536/' },
     { cat: 'table', store: 'stroylandiya', sku: '470306', title: 'Стол обеденный СТОЛБУРГ Уго', spec: '800(+450)×750×800 мм', match: {}, url: 'https://stroylandiya.ru/search/?q=470306' },
     { cat: 'table', store: 'stroylandiya', sku: '473169', title: 'Стол обеденный ЛЮБИМЫЙ ДОМ', spec: 'Обеденная модель для кухни', match: {}, url: 'https://stroylandiya.ru/search/?q=473169' },
-    { cat: 'table', store: 'idd', sku: '10414240', title: 'Стол обеденный «Кварта» овальный', spec: '1300(1750)×850×760 мм, вишня', match: {}, url: 'https://idd35.ru/product/10414240/' }
+    { cat: 'table', store: 'idd', sku: '10414240', title: 'Стол обеденный «Кварта» овальный', spec: '1300(1750)×850×760 мм, вишня', match: {}, url: 'https://idd35.ru/product/10414240/' },
+
+    // ==================== ГАРАЖ, МАСТЕРСКАЯ И ХОЗБЛОК (СТЕЛЛАЖИ + LED IP65) ====================
+    { cat: 'shelving', store: 'lemana', sku: '87767422', title: 'Стеллаж металлический 5 полок 180×90×40 см', spec: 'Чёрный, нагрузка до 170 кг/полка', objects: ['garage', 'house'], match: {}, url: 'https://lemanapro.ru/product/tovar-87767422/' },
+    { cat: 'shelving', store: 'lemana', sku: '84022681', title: 'Стеллаж металлический 4 полки 200×100×50 см', spec: 'Серый, нагрузка до 150 кг/полка', objects: ['garage', 'house'], match: {}, url: 'https://lemanapro.ru/product/tovar-84022681/' },
+    { cat: 'shelving', store: 'lemana', sku: '89377054', title: 'Стеллаж металлический 5 полок 180×120×40 см', spec: 'Чёрный, до 170 кг/полка, под шины/коробки', objects: ['garage', 'house'], match: {}, url: 'https://lemanapro.ru/product/tovar-89377054/' },
+    { cat: 'shelving', store: 'lemana', sku: '82575896', title: 'Стеллаж металлический усиленный 180×122×63 см', spec: '4 полки, серо-синий, до 350 кг/полка', objects: ['garage', 'house'], match: {}, url: 'https://lemanapro.ru/product/tovar-82575896/' },
+    { cat: 'shelving', store: 'lemana', sku: '98333326', title: 'Стеллаж с перфопанелью 150×200×50 см', spec: '5 полок, чёрный, до 200 кг/полка (мастерская)', objects: ['garage', 'house'], match: {}, url: 'https://lemanapro.ru/product/tovar-98333326/' },
+    { cat: 'lamp', store: 'lemana', sku: '91201202', title: 'Светильник LED линейный ЭРА IP65 36 Вт 4000K', spec: '1200 мм, 3420 Лм, влагозащищённый (гараж/хозблок)', objects: ['garage', 'house', 'apartment'], match: { lamps: ['linear', 'track_system'] }, url: 'https://lemanapro.ru/product/tovar-91201202/' },
+    { cat: 'lamp', store: 'lemana', sku: '91201203', title: 'Светильник LED линейный ЭРА IP65 36 Вт 6500K', spec: '1200 мм, 3420 Лм, холодный яркий свет', objects: ['garage', 'house'], match: { lamps: ['linear', 'track_system'] }, url: 'https://lemanapro.ru/product/tovar-91201203/' },
+    { cat: 'lamp', store: 'lemana', sku: '91201198', title: 'Светильник LED линейный IP65 36 Вт 4000K', spec: '1220×64 мм, 3060 Лм, нейтральный свет', objects: ['garage', 'house'], match: { lamps: ['linear'] }, url: 'https://lemanapro.ru/product/tovar-91201198/' },
+    { cat: 'lamp', store: 'lemana', sku: '91201200', title: 'Светильник LED линейный IP65 6500K', spec: '1220×64 мм, 3060 Лм, для мастерской и гаража', objects: ['garage', 'house'], match: { lamps: ['linear'] }, url: 'https://lemanapro.ru/product/tovar-91201200/' },
+    { cat: 'lamp', store: 'lemana', sku: '91201201', title: 'Светильник LED линейный IP65 36 Вт 6500K', spec: '1200×40 мм, 3060 Лм, узкий корпус', objects: ['garage', 'house'], match: { lamps: ['linear'] }, url: 'https://lemanapro.ru/product/tovar-91201201/' }
   ];
+
+  // Explicit object-type bindings so every SKU matches apartment / house / garage!
+  const GARAGE_FRIENDLY_SKUS = new Set([
+    '10568744', '10568748', '10568761', '10568692', '89478491', '91275516', // Steel utility sinks
+    '88657716', '89439114', '10592470', '426789',                           // Durable tile / vinyl / porcelain
+    '481508', '10557166',                                                   // Neutral ceramic wall tile
+    '84846868', '91253619', '10957560',                                     // Spots / tracks / LED
+    '91201202', '91201203', '91201198', '91201200', '91201201',             // IP65 linear garage LEDs
+    '87767422', '84022681', '89377054', '82575896', '98333326'              // Metal shelving racks
+  ]);
+
+  function getItemObjects(item) {
+    if (!item) return ['apartment', 'house'];
+    if (Array.isArray(item.objects) && item.objects.length) return item.objects;
+    if (item.cat === 'shelving') return ['garage', 'house'];
+    if (GARAGE_FRIENDLY_SKUS.has(String(item.sku))) return ['apartment', 'house', 'garage'];
+    return ['apartment', 'house'];
+  }
+
+  function filterByObject(list, objType) {
+    if (!objType || objType === 'all') return list;
+    return list.filter(item => getItemObjects(item).includes(objType));
+  }
 
   function detectTone(hex) {
     const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
@@ -234,22 +273,34 @@ window.SKU_CATALOG = (() => {
     return s;
   }
 
-  function getBestSkuByStore(catKey, storeId, cfg, roomType) {
+  function getBestSkuByStore(catKey, storeId, cfg, roomType, objectType) {
     const realCat = catKey === 'sink' && roomType === 'bathroom' ? 'bath_sink' : catKey;
-    const pool = ITEMS.filter(i => i.cat === realCat && i.store === storeId);
+    let pool = ITEMS.filter(i => i.cat === realCat && i.store === storeId);
+    if (objectType && objectType !== 'all') {
+      const objPool = filterByObject(pool, objectType);
+      if (objPool.length) pool = objPool;
+    }
     if (!pool.length) return null;
     return pool.slice().sort((a, b) => scoreItem(b, realCat, cfg) - scoreItem(a, realCat, cfg))[0];
   }
 
-  function getMatchedSkus(cfg, roomType) {
-    const cats = roomType === 'bathroom'
-      ? ['bath_sink', 'backsplash', 'floor', 'lamp']
-      : ['kitchen', 'sink', 'sofa', 'lamp', 'counter', 'backsplash', 'floor', 'dishwasher', 'hood', 'chair', 'table'];
+  function getMatchedSkus(cfg, roomType, objectType) {
+    const effObj = (objectType && objectType !== 'all') ? objectType : (roomType === 'garage' ? 'garage' : 'all');
+    let cats;
+    if (effObj === 'garage' || roomType === 'garage') {
+      cats = ['shelving', 'lamp', 'floor', 'sink', 'backsplash'];
+    } else if (roomType === 'bathroom') {
+      cats = ['bath_sink', 'backsplash', 'floor', 'lamp'];
+    } else if (effObj === 'house') {
+      cats = ['kitchen', 'sink', 'sofa', 'lamp', 'counter', 'backsplash', 'floor', 'dishwasher', 'hood', 'chair', 'table', 'shelving'];
+    } else {
+      cats = ['kitchen', 'sink', 'sofa', 'lamp', 'counter', 'backsplash', 'floor', 'dishwasher', 'hood', 'chair', 'table'];
+    }
     const res = [];
     cats.forEach(c => {
       ['lemana', 'stroylandiya', 'idd'].forEach(st => {
-        const best = getBestSkuByStore(c, st, cfg, roomType);
-        if (best) res.push(best);
+        const best = getBestSkuByStore(c, st, cfg, roomType, effObj);
+        if (best && (effObj === 'all' || getItemObjects(best).includes(effObj))) res.push(best);
       });
     });
     return res;
@@ -285,5 +336,5 @@ window.SKU_CATALOG = (() => {
 
   function listAll() { return ITEMS; }
 
-  return { ITEMS, listAll, detectTone, getBestSkuByStore, getMatchedSkus, getModelQuery, getModelSearchUrl, getCategoryUrl };
+  return { ITEMS, listAll, detectTone, getItemObjects, filterByObject, getBestSkuByStore, getMatchedSkus, getModelQuery, getModelSearchUrl, getCategoryUrl };
 })();

@@ -9,7 +9,7 @@ create table if not exists public.user_projects (
   id text not null,
   user_id uuid not null references auth.users(id) on delete cascade,
   title text not null default 'Мой проект',
-  kind text not null default 'apartment' check (kind in ('room', 'apartment', 'house2', 'house3')),
+  kind text not null default 'apartment' check (kind in ('room', 'apartment', 'house2', 'house3', 'garage')),
   floor_plan jsonb not null default '{}'::jsonb,
   studio_cfg jsonb not null default '{}'::jsonb,
   balcony_cfg jsonb not null default '{}'::jsonb,

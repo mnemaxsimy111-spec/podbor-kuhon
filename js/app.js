@@ -1,5 +1,5 @@
 /* ==========================================================================
-   APP CONTROLLER v2 — «ФАСАД / подбор кухонь»
+   APP CONTROLLER v2 — «ФАСАД — Выбери идеальный интерьер»
    - Сохранена ваша кухня (Проект №01 · 10.4 м²) как эталонный образец
    - 7 диванов, 12 светильников, 6 верхних + 6 нижних систем шкафов, 5 ПММ
    - Живое 3D-открывание всего (ПММ с корзинами, духовка, СВЧ, Bosch, шкафы...)
@@ -70,6 +70,7 @@
     activeStep: 2,
     repairMode: 'full',
     tier: 'city',
+    objectType: 'apartment',
     roomType: 'kitchen',
     retailer: (safeLoad('fasad_retailer_prefs_v1', {}).store) || 'all',
     region: (safeLoad('fasad_city_v1', {}).id) || (safeLoad('fasad_retailer_prefs_v1', {}).region) || 'vologda',
@@ -502,7 +503,9 @@
     const CT = window.RF_CITIES;
     const c = CT ? CT.getCity(state.region) : { name: 'Вологда', mult: 1.0 };
     const est = CAT.computeHouseEstimate(snap, state.cfg, getActiveTierObj(), getActiveModeObj(), c.mult || 1.0);
-    const kindLbl = est.floors === 3 ? 'Проект 3-этажного дома' : (est.floors === 2 ? 'Проект 2-этажного дома' : 'Проект квартиры / 1 этажа');
+    const kindLbl = snap.objectType === 'garage'
+      ? (est.floors >= 2 ? 'Проект 2-этажного гаража' : 'Проект гаража и мастерской')
+      : (est.floors === 3 ? 'Проект 3-этажного дома' : (est.floors === 2 ? 'Проект 2-этажного дома' : 'Проект квартиры / 1 этажа'));
     el.innerHTML = `
       <div class="hb-head">
         <div>
@@ -543,25 +546,64 @@
     setWorkspace('house');
     document.body.classList.add('show-planner');
     if (aptPlan) {
-      if (mode === 'house3') {
+      if (mode === 'garage') {
+        aptPlan.setTemplate('garage_24');
+        state.objectType = 'garage';
+        skuObjFilter = 'garage';
+        toast('Открыт проект гаража — каталог переключён на гаражные товары!');
+      } else if (mode === 'house3') {
         aptPlan.setTemplate('house3_185');
+        state.objectType = 'house';
+        skuObjFilter = 'house';
         toast('Открыт проект 3-этажного дома с лестницами и балконами!');
       } else if (mode === 'house2') {
         aptPlan.setTemplate('house2_110');
+        state.objectType = 'house';
+        skuObjFilter = 'house';
         toast('Открыт проект 2-этажного дома с лестницей и балконами!');
       } else {
-        aptPlan.setTemplate('scratch1');
-        toast('Открыта проекция квартиры с нуля — добавляйте комнаты и балкон!');
+        aptPlan.setTemplate('two58');
+        state.objectType = 'apartment';
+        skuObjFilter = 'apartment';
+        toast('Открыт пример квартиры (58 м² + балкон) — меняйте комнаты!');
       }
+      renderAptTemplates();
       syncAptControls();
       renderAptSummary();
+      renderSkuShowcase();
       ensureApt3D(true);
     }
     $('#apartmentPlanner')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
+  function renderAptTemplates() {
+    const tpls = $('#aptTemplates');
+    if (!tpls || !aptPlan) return;
+    const obj = aptPlan.getObjectType ? aptPlan.getObjectType() : state.objectType;
+    const curId = aptPlan.getTemplateId ? aptPlan.getTemplateId() : '';
+    const entries = aptPlan.getTemplatesByObject
+      ? aptPlan.getTemplatesByObject(obj)
+      : Object.entries(aptPlan.TEMPLATES);
+    tpls.innerHTML = entries.map(([id, t]) =>
+      `<button type="button" class="chip-btn ${id === curId ? 'wish active' : ''}" data-apt-tpl="${id}">${esc(t.name)}</button>`
+    ).join('');
+    tpls.querySelectorAll('[data-apt-tpl]').forEach(btn => btn.addEventListener('click', () => {
+      aptPlan.setTemplate(btn.dataset.aptTpl);
+      state.objectType = aptPlan.getObjectType ? aptPlan.getObjectType() : state.objectType;
+      skuObjFilter = state.objectType;
+      renderAptTemplates();
+      syncAptControls();
+      renderAptSummary();
+      renderSkuShowcase();
+      ensureApt3D(true);
+    }));
+  }
+
   function syncAptControls() {
     if (!aptPlan) return;
+    const obj = aptPlan.getObjectType ? aptPlan.getObjectType() : state.objectType;
+    state.objectType = obj;
+    $$('#objTypeBar [data-obj-type]').forEach(b => b.classList.toggle('active', b.dataset.objType === obj));
     const fl = aptPlan.getFloors();
     const af = aptPlan.getActiveFloor();
     $('#btnFloors1')?.classList.toggle('active', fl === 1);
@@ -584,11 +626,16 @@
     if ($('#aptFloorsBadge')) {
       const cntBal = aptPlan.getRooms().filter(r => r.type === 'balcony' && (r.floor || 1) <= fl).length;
       const cntSt = aptPlan.getRooms().filter(r => r.type === 'stairs' && (r.floor || 1) <= fl).length;
-      const flWord = fl === 3 ? '3 этажа (дом)' : (fl === 2 ? '2 этажа (дом)' : '1 этаж');
+      const flWord = obj === 'garage'
+        ? (fl >= 2 ? '2 этажа (гараж)' : '1 этаж (гараж)')
+        : (fl === 3 ? '3 этажа (дом)' : (fl === 2 ? '2 этажа (дом)' : '1 этаж (квартира)'));
       $('#aptFloorsBadge').textContent = `${flWord} · балконов: ${cntBal}${cntSt ? ' · лестница' : ''}`;
     }
+    const curTpl = aptPlan.getTemplateId ? aptPlan.getTemplateId() : '';
     $$('[data-apt-tpl]').forEach(b => {
-      b.classList.remove('active', 'wish');
+      const act = b.dataset.aptTpl === curTpl;
+      b.classList.toggle('active', act);
+      b.classList.toggle('wish', act);
     });
   }
 
@@ -666,7 +713,7 @@
       { tag: '03 · ВЫБОР ЭТАЖА',     title: 'Выберите свой этаж',       desc: 'Только по клику: нажмите кнопку справа или сам этаж на 3D-башне — загорится тёплый свет.' },
       { tag: '04 · ТРАНСФОРМАЦИЯ',   title: 'От серого бетона к Ч/Б',   desc: 'Голая коробка, строители и лазер сменяются 7-шаговым чёрно-белым ремонтом.' },
       { tag: '05 · ПРОГУЛКА Ч/Б',    title: 'Монохром, свет и панорама',desc: 'Плавный пролёт внутри кухни и гостиной под закрытым потолком со спотами и треком.' },
-      { tag: '06 · ВАШ ПРОЕКТ',      title: 'Создай свою кухню',        desc: 'Переходите к каталогу и 3D-конструктору с готовым образцом №01 (Сканди-Монохром Ч/Б).' }
+      { tag: '06 · ВАШ ПРОЕКТ',      title: 'Выбери идеальный интерьер', desc: 'Переходите к готовым примерам квартиры и кухни №01, домам, гаражам и артикулам.' }
     ];
 
     if (towerListEl && window.HERO_THREE.TOWER_STEPS) {
@@ -759,7 +806,7 @@
         if (btn) {
           if (idx === 4) {
             btn.classList.remove('hidden');
-            btn.textContent = 'Перейти к каталогу кухонь →';
+            btn.textContent = 'Перейти к каталогу →';
             btn.dataset.openRoom = '__catalog';
           } else {
             btn.classList.add('hidden');
@@ -944,22 +991,40 @@
         renderAptSummary();
       }
     });
-    const tpls = $('#aptTemplates');
-    if (tpls && aptPlan) {
-      tpls.innerHTML = Object.entries(aptPlan.TEMPLATES).map(([id, t]) =>
-        `<button type="button" class="chip-btn ${id === 'two58' ? 'wish active' : ''}" data-apt-tpl="${id}">${esc(t.name)}</button>`
-      ).join('');
-      tpls.querySelectorAll('[data-apt-tpl]').forEach(btn => btn.addEventListener('click', () => {
-        aptPlan.setTemplate(btn.dataset.aptTpl);
-        tpls.querySelectorAll('[data-apt-tpl]').forEach(b => {
-          b.classList.toggle('active', b === btn);
-          b.classList.toggle('wish', b === btn);
-        });
+    renderAptTemplates();
+    $$('#objTypeBar [data-obj-type]').forEach(btn => btn.addEventListener('click', () => {
+      if (!aptPlan) return;
+      const ot = btn.dataset.objType;
+      aptPlan.setObjectType(ot, true);
+      state.objectType = ot;
+      skuObjFilter = ot;
+      renderAptTemplates();
+      syncAptControls();
+      renderAptSummary();
+      renderSkuShowcase();
+      ensureApt3D(true);
+      const lbl = ot === 'garage' ? 'Гараж' : (ot === 'house' ? 'Частный дом' : 'Квартира');
+      toast(`Объект: ${lbl} — шаблоны и каталог обновлены!`);
+    }));
+    $('#btnDemoApt')?.addEventListener('click', () => {
+      setWorkspace('house');
+      if (aptPlan) {
+        aptPlan.setTemplate('two58');
+        state.objectType = 'apartment';
+        skuObjFilter = 'apartment';
+        renderAptTemplates();
         syncAptControls();
         renderAptSummary();
+        renderSkuShowcase();
         ensureApt3D(true);
-      }));
-    }
+      }
+      $('#apartmentPlanner')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    $('#btnDemoKitchen')?.addEventListener('click', () => {
+      selectProject('kitchen-01');
+      switchRoomType('kitchen', null, true);
+    });
+    $('#btnScratchCity')?.addEventListener('click', openCityModal);
     $$('[data-apt-add]').forEach(btn => btn.addEventListener('click', () => {
       if (!aptPlan) return;
       aptPlan.addRoom(btn.dataset.aptAdd);
@@ -1022,8 +1087,8 @@
     $('#btnAptSavePrivate')?.addEventListener('click', () => {
       requireAuthFor('🔒 Войдите или зарегистрируйтесь, чтобы сохранить планировку дома/квартиры — её увидите только вы.', async () => {
         const snap = aptPlan.exportState();
-        const kind = snap.kind || (snap.floors === 3 ? 'house3' : snap.floors === 2 ? 'house2' : 'apartment');
-        const title = (snap.floors === 3 ? 'Мой 3-эт. дом' : snap.floors === 2 ? 'Мой 2-эт. дом' : 'Моя квартира') + ` · ${aptPlan.totalArea().toFixed(0)} м²`;
+        const kind = snap.kind || (snap.objectType === 'garage' ? 'garage' : (snap.floors === 3 ? 'house3' : snap.floors === 2 ? 'house2' : 'apartment'));
+        const title = (kind === 'garage' ? 'Мой гараж' : (snap.floors === 3 ? 'Мой 3-эт. дом' : snap.floors === 2 ? 'Мой 2-эт. дом' : 'Моя квартира')) + ` · ${aptPlan.totalArea().toFixed(0)} м²`;
         const pid = 'plan_' + Date.now();
         const proj = {
           id: pid, builtIn: false, title,
@@ -1251,7 +1316,7 @@
   function renderCatalog() {
     const grid = $('#catalogGrid');
     const all = getAllProjects();
-    $('#catalogHeading').textContent = all.length === 1 ? 'Пока загружен образец (1 кухня)' : `В каталоге: ${all.length} кухни`;
+    $('#catalogHeading').textContent = all.length === 1 ? 'Готовый пример: Кухня №01 (Образец 10.4 м²)' : `В каталоге проектов: ${all.length}`;
     const cards = all.map((p, idx) => {
       const isAct = p.id === state.activeProjectId;
       const area = (p.room.W * p.room.L).toFixed(1);
@@ -1913,6 +1978,7 @@
     if (!CT) return;
     const c = CT.getCity(state.region);
     if ($('#navCityName')) $('#navCityName').textContent = c.name;
+    if ($('#scratchCityName')) $('#scratchCityName').textContent = c.name;
     if ($('#rtCityName')) $('#rtCityName').textContent = c.name;
     if ($('#rtCityMult')) $('#rtCityMult').textContent = `×${c.mult.toFixed(2)}`;
   }
@@ -2927,6 +2993,7 @@
   // -------------------- 10. v16: MOBILE-FIRST MODE, WIZARD, SKU SHOWCASE, AUTH & LEGAL --------------------
   let skuCatFilter = 'matched';
   let skuStoreFilter = 'all';
+  let skuObjFilter = 'all';
 
   function initMobileSimple() {
     const savedPref = safeLoad('fasad_mobile_simple_v1', null);
@@ -3020,15 +3087,34 @@
     const RT = window.RETAILERS;
     if (!grid || !SC || !RT) return;
 
+    const objEl = $('#skuObjPills');
+    if (objEl) {
+      const objs = [
+        { id: 'all', lbl: 'Все объекты' },
+        { id: 'apartment', lbl: '🏢 Квартира' },
+        { id: 'house', lbl: '🏡 Частный дом' },
+        { id: 'garage', lbl: '🚗 Гараж' }
+      ];
+      objEl.innerHTML = objs.map(o => `<button type="button" class="chip-btn ${skuObjFilter === o.id ? 'wish active' : ''}" data-sobj="${o.id}">${o.lbl}</button>`).join('');
+      objEl.querySelectorAll('[data-sobj]').forEach(b => b.addEventListener('click', () => {
+        skuObjFilter = b.dataset.sobj;
+        if (skuObjFilter === 'garage' && !['matched', 'shelving', 'lamp', 'floor', 'sink', 'backsplash'].includes(skuCatFilter)) {
+          skuCatFilter = 'matched';
+        }
+        renderSkuShowcase();
+      }));
+    }
+
     const catEl = $('#skuCatTabs');
     if (catEl) {
       const cats = [
-        { id: 'matched', lbl: '✨ Мой подбор' },
+        { id: 'matched', lbl: '✨ Под объект' },
+        { id: 'shelving', lbl: '🗄 Стеллажи' },
         { id: 'kitchen', lbl: 'Кухни' },
         { id: 'sink', lbl: 'Мойки' },
         { id: 'bath_sink', lbl: 'Раковины' },
         { id: 'sofa', lbl: 'Диваны' },
-        { id: 'lamp', lbl: 'Свет' },
+        { id: 'lamp', lbl: 'Свет / IP65' },
         { id: 'counter', lbl: 'Столешницы' },
         { id: 'backsplash', lbl: 'Плитка / фартук' },
         { id: 'floor', lbl: 'Пол' },
@@ -3050,12 +3136,13 @@
     }
 
     let list = skuCatFilter === 'matched'
-      ? SC.getMatchedSkus(state.cfg, state.roomType)
+      ? SC.getMatchedSkus(state.cfg, state.roomType, skuObjFilter)
       : SC.listAll().filter(i => i.cat === skuCatFilter);
+    if (skuObjFilter !== 'all' && SC.filterByObject) list = SC.filterByObject(list, skuObjFilter);
     if (skuStoreFilter !== 'all') list = list.filter(i => i.store === skuStoreFilter);
 
     if (!list.length) {
-      grid.innerHTML = `<div style="grid-column:1/-1;padding:18px;border-radius:14px;border:1px dashed var(--line-strong);font-size:13px;color:var(--ink-muted);">Для выбранной сети в этой категории пока нет карточек (например, <strong>idd35.ru</strong> специализируется на мойках, раковинах, свете и отделке). Выберите «Все 3 сети» или Лемана ПРО / Стройландия.</div>`;
+      grid.innerHTML = `<div style="grid-column:1/-1;padding:18px;border-radius:14px;border:1px dashed var(--line-strong);font-size:13px;color:var(--ink-muted);">Для выбранного объекта и сети в этой категории пока нет карточек. Нажмите <strong>«Все объекты»</strong> или <strong>«Все 3 сети»</strong> / <strong>«✨ Под объект»</strong>.</div>`;
       return;
     }
 
@@ -3094,6 +3181,7 @@
         </div>
         <div class="sku-title">${esc(it.title)}</div>
         <div class="sku-spec">${esc(it.spec)}</div>
+        <div class="sku-obj-tags">${(SC.getItemObjects ? SC.getItemObjects(it) : ['apartment', 'house']).map(o => o === 'garage' ? '<span class="sku-obj-tag is-garage">Гараж</span>' : (o === 'house' ? '<span class="sku-obj-tag is-house">Дом</span>' : '<span class="sku-obj-tag">Кв.</span>')).join('')}</div>
         <div class="sku-avail-line ${av.hasStore ? '' : 'miss'}">${esc(availText)}</div>
         <div class="sku-actions">${actionsHtml}</div>
         <div style="font-size:9.5px;color:var(--ink-muted);">${hintText}</div>

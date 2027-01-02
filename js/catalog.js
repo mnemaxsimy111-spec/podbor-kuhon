@@ -130,7 +130,8 @@ window.KITCHEN_CATALOG = (() => {
     { id: 'bathroom',    icon: '🚿', name: 'Ванная',        badge: '3D-СЦЕНА',    desc: 'Ванна, душевое стекло, тумба с раковиной, зеркало с LED и плитка.', defRoom: { W: 2.20, L: 2.40, H: 2.65 } },
     { id: 'hallway',     icon: '🚪', name: 'Прихожая',       badge: '3D-СЦЕНА',      desc: 'Шкаф во всю стену, банкетка, консоль, ростовое зеркало и трековый свет.', defRoom: { W: 1.90, L: 3.40, H: 2.65 } },
     { id: 'balcony',     icon: '🌿', name: 'Балкон / лоджия',badge: 'ШКАФ + ВЕРЁВКИ',desc: 'Шкаф хранения, потолочная сушилка и верёвки для белья, кресло, растения и остекление.', defRoom: { W: 3.40, L: 1.70, H: 2.58 } },
-    { id: 'custom_plan', icon: '🧩', name: 'Квартира / 2 эт.',badge: '2D + 3D ДОМ',  desc: 'Вся квартира или 2-этажный дом с лестницами, балконами и 3D-проекцией.', defRoom: { W: 3.20, L: 4.00, H: 2.70 } }
+    { id: 'garage',      icon: '🚗', name: 'Гараж',          badge: 'НОВОЕ · 3D',    desc: 'Секционные ворота, металлические стеллажи, верстак, наливной пол и свет IP65.', defRoom: { W: 4.00, L: 6.00, H: 2.80 } },
+    { id: 'custom_plan', icon: '🧩', name: 'Дом / Гараж 2D', badge: '2D + 3D',       desc: 'Квартира, 2-/3-этажный частный дом с лестницами или гараж на 1–2 авто.', defRoom: { W: 3.20, L: 4.00, H: 2.70 } }
   ];
 
   // 16 rich sofa/chair upholstery colors
@@ -407,10 +408,12 @@ window.KITCHEN_CATALOG = (() => {
     const lines = [];
     const perFloor = [0, 0, 0];
 
-    const livingRooms = rooms.filter(r => !['balcony', 'stairs', 'bathroom', 'kitchen'].includes(r.type));
+    const livingRooms = rooms.filter(r => !['balcony', 'stairs', 'bathroom', 'kitchen', 'garage', 'workshop', 'utility'].includes(r.type));
     const kitchens = rooms.filter(r => r.type === 'kitchen');
     const baths = rooms.filter(r => r.type === 'bathroom');
     const balconies = rooms.filter(r => r.type === 'balcony');
+    const garages = rooms.filter(r => r.type === 'garage');
+    const workshops = rooms.filter(r => r.type === 'workshop' || r.type === 'utility');
     const hasStairs = floors >= 2 && rooms.some(r => r.type === 'stairs');
 
     // 1. Жилые комнаты и холлы (по площади)
@@ -419,6 +422,28 @@ window.KITCHEN_CATALOG = (() => {
       const p = round1k(livArea * rate);
       lines.push({ label: 'Отделка комнат, спален и холлов', detail: `${livArea.toFixed(1)} м² × ${formatRub(rate)}/м²`, price: p, cat: 'finish' });
       livingRooms.forEach(r => { perFloor[(r.floor || 1) - 1] += round1k(r.w * r.l * rate); });
+    }
+    // 1b. Гаражные боксы (плита/эпоксид + секционные ворота + свет IP65)
+    if (garages.length) {
+      const gArea = garages.reduce((s, r) => s + r.w * r.l, 0);
+      const gRate = Math.round(rate * 0.42);
+      const floorP = round1k(gArea * gRate);
+      const gateCount = garages.reduce((s, r) => s + (r.w >= 5.2 ? 2 : 1), 0);
+      const gateP = round1k(gateCount * (tierObj.id === 'start' ? 68000 : tierObj.id === 'city' ? 88000 : 112000));
+      const lightP = round1k(garages.length * 14500);
+      lines.push({ label: `Гараж: стяжка/эпоксид и стены (${gArea.toFixed(1)} м²)`, detail: `${gArea.toFixed(1)} м² × ${formatRub(gRate)}/м²`, price: floorP, cat: 'garage' });
+      lines.push({ label: `Секционные ворота с приводом (${gateCount} шт.)`, detail: 'Подъёмные утеплённые ворота', price: gateP, cat: 'garage' });
+      lines.push({ label: 'Линейный свет IP65 и розетки 380В/220В', detail: 'Влагозащищённые LED-светильники', price: lightP, cat: 'garage' });
+      const eachG = Math.round((floorP + gateP + lightP) / garages.length);
+      garages.forEach(r => { perFloor[(r.floor || 1) - 1] += eachG; });
+    }
+    // 1c. Мастерские и хозблоки (стеллажи + верстак)
+    if (workshops.length) {
+      const wArea = workshops.reduce((s, r) => s + r.w * r.l, 0);
+      const wP = round1k(wArea * rate * 0.36 + workshops.length * 22000);
+      lines.push({ label: `Мастерская / хозблок и стеллажи (${workshops.length} зон.)`, detail: `${wArea.toFixed(1)} м² + металлические стеллажи/верстак`, price: wP, cat: 'garage' });
+      const eachW = Math.round(wP / workshops.length);
+      workshops.forEach(r => { perFloor[(r.floor || 1) - 1] += eachW; });
     }
     // 2. Кухни (по площади + гарнитур)
     if (kitchens.length) {

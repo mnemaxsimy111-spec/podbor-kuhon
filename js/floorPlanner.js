@@ -17,7 +17,10 @@ window.FLOOR_PLANNER = (() => {
     bathroom: { fill: 'rgba(14,165,233,0.18)', stroke: '#0284c7', label: 'Ванная' },
     hallway:  { fill: 'rgba(100,116,139,0.14)',stroke: '#475569', label: 'Прихожая' },
     balcony:  { fill: 'rgba(16,185,129,0.16)', stroke: '#059669', label: 'Балкон' },
-    stairs:   { fill: 'rgba(245,158,11,0.20)', stroke: '#d97706', label: 'Лестница' }
+    stairs:   { fill: 'rgba(245,158,11,0.20)', stroke: '#d97706', label: 'Лестница' },
+    garage:   { fill: 'rgba(51,65,85,0.20)',   stroke: '#334155', label: 'Гараж' },
+    workshop: { fill: 'rgba(180,83,9,0.16)',   stroke: '#b45309', label: 'Мастерская' },
+    utility:  { fill: 'rgba(71,85,105,0.15)',  stroke: '#475569', label: 'Хозблок' }
   };
 
   const STAIR_STYLES = {
@@ -29,6 +32,7 @@ window.FLOOR_PLANNER = (() => {
   const TEMPLATES = {
     scratch1: {
       name: 'С нуля · 1 эт.',
+      objectType: 'apartment',
       floors: 1,
       stairStyle: 'straight',
       rooms: [
@@ -38,6 +42,7 @@ window.FLOOR_PLANNER = (() => {
     },
     studio28: {
       name: 'Студия · 28 м²',
+      objectType: 'apartment',
       floors: 1,
       stairStyle: 'straight',
       rooms: [
@@ -50,6 +55,7 @@ window.FLOOR_PLANNER = (() => {
     },
     one40: {
       name: '1-комн · 40 м²',
+      objectType: 'apartment',
       floors: 1,
       stairStyle: 'straight',
       rooms: [
@@ -61,7 +67,8 @@ window.FLOOR_PLANNER = (() => {
       ]
     },
     two58: {
-      name: '2-комн · 58 м²',
+      name: '2-комн · 58 м² (Пример)',
+      objectType: 'apartment',
       floors: 1,
       stairStyle: 'straight',
       rooms: [
@@ -75,6 +82,7 @@ window.FLOOR_PLANNER = (() => {
     },
     three78: {
       name: '3-комн · 78 м²',
+      objectType: 'apartment',
       floors: 1,
       stairStyle: 'straight',
       rooms: [
@@ -89,6 +97,7 @@ window.FLOOR_PLANNER = (() => {
     },
     house2_110: {
       name: 'Дом 2 эт. · 110 м²',
+      objectType: 'house',
       floors: 2,
       stairStyle: 'l_shape',
       rooms: [
@@ -108,6 +117,7 @@ window.FLOOR_PLANNER = (() => {
     },
     house2_165: {
       name: 'Коттедж 2 эт. · 165 м²',
+      objectType: 'house',
       floors: 2,
       stairStyle: 'u_shape',
       rooms: [
@@ -128,6 +138,7 @@ window.FLOOR_PLANNER = (() => {
     },
     house3_185: {
       name: 'Дом 3 эт. · 185 м²',
+      objectType: 'house',
       floors: 3,
       stairStyle: 'u_shape',
       rooms: [
@@ -153,7 +164,49 @@ window.FLOOR_PLANNER = (() => {
         { id: 'd3_st', type: 'stairs',   name: 'Лестница',       x: 6.5, y: 4.85,w: 2.55,l: 3.2, floor: 3 },
         { id: 'd3_bl', type: 'balcony',  name: 'Лоджия 3 эт.',   x: 9.1, y: 0.6, w: 1.8, l: 3.6, floor: 3 }
       ]
+    },
+    garage_24: {
+      name: 'Гараж 1 авто · 24 м²',
+      objectType: 'garage',
+      floors: 1,
+      stairStyle: 'straight',
+      rooms: [
+        { id: 'g1_main', type: 'garage',  name: 'Гараж (1 авто)', x: 0.6, y: 0.6, w: 4.0, l: 6.0, floor: 1 },
+        { id: 'g1_ut',   type: 'utility', name: 'Стеллажи',       x: 4.65,y: 0.6, w: 1.8, l: 3.0, floor: 1 }
+      ]
+    },
+    garage_48: {
+      name: 'Гараж 2 авто + мастерская',
+      objectType: 'garage',
+      floors: 1,
+      stairStyle: 'straight',
+      rooms: [
+        { id: 'g2_main', type: 'garage',   name: 'Гараж (2 авто)', x: 0.4, y: 0.4, w: 6.4, l: 6.0, floor: 1 },
+        { id: 'g2_ws',   type: 'workshop', name: 'Мастерская',     x: 6.85,y: 0.4, w: 2.6, l: 4.0, floor: 1 },
+        { id: 'g2_ut',   type: 'utility',  name: 'Хозблок / шины', x: 6.85,y: 4.45,w: 2.6, l: 2.0, floor: 1 }
+      ]
+    },
+    garage_72: {
+      name: 'Гараж 2 эт. · 72 м²',
+      objectType: 'garage',
+      floors: 2,
+      stairStyle: 'l_shape',
+      rooms: [
+        { id: 'g3_main', type: 'garage',   name: 'Гараж (2 авто)',   x: 0.4, y: 0.4, w: 6.2, l: 5.8, floor: 1 },
+        { id: 'g3_ws',   type: 'workshop', name: 'Мастерская',       x: 6.65,y: 0.4, w: 2.4, l: 3.2, floor: 1 },
+        { id: 'g3_st1',  type: 'stairs',   name: 'Лестница',         x: 6.65,y: 3.65,w: 2.4, l: 2.55,floor: 1 },
+        { id: 'g3_lv',   type: 'living',   name: 'Лаунж / кабинет',  x: 0.4, y: 0.4, w: 6.2, l: 4.2, floor: 2 },
+        { id: 'g3_ut',   type: 'utility',  name: 'Склад / стеллажи', x: 0.4, y: 4.65,w: 6.2, l: 1.55,floor: 2 },
+        { id: 'g3_st2',  type: 'stairs',   name: 'Лестница',         x: 6.65,y: 3.65,w: 2.4, l: 2.55,floor: 2 },
+        { id: 'g3_bl',   type: 'balcony',  name: 'Балкон 2 эт.',     x: 6.65,y: 0.4, w: 2.4, l: 3.2, floor: 2 }
+      ]
     }
+  };
+
+  const DEFAULT_TPL_BY_OBJECT = {
+    apartment: 'two58',
+    house: 'house2_110',
+    garage: 'garage_24'
   };
 
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -163,6 +216,8 @@ window.FLOOR_PLANNER = (() => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
 
+    let objectType = 'apartment';
+    let currentTemplateId = 'two58';
     let floors = TEMPLATES.two58.floors;
     let activeFloor = 1;
     let stairStyle = 'straight';
@@ -186,13 +241,14 @@ window.FLOOR_PLANNER = (() => {
     }
 
     function projectKind() {
+      if (objectType === 'garage') return 'garage';
       if (floors === 3) return 'house3';
       if (floors === 2) return 'house2';
       return 'apartment';
     }
 
     function exportState() {
-      return { floors, activeFloor, stairStyle, kind: projectKind(), rooms: clone(rooms.filter(r => (r.floor || 1) <= floors)) };
+      return { objectType, templateId: currentTemplateId, floors, activeFloor, stairStyle, kind: projectKind(), rooms: clone(rooms.filter(r => (r.floor || 1) <= floors)) };
     }
 
     function notify() {
@@ -287,6 +343,38 @@ window.FLOOR_PLANNER = (() => {
       ctx.restore();
     }
 
+    function drawGarageGlyph(x, y, w, h) {
+      ctx.save();
+      // Sectional door strip at bottom edge
+      ctx.fillStyle = 'rgba(30,41,59,0.72)';
+      const dw = Math.min(w - 14, Math.max(26, w * 0.68));
+      ctx.fillRect(x + (w - dw) * 0.5, y + h - 5, dw, 5);
+      // Car silhouette(s)
+      const cars = w > 5.0 * tf.sc ? 2 : 1;
+      for (let i = 0; i < cars; i++) {
+        const cw2 = Math.min(w / cars - 18, 1.75 * tf.sc);
+        const ch2 = Math.min(h - 26, 3.8 * tf.sc);
+        if (cw2 < 14 || ch2 < 24) continue;
+        const cx = x + (i + 0.5) * (w / cars) - cw2 * 0.5;
+        const cy = y + (h - ch2) * 0.5 - 2;
+        ctx.strokeStyle = 'rgba(51,65,85,0.45)';
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(cx, cy, cw2, ch2);
+        ctx.fillStyle = 'rgba(51,65,85,0.12)';
+        ctx.fillRect(cx + 3, cy + ch2 * 0.24, cw2 - 6, ch2 * 0.42);
+      }
+      ctx.restore();
+    }
+
+    function drawRackGlyph(x, y, w, h, color) {
+      ctx.save();
+      ctx.fillStyle = color;
+      const vertical = h >= w;
+      if (vertical) ctx.fillRect(x + 4, y + 6, Math.min(11, w * 0.25), h - 12);
+      else ctx.fillRect(x + 6, y + 4, w - 12, Math.min(11, h * 0.25));
+      ctx.restore();
+    }
+
     function draw() {
       const { cw, ch } = fit();
       ctx.clearRect(0, 0, cw, ch);
@@ -320,10 +408,11 @@ window.FLOOR_PLANNER = (() => {
       ctx.font = '800 11px ui-monospace, monospace';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
+      const objLbl = objectType === 'garage' ? 'ПРОЕКТ ГАРАЖА' : (objectType === 'house' || floors >= 2 ? 'ПРОЕКТ ДОМА' : 'КВАРТИРА');
       ctx.fillText(
         floors >= 2
-          ? `ПРОЕКТ ДОМА · ЭТАЖ ${activeFloor} / ${floors} · ${floorArea(activeFloor).toFixed(1)} м²`
-          : `1 ЭТАЖ · ${floorArea(1).toFixed(1)} м²`,
+          ? `${objLbl} · ЭТАЖ ${activeFloor} / ${floors} · ${floorArea(activeFloor).toFixed(1)} м²`
+          : `${objLbl} · 1 ЭТАЖ · ${floorArea(1).toFixed(1)} м²`,
         12, 10
       );
 
@@ -338,6 +427,9 @@ window.FLOOR_PLANNER = (() => {
 
         if (r.type === 'stairs') drawStairGlyph(x, y, w, h);
         if (r.type === 'balcony') drawBalconyGlyph(x, y, w, h);
+        if (r.type === 'garage') drawGarageGlyph(x, y, w, h);
+        if (r.type === 'workshop') drawRackGlyph(x, y, w, h, 'rgba(180,83,9,0.42)');
+        if (r.type === 'utility') drawRackGlyph(x, y, w, h, 'rgba(71,85,105,0.42)');
 
         ctx.strokeStyle = isSel ? '#111113' : st.stroke;
         ctx.lineWidth = isSel ? 3 : 2;
@@ -448,6 +540,8 @@ window.FLOOR_PLANNER = (() => {
       STAIR_STYLES,
       setTemplate(id) {
         const tpl = TEMPLATES[id]; if (!tpl) return;
+        currentTemplateId = id;
+        objectType = tpl.objectType || (tpl.floors >= 2 ? 'house' : 'apartment');
         floors = Math.max(1, Math.min(3, tpl.floors || 1));
         stairStyle = tpl.stairStyle || 'straight';
         activeFloor = 1;
@@ -456,9 +550,30 @@ window.FLOOR_PLANNER = (() => {
         draw();
         notify();
       },
+      setObjectType(type, loadDefault = true) {
+        if (!['apartment', 'house', 'garage'].includes(type)) return;
+        objectType = type;
+        const curTpl = TEMPLATES[currentTemplateId];
+        if (loadDefault && (!curTpl || curTpl.objectType !== type)) {
+          const defId = DEFAULT_TPL_BY_OBJECT[type] || 'two58';
+          const tpl = TEMPLATES[defId];
+          currentTemplateId = defId;
+          floors = Math.max(1, Math.min(3, tpl.floors || 1));
+          stairStyle = tpl.stairStyle || 'straight';
+          activeFloor = 1;
+          rooms = clone(tpl.rooms);
+          selectedId = rooms[0] ? rooms[0].id : null;
+        }
+        draw();
+        notify();
+      },
       setState(st) {
         if (!st || !Array.isArray(st.rooms) || !st.rooms.length) return;
         floors = [1, 2, 3].includes(st.floors) ? st.floors : 1;
+        objectType = ['apartment', 'house', 'garage'].includes(st.objectType)
+          ? st.objectType
+          : (st.kind === 'garage' ? 'garage' : (floors >= 2 ? 'house' : 'apartment'));
+        currentTemplateId = st.templateId && TEMPLATES[st.templateId] ? st.templateId : (DEFAULT_TPL_BY_OBJECT[objectType] || 'two58');
         stairStyle = STAIR_STYLES[st.stairStyle] ? st.stairStyle : 'straight';
         rooms = clone(st.rooms);
         activeFloor = st.activeFloor >= 1 && st.activeFloor <= floors ? st.activeFloor : 1;
@@ -492,8 +607,8 @@ window.FLOOR_PLANNER = (() => {
       },
       addRoom(type) {
         const st = ROOM_COLORS[type] || ROOM_COLORS.living;
-        const w = type === 'balcony' ? 3.4 : (type === 'stairs' ? 2.3 : 3.0);
-        const l = type === 'balcony' ? 1.5 : (type === 'stairs' ? 3.0 : 3.4);
+        const w = type === 'balcony' ? 3.4 : (type === 'stairs' ? 2.3 : (type === 'garage' ? 4.0 : (type === 'utility' ? 2.2 : 3.0)));
+        const l = type === 'balcony' ? 1.5 : (type === 'stairs' ? 3.0 : (type === 'garage' ? 6.0 : (type === 'utility' ? 2.4 : 3.4)));
         const count = rooms.filter(r => r.type === type && (r.floor || 1) === activeFloor).length;
         const nr = {
           id: 'r' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
@@ -520,6 +635,11 @@ window.FLOOR_PLANNER = (() => {
         draw();
         notify();
       },
+      getObjectType() { return objectType; },
+      getTemplateId() { return currentTemplateId; },
+      getTemplatesByObject(type) {
+        return Object.entries(TEMPLATES).filter(([, t]) => !type || type === 'all' || t.objectType === type);
+      },
       getFloors() { return floors; },
       getActiveFloor() { return activeFloor; },
       getStairStyle() { return stairStyle; },
@@ -533,5 +653,5 @@ window.FLOOR_PLANNER = (() => {
     };
   }
 
-  return { create, TEMPLATES, ROOM_COLORS, STAIR_STYLES };
+  return { create, TEMPLATES, ROOM_COLORS, STAIR_STYLES, DEFAULT_TPL_BY_OBJECT };
 })();
