@@ -5945,3 +5945,211 @@ body.mobile-simple.show-upload #upload { display: block !important; }
   .ob-actions > div { justify-content: center; }
   .proj-card { padding: 14px; }
 }
+
+
+/* =========================== v26: 3-FLOOR HOUSE, WORKSPACE TABS & ITEMIZED HOUSE BUDGET =========================== */
+.proj-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.proj-modal-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.proj-card.is-dark {
+  border-color: rgba(17, 17, 19, 0.45);
+  background: linear-gradient(160deg, #1b1d23, #2b2f3a);
+  color: #fff;
+}
+.proj-card.is-dark p { color: rgba(255, 255, 255, 0.78); }
+.proj-card.is-dark .proj-tag {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.hub-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 6px;
+  border-radius: 16px;
+  background: var(--bg-soft);
+  border: 1px solid var(--line-strong);
+}
+.hub-tab {
+  flex: 1 1 auto;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+.hub-tab:hover { color: var(--ink); }
+.hub-tab.active {
+  background: var(--ink);
+  color: #fff;
+  box-shadow: var(--shadow-sm);
+}
+.hub-tab.is-all { flex: 0 0 auto; font-size: 12px; font-weight: 700; }
+
+/* Workspace section separation — stops visual overload on BOTH desktop & phone! */
+body[data-ws="house"] #modePick,
+body[data-ws="house"] #tierPick,
+body[data-ws="house"] #roomPicker,
+body[data-ws="house"] #compare,
+body[data-ws="house"] #catalog,
+body[data-ws="house"] #studio,
+body[data-ws="house"] #advisor,
+body[data-ws="house"] #prices,
+body[data-ws="house"] #upload,
+body[data-ws="house"] #steps,
+body[data-ws="house"] #faq { display: none !important; }
+body[data-ws="house"] #apartmentPlanner { display: block !important; }
+
+body[data-ws="room"] #modePick,
+body[data-ws="room"] #tierPick,
+body[data-ws="room"] #apartmentPlanner,
+body[data-ws="room"] #advisor,
+body[data-ws="room"] #prices,
+body[data-ws="room"] #upload,
+body[data-ws="room"] #steps,
+body[data-ws="room"] #faq { display: none !important; }
+body[data-ws="room"] #roomPicker,
+body[data-ws="room"] #studio,
+body[data-ws="room"] #compare,
+body[data-ws="room"] #catalog { display: block !important; }
+
+body[data-ws="prices"] #modePick,
+body[data-ws="prices"] #tierPick,
+body[data-ws="prices"] #roomPicker,
+body[data-ws="prices"] #apartmentPlanner,
+body[data-ws="prices"] #compare,
+body[data-ws="prices"] #catalog,
+body[data-ws="prices"] #upload,
+body[data-ws="prices"] #steps,
+body[data-ws="prices"] #faq,
+body[data-ws="prices"] .studio-shell,
+body[data-ws="prices"] .rail-section,
+body[data-ws="prices"] .open-strip,
+body[data-ws="prices"] .guide-bar,
+body[data-ws="prices"] .budget-bar,
+body[data-ws="prices"] #variantsTray,
+body[data-ws="prices"] #studioBalconyBar,
+body[data-ws="prices"] #selectedKitBar,
+body[data-ws="prices"] #studio > .section-head { display: none !important; }
+body[data-ws="prices"] #studio { display: block !important; padding-top: 12px; }
+body[data-ws="prices"] #skuShowcase,
+body[data-ws="prices"] #advisor,
+body[data-ws="prices"] #prices { display: block !important; }
+
+body[data-ws="extras"] #apartmentPlanner,
+body[data-ws="extras"] #compare,
+body[data-ws="extras"] #catalog,
+body[data-ws="extras"] #studio,
+body[data-ws="extras"] #advisor,
+body[data-ws="extras"] #prices,
+body[data-ws="extras"] #roomPicker { display: none !important; }
+body[data-ws="extras"] #upload,
+body[data-ws="extras"] #modePick,
+body[data-ws="extras"] #tierPick,
+body[data-ws="extras"] #steps,
+body[data-ws="extras"] #faq { display: block !important; }
+
+/* Itemized House / Apartment Budget Table */
+.house-budget-card {
+  margin-top: 16px;
+  padding: 18px 20px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-elev);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.hb-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.hb-head h3 { margin: 0; font-size: 18px; font-weight: 900; }
+.hb-m2 {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--red);
+  background: var(--red-soft);
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+.hb-floors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+.hb-floor-pill {
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+.hb-floor-pill strong { font-family: var(--mono); font-size: 12.5px; }
+.hb-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.hb-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+.hb-row strong { font-size: 13px; display: block; }
+.hb-row small { font-size: 11px; color: var(--ink-muted); }
+.hb-row .hb-val { font-family: var(--mono); font-size: 13px; font-weight: 800; white-space: nowrap; }
+.hb-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 2px solid var(--ink);
+  font-size: 16px;
+  font-weight: 900;
+}
+.hb-total .hb-val { font-family: var(--mono); font-size: 20px; color: var(--red); }
+
+@media (max-width: 1060px) {
+  .proj-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 780px) {
+  .proj-grid, .proj-modal-grid { grid-template-columns: 1fr; }
+  .hub-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .hub-tabs::-webkit-scrollbar { display: none; }
+  .hub-tab { flex: 0 0 auto; font-size: 12px; padding: 9px 12px; }
+  .hb-row { flex-wrap: wrap; }
+}

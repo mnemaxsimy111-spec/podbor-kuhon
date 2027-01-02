@@ -373,22 +373,117 @@ window.KITCHEN_CATALOG = (() => {
     open:      { id: 'open',      name: 'Открытый парапет',      price: 12000 }
   };
   const BALCONY_WARDROBES = {
-    tall_closed: { id: 'tall_closed', name: 'Шкаф до потолка',        price: 26000 },
-    half_bench:  { id: 'half_bench',  name: 'Тумба + скамья',         price: 18000 },
-    rack:        { id: 'rack',        name: 'Стеллаж для хранения',   price: 9500 },
-    none:        { id: 'none',        name: 'Без шкафа',              price: 0 }
+    tall_closed:     { id: 'tall_closed',     name: 'Шкаф до потолка (1 шт.)',   price: 26000 },
+    double_wardrobe: { id: 'double_wardrobe', name: '2 шкафа (слева и справа)',  price: 46000 },
+    half_bench:      { id: 'half_bench',      name: 'Тумба + скамья',            price: 18000 },
+    rack:            { id: 'rack',            name: 'Стеллаж для хранения',      price: 9500 },
+    none:            { id: 'none',            name: 'Без шкафа',                 price: 0 }
   };
   const BALCONY_ROPES = {
-    liana_5:    { id: 'liana_5',    name: 'Сушилка «Лиана» (5 верёвок)', price: 3800 },
-    wall_ropes: { id: 'wall_ropes', name: 'Натяжные верёвки вдоль',      price: 1500 },
-    folding:    { id: 'folding',    name: 'Напольная складная',          price: 4200 },
-    none:       { id: 'none',       name: 'Без верёвок',                 price: 0 }
+    liana_5:      { id: 'liana_5',      name: 'Сушилка «Лиана» (5 верёвок)',    price: 3800 },
+    double_ropes: { id: 'double_ropes', name: '2 сушилки / двойные верёвки',    price: 6900 },
+    wall_ropes:   { id: 'wall_ropes',   name: 'Натяжные верёвки вдоль',         price: 1500 },
+    folding:      { id: 'folding',      name: 'Напольная складная',             price: 4200 },
+    none:         { id: 'none',         name: 'Без верёвок',                    price: 0 }
   };
   const BALCONY_SEATING = {
     lounge_set: { id: 'lounge_set', name: 'Кресло + столик', price: 14500 },
     pouf:       { id: 'pouf',       name: 'Пуф + плед',      price: 6800 },
     none:       { id: 'none',       name: 'Свободный пол',   price: 0 }
   };
+  const STAIR_PRICES = {
+    straight: { id: 'straight', name: 'Прямая маршевая',  pricePerFlight: 145000 },
+    l_shape:  { id: 'l_shape',  name: 'Г-образная',       pricePerFlight: 195000 },
+    u_shape:  { id: 'u_shape',  name: 'П-образная',       pricePerFlight: 245000 }
+  };
+
+  function computeHouseEstimate(planState, cfg, tierObj, modeObj, cityMult = 1.0) {
+    const rooms = (planState && planState.rooms) || [];
+    const floors = planState && planState.floors >= 1 ? Math.min(3, planState.floors) : 1;
+    const stairStyle = (planState && planState.stairStyle) || 'straight';
+    const rate = Math.round(((tierObj && tierObj.rateM2) || 34000) * ((modeObj && modeObj.perM2Bonus) || 1.0));
+    const round1k = v => Math.round((v * cityMult) / 1000) * 1000;
+
+    const lines = [];
+    const perFloor = [0, 0, 0];
+
+    const livingRooms = rooms.filter(r => !['balcony', 'stairs', 'bathroom', 'kitchen'].includes(r.type));
+    const kitchens = rooms.filter(r => r.type === 'kitchen');
+    const baths = rooms.filter(r => r.type === 'bathroom');
+    const balconies = rooms.filter(r => r.type === 'balcony');
+    const hasStairs = floors >= 2 && rooms.some(r => r.type === 'stairs');
+
+    // 1. Жилые комнаты и холлы (по площади)
+    const livArea = livingRooms.reduce((s, r) => s + r.w * r.l, 0);
+    if (livArea > 0) {
+      const p = round1k(livArea * rate);
+      lines.push({ label: 'Отделка комнат, спален и холлов', detail: `${livArea.toFixed(1)} м² × ${formatRub(rate)}/м²`, price: p, cat: 'finish' });
+      livingRooms.forEach(r => { perFloor[(r.floor || 1) - 1] += round1k(r.w * r.l * rate); });
+    }
+    // 2. Кухни (по площади + гарнитур)
+    if (kitchens.length) {
+      const kArea = kitchens.reduce((s, r) => s + r.w * r.l, 0);
+      const kBase = kitchens.length * (tierObj.id === 'start' ? 120000 : tierObj.id === 'city' ? 195000 : tierObj.id === 'atelier' ? 310000 : 460000);
+      const p = round1k(kArea * rate * 0.65 + kBase);
+      lines.push({ label: `Кухни и гарнитуры (${kitchens.length} шт.)`, detail: `${kArea.toFixed(1)} м² + мебель/техника`, price: p, cat: 'kitchen' });
+      kitchens.forEach(r => { perFloor[(r.floor || 1) - 1] += round1k((r.w * r.l * rate * 0.65) + (kBase / kitchens.length)); });
+    }
+    // 3. Санузлы
+    if (baths.length) {
+      const bArea = baths.reduce((s, r) => s + r.w * r.l, 0);
+      const bFix = baths.length * (tierObj.id === 'start' ? 85000 : tierObj.id === 'city' ? 135000 : tierObj.id === 'atelier' ? 210000 : 320000);
+      const p = round1k(bArea * rate * 0.8 + bFix);
+      lines.push({ label: `Санузлы и сантехника (${baths.length} шт.)`, detail: `${bArea.toFixed(1)} м² плитка + ванна/раковина`, price: p, cat: 'bath' });
+      baths.forEach(r => { perFloor[(r.floor || 1) - 1] += round1k((r.w * r.l * rate * 0.8) + (bFix / baths.length)); });
+    }
+    // 4. Лестницы (межэтажные пролёты!)
+    if (floors >= 2) {
+      const flights = floors - 1;
+      const stInfo = STAIR_PRICES[stairStyle] || STAIR_PRICES.straight;
+      const p = round1k(stInfo.pricePerFlight * flights * (hasStairs ? 1 : 0.85));
+      lines.push({
+        label: `Лестница: ${stInfo.name}`,
+        detail: `${flights} пролёт${flights > 1 ? 'а' : ''} × ${formatRub(stInfo.pricePerFlight)} (${hasStairs ? 'установлена' : 'ориентир'})`,
+        price: p, cat: 'stairs'
+      });
+      for (let f = 0; f < flights; f++) perFloor[f] += Math.round(p / flights);
+    }
+    // 5. Балконы / лоджии (разбивка: остекление + шкафы + верёвки + отдых!)
+    if (balconies.length) {
+      const gl = BALCONY_GLAZING[cfg.balconyGlazing || 'sliding'] || BALCONY_GLAZING.sliding;
+      const wd = BALCONY_WARDROBES[cfg.balconyWardrobe || 'tall_closed'] || BALCONY_WARDROBES.tall_closed;
+      const rp = BALCONY_ROPES[cfg.balconyRopes || 'liana_5'] || BALCONY_ROPES.liana_5;
+      const st = BALCONY_SEATING[cfg.balconySeating || 'lounge_set'] || BALCONY_SEATING.lounge_set;
+      const bArea = balconies.reduce((s, r) => s + r.w * r.l, 0);
+      const glP = round1k(gl.price * balconies.length + bArea * 4500);
+      const wdP = round1k(wd.price * balconies.length);
+      const rpP = round1k(rp.price * balconies.length);
+      const stP = round1k(st.price * balconies.length);
+      lines.push({ label: `Балконы (${balconies.length} шт.) — остекление и пол`, detail: `${gl.name} · ${bArea.toFixed(1)} м²`, price: glP, cat: 'balcony' });
+      if (wdP > 0) lines.push({ label: `Шкафы на балкон`, detail: `${balconies.length} × ${wd.name}`, price: wdP, cat: 'balcony' });
+      if (rpP > 0) lines.push({ label: `Верёвки / сушилка для белья`, detail: `${balconies.length} × ${rp.name}`, price: rpP, cat: 'balcony' });
+      if (stP > 0) lines.push({ label: `Мебель отдыха на балкон`, detail: `${balconies.length} × ${st.name}`, price: stP, cat: 'balcony' });
+      const eachBal = Math.round((glP + wdP + rpP + stP) / balconies.length);
+      balconies.forEach(r => { perFloor[(r.floor || 1) - 1] += eachBal; });
+    }
+    // 6. Надбавка за конструктив дома 2-3 этажа (перекрытия, инженерия)
+    if (floors >= 2) {
+      const totalAreaRaw = rooms.reduce((s, r) => s + r.w * r.l, 0);
+      const engP = round1k(totalAreaRaw * (floors === 3 ? 6500 : 4500));
+      lines.push({ label: `Межэтажные перекрытия и инженерия (${floors} эт.)`, detail: `${totalAreaRaw.toFixed(1)} м² × ${floors === 3 ? '6 500' : '4 500'} ₽/м²`, price: engP, cat: 'house' });
+    }
+
+    const total = lines.reduce((s, l) => s + l.price, 0);
+    const totalArea = rooms.reduce((s, r) => s + (r.type === 'stairs' ? r.w * r.l * 0.5 : r.w * r.l), 0);
+    return {
+      lines,
+      perFloor: perFloor.slice(0, floors),
+      total,
+      totalArea,
+      pricePerM2: totalArea > 0 ? Math.round(total / totalArea) : 0,
+      floors
+    };
+  }
 
   const BUDGET_PRESETS = [
     { id: 'eco',   name: 'Эконом',     max: 300000 },
@@ -1113,7 +1208,7 @@ window.KITCHEN_CATALOG = (() => {
 
   return {
     PROJECTS, REPAIR_MODES, REPAIR_TIERS, ROOM_TYPES,
-    BALCONY_GLAZING, BALCONY_WARDROBES, BALCONY_ROPES, BALCONY_SEATING,
+    BALCONY_GLAZING, BALCONY_WARDROBES, BALCONY_ROPES, BALCONY_SEATING, STAIR_PRICES, computeHouseEstimate,
     FACADE_COLORS, SOFA_COLORS, SOFA_MODELS, SOFA_FABRICS, CHAIR_MODELS, TABLE_MODELS,
     CURTAIN_COLORS, WALL_COLORS, WALLPAPERS,
     PHOTO_TAGS, KEEP_OPTIONS, CHANGE_OPTIONS, WISH_OPTIONS,

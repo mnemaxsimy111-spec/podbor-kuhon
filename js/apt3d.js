@@ -191,36 +191,50 @@ window.APT_3D = (() => {
       addBox(parent, r.w, railH, 0.05, r.x + r.w * 0.5, yBase + railH * 0.5, r.y + r.l - 0.03, matGlass, false);
       addBox(parent, r.w, 0.06, 0.08, r.x + r.w * 0.5, yBase + railH, r.y + r.l - 0.03, matMetal);
 
-      // Tall Balcony Wardrobe on end side
-      if ((cfg.balconyWardrobe || 'tall_closed') !== 'none') {
+      // Balcony Wardrobe(s) — 1 cabinet OR 2 cabinets (left & right!)
+      const wardType = cfg.balconyWardrobe || 'tall_closed';
+      if (wardType !== 'none') {
         if (r.l >= r.w) {
           addBox(parent, r.w - 0.24, 1.92, 0.52, r.x + r.w * 0.5, yBase + 0.96, r.y + 0.34, matCab);
+          if (wardType === 'double_wardrobe') {
+            addBox(parent, r.w - 0.24, 1.92, 0.52, r.x + r.w * 0.5, yBase + 0.96, r.y + r.l - 0.34, matCab);
+          }
         } else {
           addBox(parent, 0.52, 1.92, r.l - 0.24, r.x + 0.34, yBase + 0.96, r.y + r.l * 0.5, matCab);
+          if (wardType === 'double_wardrobe') {
+            addBox(parent, 0.52, 1.92, r.l - 0.24, r.x + r.w - 0.34, yBase + 0.96, r.y + r.l * 0.5, matCab);
+          }
         }
       }
 
-      // Hanging Laundry Ropes + draped towels!
-      if ((cfg.balconyRopes || 'liana_5') !== 'none') {
+      // Hanging Laundry Ropes + draped towels! (supports double_ropes = 5 rods + extra towels)
+      const ropeType = cfg.balconyRopes || 'liana_5';
+      if (ropeType !== 'none') {
         const vertical = r.l >= r.w;
         const ry = yBase + 2.02;
-        for (let i = 0; i < 3; i++) {
-          const off = -0.28 + i * 0.28;
+        const rCount = ropeType === 'double_ropes' ? 5 : 3;
+        for (let i = 0; i < rCount; i++) {
+          const off = -0.34 + i * (0.68 / Math.max(1, rCount - 1));
           if (vertical) {
-            const len = Math.max(0.8, r.l - 1.15);
-            addBox(parent, 0.018, 0.018, len, r.x + r.w * 0.5 + off, ry, r.y + r.l * 0.5 + 0.22, matRope, false);
+            const len = Math.max(0.8, r.l - (wardType === 'double_wardrobe' ? 1.45 : 1.15));
+            addBox(parent, 0.018, 0.018, len, r.x + r.w * 0.5 + off, ry, r.y + r.l * 0.5 + (wardType === 'double_wardrobe' ? 0 : 0.22), matRope, false);
           } else {
-            const len = Math.max(0.8, r.w - 1.15);
-            addBox(parent, len, 0.018, 0.018, r.x + r.w * 0.5 + 0.22, ry, r.y + r.l * 0.5 + off, matRope, false);
+            const len = Math.max(0.8, r.w - (wardType === 'double_wardrobe' ? 1.45 : 1.15));
+            addBox(parent, len, 0.018, 0.018, r.x + r.w * 0.5 + (wardType === 'double_wardrobe' ? 0 : 0.22), ry, r.y + r.l * 0.5 + off, matRope, false);
           }
         }
-        // Towels hanging down
         if (vertical) {
-          addBox(parent, 0.03, 0.42, 0.46, r.x + r.w * 0.5 - 0.28, ry - 0.21, r.y + r.l * 0.55, matTowelA, false);
-          addBox(parent, 0.03, 0.38, 0.42, r.x + r.w * 0.5, ry - 0.19, r.y + r.l * 0.68, matTowelB, false);
+          addBox(parent, 0.03, 0.42, 0.44, r.x + r.w * 0.5 - 0.28, ry - 0.21, r.y + r.l * 0.52, matTowelA, false);
+          addBox(parent, 0.03, 0.38, 0.40, r.x + r.w * 0.5, ry - 0.19, r.y + r.l * 0.62, matTowelB, false);
+          if (ropeType === 'double_ropes') {
+            addBox(parent, 0.03, 0.40, 0.40, r.x + r.w * 0.5 + 0.28, ry - 0.20, r.y + r.l * 0.46, matTowelA, false);
+          }
         } else {
-          addBox(parent, 0.46, 0.42, 0.03, r.x + r.w * 0.52, ry - 0.21, r.y + r.l * 0.5 - 0.28, matTowelA, false);
-          addBox(parent, 0.42, 0.38, 0.03, r.x + r.w * 0.66, ry - 0.19, r.y + r.l * 0.5, matTowelB, false);
+          addBox(parent, 0.44, 0.42, 0.03, r.x + r.w * 0.50, ry - 0.21, r.y + r.l * 0.5 - 0.28, matTowelA, false);
+          addBox(parent, 0.40, 0.38, 0.03, r.x + r.w * 0.62, ry - 0.19, r.y + r.l * 0.5, matTowelB, false);
+          if (ropeType === 'double_ropes') {
+            addBox(parent, 0.40, 0.40, 0.03, r.x + r.w * 0.44, ry - 0.20, r.y + r.l * 0.5 + 0.28, matTowelA, false);
+          }
         }
       }
 
@@ -278,13 +292,13 @@ window.APT_3D = (() => {
       clearRoot();
       if (!state.plan || !Array.isArray(state.plan.rooms) || !state.plan.rooms.length) return;
       const rooms = state.plan.rooms;
-      const floors = state.plan.floors === 2 ? 2 : 1;
+      const floors = Math.max(1, Math.min(3, state.plan.floors || 1));
       const stairStyle = state.plan.stairStyle || 'straight';
       const cfg = state.cfg || {};
 
       // Compute center bounds
       let minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
-      rooms.forEach(r => {
+      rooms.filter(r => (r.floor || 1) <= floors).forEach(r => {
         minX = Math.min(minX, r.x); maxX = Math.max(maxX, r.x + r.w);
         minZ = Math.min(minZ, r.y); maxZ = Math.max(maxZ, r.y + r.l);
       });
@@ -297,18 +311,17 @@ window.APT_3D = (() => {
       root.add(content);
 
       const wallMat = new T.MeshStandardMaterial({ color: 0xf1eee8, roughness: 0.85 });
-      const wallH = state.viewMode === 'all' && floors === 2 ? WALL_H_CUT : WALL_H_FULL;
+      const wallH = state.viewMode === 'all' && floors >= 2 ? WALL_H_CUT : WALL_H_FULL;
 
       rooms.forEach(r => {
         const rf = r.floor || 1;
         if (rf > floors) return;
-        if (state.viewMode === 1 && rf !== 1) return;
-        if (state.viewMode === 2 && rf !== 2) return;
+        if (typeof state.viewMode === 'number' && rf !== state.viewMode) return;
 
         const yBase = (rf - 1) * FLOOR_H;
 
-        // Slab (leave open hole for stairs on Floor 2!)
-        if (!(r.type === 'stairs' && rf === 2)) {
+        // Slab (leave open hole for stairs on Floors 2 and 3!)
+        if (!(r.type === 'stairs' && rf >= 2)) {
           const slabCol = FLOOR_TINTS[r.type] || 0xcac6be;
           const slab = addBox(
             content, r.w, 0.14, r.l, r.x + r.w * 0.5, yBase - 0.07, r.y + r.l * 0.5,
@@ -320,7 +333,7 @@ window.APT_3D = (() => {
         }
 
         if (r.type === 'stairs') {
-          if (rf === 1 || floors === 1) buildStairs3D(content, r, yBase, stairStyle);
+          if (rf < floors || floors === 1) buildStairs3D(content, r, yBase, stairStyle);
           return;
         }
         if (r.type === 'balcony') {
@@ -333,7 +346,6 @@ window.APT_3D = (() => {
           const wt = 0.09;
           addBox(content, r.w, wallH, wt, r.x + r.w * 0.5, yBase + wallH * 0.5, r.y + wt * 0.5, wallMat);
           addBox(content, wt, wallH, r.l, r.x + wt * 0.5, yBase + wallH * 0.5, r.y + r.l * 0.5, wallMat);
-          // Half-height right & front cutaway walls so inside furnishings are super visible
           const cutH = Math.min(wallH, 0.42);
           addBox(content, r.w, cutH, wt, r.x + r.w * 0.5, yBase + cutH * 0.5, r.y + r.l - wt * 0.5, wallMat);
           addBox(content, wt, cutH, r.l, r.x + r.w - wt * 0.5, yBase + cutH * 0.5, r.y + r.l * 0.5, wallMat);
@@ -342,21 +354,22 @@ window.APT_3D = (() => {
         buildRoomFurnishings(content, r, yBase, cfg);
       });
 
-      // Optional pitched roof cap for 2-story house / full view
-      if (state.showRoof && state.viewMode !== 1) {
+      if (state.showRoof && state.viewMode === 'all') {
         const topY = floors * FLOOR_H + 0.1;
         const roofMat = new T.MeshStandardMaterial({ color: 0x3a3e46, roughness: 0.65, transparent: true, opacity: 0.88 });
         const rw = maxX - minX + 0.6, rl = maxZ - minZ + 0.6;
-        const roof = new T.Mesh(new T.ConeGeometry(Math.max(rw, rl) * 0.72, 2.2, 4), roofMat);
+        const roof = new T.Mesh(new T.ConeGeometry(Math.max(rw, rl) * 0.72, 2.3, 4), roofMat);
         roof.rotation.y = Math.PI * 0.25;
         roof.scale.set(rw / Math.max(rw, rl), 1, rl / Math.max(rw, rl));
-        roof.position.set(cx, topY + 1.0, cz);
+        roof.position.set(cx, topY + 1.05, cz);
         content.add(roof);
       }
 
-      const tgtY = state.viewMode === 2 ? FLOOR_H + 0.8 : (floors === 2 && state.viewMode === 'all' ? 2.4 : 0.9);
+      const tgtY = typeof state.viewMode === 'number'
+        ? (state.viewMode - 1) * FLOOR_H + 0.85
+        : (floors === 3 ? 3.8 : floors === 2 ? 2.4 : 0.9);
       state.tTarget.set(0, tgtY, 0);
-      state.tDist = Math.max(9, span * (floors === 2 && state.viewMode === 'all' ? 1.55 : 1.32));
+      state.tDist = Math.max(9, span * (state.viewMode === 'all' ? (floors === 3 ? 1.82 : floors === 2 ? 1.56 : 1.32) : 1.32));
     }
 
     function resize() {

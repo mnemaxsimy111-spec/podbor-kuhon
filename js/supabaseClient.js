@@ -222,7 +222,7 @@ window.FASAD_SUPABASE = (() => {
       id: String(proj.id || ('p_' + Date.now())),
       user_id: state.user.id,
       title: String(proj.title || 'Мой проект'),
-      kind: ['room', 'apartment', 'house2'].includes(proj.kind) ? proj.kind : 'apartment',
+      kind: ['room', 'apartment', 'house2', 'house3'].includes(proj.kind) ? proj.kind : 'apartment',
       floor_plan: proj.floor_plan || {},
       studio_cfg: proj.studio_cfg || {},
       balcony_cfg: proj.balcony_cfg || {},

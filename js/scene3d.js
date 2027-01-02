@@ -1186,7 +1186,7 @@ window.KITCHEN_3D = (() => {
 
         // 2) Balcony Wardrobe / Bench / Rack (left wall X = 0)
         const wD = Math.min(0.56, W * 0.20), wL = Math.min(L - 0.24, 1.38), wZ0 = 0.14, wZ1 = wZ0 + wL;
-        if (bWard === 'tall_closed') {
+        if (bWard === 'tall_closed' || bWard === 'double_wardrobe') {
           sb.addHit('upper', 'open', 'Шкаф на балконе (открыть)', 0, 0.02, wZ0, wD + 0.06, H - 0.08, wZ1);
           sb.addBox({ group: 'Balcony_Wardrobe', color: [0.90, 0.89, 0.86], rough: 0.6 }, 0.01, 0.02, wZ0, 0.04, H - 0.08, wZ1);
           sb.addBox({ group: 'Balcony_Wardrobe', color: lowerRGB, rough: 0.48 }, 0.01, 0.02, wZ0, wD, H - 0.08, wZ0 + 0.03);
@@ -1199,6 +1199,17 @@ window.KITCHEN_3D = (() => {
           const wZm = (wZ0 + wZ1) * 0.5;
           sb.addDoorX(doorInfo, wD, 0.04, wZ0, H - 0.08, wZm, 'upper_right', handleInfo, { key: 'upper', type: 'rotY', pivot: [wD + 0.01, 0.04, wZ0 + 0.01], angle: 1.32 });
           sb.addDoorX(doorInfo, wD, 0.04, wZm, H - 0.08, wZ1, 'upper_left', handleInfo, { key: 'upper', type: 'rotY', pivot: [wD + 0.01, 0.04, wZ1 - 0.01], angle: -1.32 });
+          if (bWard === 'double_wardrobe') {
+            // Second tall balcony cabinet on the RIGHT wall (clickable too!)
+            const rX0 = W - wD;
+            sb.addBox({ group: 'Balcony_Wardrobe', color: [0.90, 0.89, 0.86], rough: 0.6 }, W - 0.04, 0.02, wZ0, W - 0.01, H - 0.08, wZ1);
+            sb.addBox({ group: 'Balcony_Wardrobe', color: lowerRGB, rough: 0.48 }, rX0, 0.02, wZ0, W - 0.01, H - 0.08, wZ0 + 0.03);
+            sb.addBox({ group: 'Balcony_Wardrobe', color: lowerRGB, rough: 0.48 }, rX0, 0.02, wZ1 - 0.03, W - 0.01, H - 0.08, wZ1);
+            [0.60, 1.22, 1.84].forEach(sy => {
+              sb.addBox({ group: 'Balcony_Wardrobe', tex: 'oak_warm', color: [1, 1, 1], rough: 0.5 }, rX0 + 0.02, sy, wZ0 + 0.03, W - 0.04, sy + 0.025, wZ1 - 0.03);
+            });
+            sb.addBox({ group: 'Balcony_Wardrobe', color: upperRGB, rough: 0.42 }, rX0 - 0.018, 0.04, wZ0 + 0.01, rX0, H - 0.08, wZ1 - 0.01);
+          }
         } else if (bWard === 'half_bench') {
           sb.addBox({ group: 'Balcony_Wardrobe', color: lowerRGB, rough: 0.46 }, 0.02, 0.02, wZ0, wD + 0.06, 0.46, wZ1);
           sb.addBox({ group: 'Balcony_Wardrobe', color: cushRGB, rough: 0.90, tex: 'fabric' }, 0.04, 0.46, wZ0 + 0.03, wD + 0.05, 0.54, wZ1 - 0.03);
@@ -1216,19 +1227,19 @@ window.KITCHEN_3D = (() => {
         }
 
         // 3) Hanging Laundry Ropes / Liana Ceiling Drying Rack (clickable lower/raise via key: 'mezz'!)
-        if (bRopes === 'liana_5' || bRopes === 'wall_ropes') {
-          const x0 = bWard === 'none' ? 0.18 : 0.74, x1 = W - 0.22;
+        if (bRopes === 'liana_5' || bRopes === 'double_ropes' || bRopes === 'wall_ropes') {
+          const x0 = bWard === 'none' ? 0.18 : 0.74, x1 = bWard === 'double_wardrobe' ? W - 0.74 : W - 0.22;
           const baseY = bRopes === 'liana_5' ? H - 0.22 : H - 0.46;
           sb.addHit('mezz', 'open', 'Верёвки / сушилка (опустить)', x0, baseY - 0.65, 0.22, x1, H - 0.04, 1.24);
           [x0, x1].forEach(bx => {
             sb.addBox({ group: 'Balcony_Ropes', color: [0.95, 0.95, 0.95], rough: 0.32 }, bx - 0.02, H - 0.08, 0.26, bx + 0.02, H - 0.01, 1.18);
           });
           sb.setAnim({ key: 'mezz', type: 'trans', dy: -0.58 });
-          const ropeCount = bRopes === 'liana_5' ? 5 : 4;
+          const ropeCount = bRopes === 'double_ropes' ? 7 : (bRopes === 'liana_5' ? 5 : 4);
           for (let i = 0; i < ropeCount; i++) {
             const rz = 0.34 + i * (0.80 / Math.max(1, ropeCount - 1));
             sb.addCylinder({ group: 'Balcony_Ropes', color: [0.96, 0.96, 0.96], rough: 0.35 }, (x0 + x1) * 0.5, baseY, rz, 0.006, 0.006, x1 - x0, 8, 'x');
-            if (bRopes === 'liana_5') {
+            if (bRopes === 'liana_5' || bRopes === 'double_ropes') {
               sb.addCylinder({ group: 'Balcony_Ropes', color: [0.80, 0.80, 0.82], rough: 0.55 }, x0 + 0.04, (H + baseY) * 0.5, rz, 0.0025, 0.0025, H - baseY, 5, 'y');
               sb.addCylinder({ group: 'Balcony_Ropes', color: [0.80, 0.80, 0.82], rough: 0.55 }, x1 - 0.04, (H + baseY) * 0.5, rz, 0.0025, 0.0025, H - baseY, 5, 'y');
             }

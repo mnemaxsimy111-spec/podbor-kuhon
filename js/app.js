@@ -227,6 +227,7 @@
       state.activeCam = 'hero';
     }
     if (engine) engine.setCam('hero');
+    setWorkspace('room');
     renderRoomGrid();
     syncAll();
     if (scrollToStudio) $('#studio')?.scrollIntoView({ behavior: 'smooth' });
@@ -435,20 +436,119 @@
     document.body.style.overflow = '';
   }
 
+  function setWorkspace(ws) {
+    const valid = ['house', 'room', 'prices', 'extras', 'all'].includes(ws) ? ws : 'house';
+    document.body.dataset.ws = valid;
+    safeSave('fasad_ws_v1', valid);
+    $$('#hubTabs [data-ws]').forEach(b => b.classList.toggle('active', b.dataset.ws === valid));
+    if (valid === 'house' && aptPlan) {
+      setTimeout(() => { aptPlan.draw(); ensureApt3D(true); }, 40);
+    }
+    if (window.ScrollTrigger) setTimeout(() => window.ScrollTrigger.refresh(), 100);
+  }
+
+  function initHubTabs() {
+    const saved = safeLoad('fasad_ws_v1', 'house');
+    setWorkspace(saved);
+    $$('#hubTabs [data-ws]').forEach(b => b.addEventListener('click', () => {
+      setWorkspace(b.dataset.ws);
+      $('#hubTabs')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }));
+    // Route top nav links cleanly to the matching workspace tab!
+    const navMap = {
+      '#apartmentPlanner': 'house',
+      '#roomPicker': 'room',
+      '#studio': 'room',
+      '#catalog': 'room',
+      '#advisor': 'prices',
+      '#prices': 'prices',
+      '#skuShowcase': 'prices',
+      '#upload': 'extras',
+      '#modePick': 'extras'
+    };
+    Object.entries(navMap).forEach(([href, ws]) => {
+      document.querySelectorAll(`a[href="${href}"]`).forEach(a => a.addEventListener('click', () => {
+        if (document.body.dataset.ws !== 'all') setWorkspace(ws);
+      }));
+    });
+    // Populate inline balcony controls inside 3D studio
+    const fillBal = (id, map, key) => {
+      const sel = $('#' + id);
+      if (!sel || !map) return;
+      sel.innerHTML = Object.values(map).map(it =>
+        `<option value="${it.id}">${esc(it.name)} · ${it.price ? '+' + CAT.formatRub(it.price) : '0 ₽'}</option>`
+      ).join('');
+      sel.value = state.cfg[key] || Object.keys(map)[0];
+      sel.addEventListener('change', e => {
+        state.cfg[key] = e.target.value;
+        syncAptControls();
+        renderAptSummary();
+        if (state.roomType === 'balcony' && engine) syncAll(true);
+        else ensureApt3D(true);
+      });
+    };
+    fillBal('sBalGlaze', CAT.BALCONY_GLAZING, 'balconyGlazing');
+    fillBal('sBalWard',  CAT.BALCONY_WARDROBES, 'balconyWardrobe');
+    fillBal('sBalRopes', CAT.BALCONY_ROPES, 'balconyRopes');
+    fillBal('sBalSeat',  CAT.BALCONY_SEATING, 'balconySeating');
+    $('#btnBalLowerRopes')?.addEventListener('click', () => toggleDoor('mezz'));
+    $('#btnBalOpenWard')?.addEventListener('click', () => toggleDoor('upper'));
+  }
+
+  function renderHousePriceBreakdown() {
+    const el = $('#housePriceBreakdown');
+    if (!el || !aptPlan || !CAT.computeHouseEstimate) return;
+    const snap = aptPlan.exportState();
+    const CT = window.RF_CITIES;
+    const c = CT ? CT.getCity(state.region) : { name: 'Вологда', mult: 1.0 };
+    const est = CAT.computeHouseEstimate(snap, state.cfg, getActiveTierObj(), getActiveModeObj(), c.mult || 1.0);
+    const kindLbl = est.floors === 3 ? 'Проект 3-этажного дома' : (est.floors === 2 ? 'Проект 2-этажного дома' : 'Проект квартиры / 1 этажа');
+    el.innerHTML = `
+      <div class="hb-head">
+        <div>
+          <div class="cat-meta">${esc(kindLbl)} · г. ${esc(c.name)} (×${(c.mult || 1).toFixed(2)})</div>
+          <h3>Подробная смета проекта (${est.totalArea.toFixed(1)} м²)</h3>
+        </div>
+        <span class="hb-m2">≈ ${CAT.formatRub(est.pricePerM2)} / м²</span>
+      </div>
+      <div class="hb-floors">
+        ${est.perFloor.map((sum, idx) => `<div class="hb-floor-pill"><span>Этаж ${idx + 1}</span><strong>≈ ${CAT.formatRub(sum)}</strong></div>`).join('')}
+      </div>
+      <div class="hb-rows">
+        ${est.lines.map(l => `
+          <div class="hb-row">
+            <div><strong>${esc(l.label)}</strong><small>${esc(l.detail)}</small></div>
+            <div class="hb-val">≈ ${CAT.formatRub(l.price)}</div>
+          </div>`).join('')}
+      </div>
+      <div class="hb-total">
+        <span>ИТОГО (${esc(getActiveTierObj().name)} · ${esc(getActiveModeObj().name)})</span>
+        <span class="hb-val">≈ ${CAT.formatRub(est.total)}</span>
+      </div>
+      <div style="font-size:11px;color:var(--ink-muted);">Предварительный ориентир с учётом этажности, лестниц, остекления/шкафов/верёвок на балконах и коэффициента города. Нажмите «💰 Смета и артикулы» для прямых ссылок на товары.</div>`;
+    if ($('#aptBudgetTotal')) $('#aptBudgetTotal').textContent = `≈ ${CAT.formatRub(est.total)}`;
+    if ($('#aptBudgetNote')) $('#aptBudgetNote').textContent = `${kindLbl} · ${CAT.formatRub(est.pricePerM2)}/м² · г. ${c.name}`;
+  }
+
   function activateProjectionMode(mode) {
     closeProjChoiceModal();
     if (mode === 'room') {
+      setWorkspace('room');
       document.body.classList.remove('mobile-simple');
       safeSave('fasad_mobile_simple_v1', false);
       $('#roomPicker')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      toast('Выберите любую комнату — включая балкон со шкафом и верёвками!');
+      toast('Выберите любую комнату — включая балкон (шкафы + верёвки)!');
       return;
     }
+    setWorkspace('house');
     document.body.classList.add('show-planner');
     if (aptPlan) {
-      if (mode === 'house2') {
+      if (mode === 'house3') {
+        aptPlan.setTemplate('house3_185');
+        toast('Открыт проект 3-этажного дома с лестницами и балконами!');
+      } else if (mode === 'house2') {
         aptPlan.setTemplate('house2_110');
-        toast('Открыт 2-этажный дом с лестницей и балконами!');
+        toast('Открыт проект 2-этажного дома с лестницей и балконами!');
       } else {
         aptPlan.setTemplate('scratch1');
         toast('Открыта проекция квартиры с нуля — добавляйте комнаты и балкон!');
@@ -466,18 +566,26 @@
     const af = aptPlan.getActiveFloor();
     $('#btnFloors1')?.classList.toggle('active', fl === 1);
     $('#btnFloors2')?.classList.toggle('active', fl === 2);
-    $('#aptFloorPickWrap')?.classList.toggle('hidden', fl !== 2);
+    $('#btnFloors3')?.classList.toggle('active', fl === 3);
+    $('#aptFloorPickWrap')?.classList.toggle('hidden', fl < 2);
+    $('#btnEditFloor3')?.classList.toggle('hidden', fl < 3);
     $$('[data-edit-floor]').forEach(b => b.classList.toggle('active', Number(b.dataset.editFloor) === af));
     if ($('#aptStairSelect')) $('#aptStairSelect').value = aptPlan.getStairStyle();
-    if ($('#btnA3dFloor2')) $('#btnA3dFloor2').classList.toggle('hidden', fl !== 2);
+    if ($('#btnA3dFloor2')) $('#btnA3dFloor2').classList.toggle('hidden', fl < 2);
+    if ($('#btnA3dFloor3')) $('#btnA3dFloor3').classList.toggle('hidden', fl < 3);
     if ($('#balGlazeSel')) $('#balGlazeSel').value = state.cfg.balconyGlazing || 'sliding';
     if ($('#balWardSel')) $('#balWardSel').value = state.cfg.balconyWardrobe || 'tall_closed';
     if ($('#balRopesSel')) $('#balRopesSel').value = state.cfg.balconyRopes || 'liana_5';
     if ($('#balSeatSel')) $('#balSeatSel').value = state.cfg.balconySeating || 'lounge_set';
+    if ($('#sBalGlaze')) $('#sBalGlaze').value = state.cfg.balconyGlazing || 'sliding';
+    if ($('#sBalWard')) $('#sBalWard').value = state.cfg.balconyWardrobe || 'tall_closed';
+    if ($('#sBalRopes')) $('#sBalRopes').value = state.cfg.balconyRopes || 'liana_5';
+    if ($('#sBalSeat')) $('#sBalSeat').value = state.cfg.balconySeating || 'lounge_set';
     if ($('#aptFloorsBadge')) {
-      const cntBal = aptPlan.getRooms().filter(r => r.type === 'balcony').length;
-      const cntSt = aptPlan.getRooms().filter(r => r.type === 'stairs').length;
-      $('#aptFloorsBadge').textContent = `${fl === 2 ? '2 этажа' : '1 этаж'} · балконов: ${cntBal}${cntSt ? ' · лестница' : ''}`;
+      const cntBal = aptPlan.getRooms().filter(r => r.type === 'balcony' && (r.floor || 1) <= fl).length;
+      const cntSt = aptPlan.getRooms().filter(r => r.type === 'stairs' && (r.floor || 1) <= fl).length;
+      const flWord = fl === 3 ? '3 этажа (дом)' : (fl === 2 ? '2 этажа (дом)' : '1 этаж');
+      $('#aptFloorsBadge').textContent = `${flWord} · балконов: ${cntBal}${cntSt ? ' · лестница' : ''}`;
     }
     $$('[data-apt-tpl]').forEach(b => {
       b.classList.remove('active', 'wish');
@@ -529,6 +637,7 @@
       if ($('#btnAptOpen3D')) $('#btnAptOpen3D').disabled = true;
     }
     if (apt3d) apt3d.update(aptPlan.exportState(), state.cfg);
+    renderHousePriceBreakdown();
   }
 
   function initFlythrough() {
@@ -871,7 +980,11 @@
     });
     $('#btnFloors2')?.addEventListener('click', () => {
       aptPlan.setFloorCount(2); syncAptControls(); renderAptSummary(); ensureApt3D(true);
-      toast('Режим: 2 этажа + лестница! Переключайте 1 и 2 этаж выше.');
+      toast('Проект дома: 2 этажа + лестница!');
+    });
+    $('#btnFloors3')?.addEventListener('click', () => {
+      aptPlan.setFloorCount(3); syncAptControls(); renderAptSummary(); ensureApt3D(true);
+      toast('Проект дома: 3 этажа + сквозная лестница и балконы!');
     });
     $$('[data-edit-floor]').forEach(btn => btn.addEventListener('click', () => {
       aptPlan.setActiveFloor(Number(btn.dataset.editFloor)); syncAptControls(); renderAptSummary();
@@ -907,11 +1020,12 @@
     $('#btnAptSavePrivate')?.addEventListener('click', () => {
       requireAuthFor('🔒 Войдите или зарегистрируйтесь, чтобы сохранить планировку дома/квартиры — её увидите только вы.', async () => {
         const snap = aptPlan.exportState();
-        const title = (snap.floors === 2 ? 'Мой 2-эт. дом' : 'Моя квартира') + ` · ${aptPlan.totalArea().toFixed(0)} м²`;
+        const kind = snap.kind || (snap.floors === 3 ? 'house3' : snap.floors === 2 ? 'house2' : 'apartment');
+        const title = (snap.floors === 3 ? 'Мой 3-эт. дом' : snap.floors === 2 ? 'Мой 2-эт. дом' : 'Моя квартира') + ` · ${aptPlan.totalArea().toFixed(0)} м²`;
         const pid = 'plan_' + Date.now();
         const proj = {
           id: pid, builtIn: false, title,
-          kind: snap.floors === 2 ? 'house2' : 'apartment',
+          kind,
           room: { W: 3.0, L: 3.8, H: 2.6 },
           floorPlan: snap,
           styleId: state.styleId,
@@ -1936,6 +2050,7 @@
     renderSelectedKitBar();
     renderInlineAvails();
     renderSkuShowcase();
+    renderHousePriceBreakdown();
     syncWizardBar();
     renderEstimate();
     renderBudgetBar();
@@ -2340,6 +2455,7 @@
       ? `${r.W.toFixed(2)}×${r.L.toFixed(2)} м · ${sfName} · ${state.cfg.dishwasher === 'none' ? 'Без ПММ' : 'ПММ: ' + dwName.replace('Встроенная ', '')}`
       : `${r.W.toFixed(2)}×${r.L.toFixed(2)} м · ${getActiveTierObj().name} · ${getActiveModeObj().name}`;
     $('#scanStyleName').textContent = stObj ? stObj.name : 'Ваш дизайн';
+    $('#studioBalconyBar')?.classList.toggle('hidden', state.roomType !== 'balcony');
     const nk = $('#nonKitchenNotice');
     if (nk) {
       nk.classList.toggle('hidden', isK);
@@ -2591,6 +2707,7 @@
     initFAQ();
     initUploadForm();
     initAptPlanner();
+    initHubTabs();
     initAdvisor();
     initRetailers();
     initMobileSimple();
@@ -2871,6 +2988,8 @@
       if (k === 'city') { openCityModal(); return; }
       if (k === 'scratch') { openProjChoiceModal(); return; }
       const map = { quiz: '#advisor', budget: '#budgetBarCard', studio: '#studio', skus: '#skuShowcase' };
+      const wsMap = { quiz: 'prices', budget: 'room', studio: 'room', skus: 'prices' };
+      if (wsMap[k] && document.body.dataset.ws !== 'all') setWorkspace(wsMap[k]);
       const target = document.querySelector(map[k]);
       if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }));
