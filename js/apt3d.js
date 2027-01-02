@@ -51,34 +51,33 @@ window.APT_3D = (() => {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
     renderer.toneMapping = T.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.02;
-    renderer.outputEncoding = T.sRGBEncoding || renderer.outputEncoding;
-    renderer.setClearColor(0xeceae4, 1);
+    renderer.toneMappingExposure = 0.78;
+    renderer.setClearColor(0xe6e3dc, 1);
 
     const scene = new T.Scene();
-    scene.fog = new T.Fog(0xeceae4, 30, 78);
+    scene.fog = new T.Fog(0xe6e3dc, 36, 90);
 
-    // Lightweight pure-geometry PMREM environment (0 CanvasTexture!) for crisp glass/car/metal reflections
+    // Balanced low-glare studio PMREM environment (0 CanvasTexture!) for crisp glossy car & metal reflections
     try {
       if (T.PMREMGenerator) {
         const envScene = new T.Scene();
-        envScene.background = new T.Color(0xdce6f2);
-        const skySphere = new T.Mesh(
+        envScene.background = new T.Color(0x28303b);
+        const skyDome = new T.Mesh(
           new T.SphereGeometry(20, 16, 12),
-          new T.MeshBasicMaterial({ color: 0xf7efe4, side: T.BackSide })
+          new T.MeshBasicMaterial({ color: 0x5c6878, side: T.BackSide })
         );
-        envScene.add(skySphere);
+        envScene.add(skyDome);
         const sunCard = new T.Mesh(
-          new T.PlaneGeometry(10, 10),
-          new T.MeshBasicMaterial({ color: 0xfff5e0 })
+          new T.PlaneGeometry(8, 8),
+          new T.MeshBasicMaterial({ color: 0xffe8c2 })
         );
         sunCard.position.set(10, 12, 8); sunCard.lookAt(0, 0, 0);
         envScene.add(sunCard);
         const coolCard = new T.Mesh(
-          new T.PlaneGeometry(12, 8),
-          new T.MeshBasicMaterial({ color: 0x9ec0e8 })
+          new T.PlaneGeometry(10, 6),
+          new T.MeshBasicMaterial({ color: 0x7da5d6 })
         );
-        coolCard.position.set(-12, 8, -8); coolCard.lookAt(0, 0, 0);
+        coolCard.position.set(-12, 9, -8); coolCard.lookAt(0, 0, 0);
         envScene.add(coolCard);
         const pmrem = new T.PMREMGenerator(renderer);
         scene.environment = pmrem.fromScene(envScene, 0.04).texture;
@@ -88,11 +87,11 @@ window.APT_3D = (() => {
 
     const camera = new T.PerspectiveCamera(38, 16 / 9, 0.15, 130);
 
-    // Architectural studio lighting rig
-    const hemi = new T.HemisphereLight(0xfffaf2, 0x8a8f98, 0.78);
+    // Rich contrast architectural studio lighting rig
+    const hemi = new T.HemisphereLight(0xfff5e4, 0x3b4048, 0.42);
     scene.add(hemi);
-    const key = new T.DirectionalLight(0xfff0d8, 1.45);
-    key.position.set(14, 24, 15);
+    const key = new T.DirectionalLight(0xffe8c8, 1.38);
+    key.position.set(13, 22, 14);
     key.castShadow = true;
     key.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048);
     key.shadow.bias = -0.0005;
@@ -103,11 +102,11 @@ window.APT_3D = (() => {
     key.shadow.camera.top = sc; key.shadow.camera.bottom = -sc;
     scene.add(key);
 
-    const fill = new T.DirectionalLight(0xc2d8f8, 0.52);
-    fill.position.set(-16, 12, -10);
+    const fill = new T.DirectionalLight(0x9cbbe8, 0.30);
+    fill.position.set(-16, 11, -10);
     scene.add(fill);
 
-    const rim = new T.DirectionalLight(0xffe6c4, 0.34);
+    const rim = new T.DirectionalLight(0xffdfb0, 0.22);
     rim.position.set(6, 9, -18);
     scene.add(rim);
 
@@ -234,19 +233,16 @@ window.APT_3D = (() => {
       const mPlate = matStd(0xf5f5f5, 0.4);
       const mChrome = matStd(0xe4e8ee, 0.16, 0.92);
 
-      // Sleek beveled side-profile extruded along X (length along Z, front faces +Z!)
+      // Sleek beveled LOWER hull extruded up to beltline ONLY — keeps windows/glass 100% exposed!
       const halfL = cl * 0.5;
       const gShape = new T.Shape();
-      gShape.moveTo(-halfL, 0.24);
-      gShape.lineTo(-halfL, 0.66);
-      gShape.lineTo(-halfL + 0.16, 0.84);
-      gShape.lineTo(-halfL + cl * 0.20, 0.88);
-      gShape.lineTo(-halfL + cl * 0.34, 1.34);
-      gShape.lineTo(halfL - cl * 0.36, 1.34);
-      gShape.lineTo(halfL - cl * 0.18, 0.84);
-      gShape.lineTo(halfL - 0.06, 0.72);
+      gShape.moveTo(-halfL, 0.25);
+      gShape.lineTo(-halfL, 0.68);
+      gShape.lineTo(-halfL + 0.12, 0.84);
+      gShape.lineTo(halfL - 0.20, 0.84);
+      gShape.lineTo(halfL - 0.05, 0.70);
       gShape.lineTo(halfL, 0.54);
-      gShape.lineTo(halfL, 0.24);
+      gShape.lineTo(halfL, 0.25);
       gShape.closePath();
 
       const extr = new T.ExtrudeGeometry(gShape, {
@@ -254,10 +250,9 @@ window.APT_3D = (() => {
         bevelEnabled: true,
         bevelSegments: 3,
         steps: 1,
-        bevelSize: 0.06,
-        bevelThickness: 0.06
+        bevelSize: 0.055,
+        bevelThickness: 0.055
       });
-      // Shape X -> car Z, Shape Y -> Y, extrude Z -> car X
       extr.rotateY(Math.PI * 0.5);
       extr.translate(-(cw - 0.12) * 0.5, 0, 0);
       const body = new T.Mesh(extr, mPaint);
@@ -266,25 +261,31 @@ window.APT_3D = (() => {
       body.receiveShadow = true;
       parent.add(body);
 
-      // Lower bumper skirts / trim
-      addBox(parent, cw + 0.02, 0.12, cl + 0.06, cx, yBase + 0.26, cz, mDark);
+      // Dark matte bumper skirts, wheel-arch trim & rocker panels
+      addBox(parent, cw + 0.04, 0.12, cl + 0.08, cx, yBase + 0.25, cz, mDark);
 
-      // Cabin greenhouse glass wrap (windshield, rear window & side windows)
-      addBox(parent, cw - 0.18, 0.38, cl * 0.44, cx, yBase + 1.09, cz - cl * 0.04, mGlass);
-      // Windshield sloped front
-      const ws = new T.Mesh(new T.BoxGeometry(cw - 0.22, 0.50, 0.04), mGlass);
-      ws.position.set(cx, yBase + 1.08, cz + cl * 0.23);
+      // Crisp exposed tinted cabin greenhouse (side windows + sloped windshield + rear glass + painted roof!)
+      const cabW = cw - 0.24, cabL = cl * 0.44, cabZ = cz - cl * 0.05;
+      addBox(parent, cabW, 0.44, cabL, cx, yBase + 1.07, cabZ, mGlass);
+      // Sloped glossy front windshield & rear glass
+      const ws = new T.Mesh(new T.BoxGeometry(cabW - 0.02, 0.54, 0.05), mGlass);
+      ws.position.set(cx, yBase + 1.07, cabZ + cabL * 0.5 + 0.14);
       ws.rotation.x = -0.68;
       parent.add(ws);
-      // Rear glass sloped back
-      const rw = new T.Mesh(new T.BoxGeometry(cw - 0.22, 0.46, 0.04), mGlass);
-      rw.position.set(cx, yBase + 1.08, cz - cl * 0.29);
+      const rw = new T.Mesh(new T.BoxGeometry(cabW - 0.02, 0.48, 0.05), mGlass);
+      rw.position.set(cx, yBase + 1.07, cabZ - cabL * 0.5 - 0.12);
       rw.rotation.x = 0.72;
       parent.add(rw);
-      // Roof rails
+      // Thin painted roof cap + pillars + chrome roof rails
+      addBox(parent, cabW + 0.04, 0.08, cabL + 0.04, cx, yBase + 1.32, cabZ, mPaint);
       [-1, 1].forEach(s => {
-        addBox(parent, 0.035, 0.04, cl * 0.30, cx + s * (cw * 0.36), yBase + 1.40, cz - cl * 0.02, mChrome, false);
+        const px = cx + s * (cabW * 0.5 - 0.02);
+        addBox(parent, 0.05, 0.46, 0.06, px, yBase + 1.07, cabZ, mDark, false); // B-pillar
+        addBox(parent, 0.045, 0.48, 0.06, px, yBase + 1.07, cabZ - cabL * 0.48, mPaint, false); // C-pillar
+        addBox(parent, 0.035, 0.04, cabL * 0.78, cx + s * (cabW * 0.40), yBase + 1.39, cabZ, mChrome, false);
       });
+      // Sunroof glass inset
+      addBox(parent, cabW * 0.58, 0.02, cabL * 0.45, cx, yBase + 1.365, cabZ + 0.06, mGlass, false);
       // Side mirrors
       [-1, 1].forEach(s => {
         addBox(parent, 0.18, 0.09, 0.12, cx + s * (cw * 0.54), yBase + 0.88, cz + cl * 0.20, mPaint);
@@ -682,7 +683,7 @@ window.APT_3D = (() => {
 
         // Sculptural detailed 3D car(s)!
         const cars = r.w > 5.0 ? 2 : 1;
-        const carHexes = [0xb91c1c, 0x2b3e58];
+        const carHexes = [0x991b1b, 0x1e3a5f];
         for (let i = 0; i < cars; i++) {
           const carX = r.x + (i + 0.5) * (r.w / cars);
           const carZ = cz + 0.20;
@@ -693,14 +694,15 @@ window.APT_3D = (() => {
           addBox(parent, cw * 0.72, 0.08, 0.12, carX, yBase + 0.04, carZ - cl * 0.5 - 0.18, mYellow, false);
         }
 
-        // Open steel storage rack with boxes & spare tires at back wall + red rolling tool chest
-        addOpenRack3D(parent, cx - (r.w > 3.5 ? 0.55 : 0), yBase, r.y + 0.38, Math.min(2.2, r.w * 0.55), 0.46, 1.88, true);
-        if (r.w > 3.5) {
-          const tx = Math.min(r.x + r.w - 0.55, cx + 1.2);
-          addBox(parent, 0.72, 0.88, 0.46, tx, yBase + 0.44, r.y + 0.38, matStd(0xb91c1c, 0.35, 0.55));
+        // Open steel storage rack with boxes & spare tires at back wall + red rolling tool chest on left wall!
+        addOpenRack3D(parent, cx, yBase, r.y + 0.38, Math.min(2.4, r.w * 0.60), 0.48, 1.88, true);
+        if (r.l > 4.5) {
+          const tx = r.x + 0.38, tz = r.y + 2.65;
+          addBox(parent, 0.48, 0.92, 0.84, tx, yBase + 0.46, tz, matStd(0xa8161a, 0.34, 0.52));
           for (let d = 0; d < 4; d++) {
-            addBox(parent, 0.62, 0.12, 0.02, tx, yBase + 0.22 + d * 0.17, r.y + 0.62, mChrome, false);
+            addBox(parent, 0.025, 0.11, 0.72, tx + 0.25, yBase + 0.24 + d * 0.18, tz, mChrome, false);
           }
+          addBox(parent, 0.52, 0.04, 0.88, tx, yBase + 0.94, tz, matStd(0x1f242d, 0.4, 0.6), false);
         }
         // Overhead IP65-style linear LED shop bar floating softly
         addBox(parent, Math.min(2.4, r.w * 0.6), 0.045, 0.10, cx, yBase + 2.38, cz, mLedCool, false);
